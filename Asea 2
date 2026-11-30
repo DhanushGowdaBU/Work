@@ -1,262 +1,1455 @@
-ASEA UI Requirement – Configurable Integrations, Connections and Knowledge Sources
+NYBOSS ASEA – Complete Application UI Redesign, Workflow Correction and Functional Implementation
 
-Extend the existing ASEA dashboard and Settings architecture to provide a complete configuration interface for all external integrations and knowledge sources.
+1. Primary Objective
 
-Do not create a separate application or duplicate existing settings components. Integrate this into the existing UI architecture.
+The existing NYBOSS ASEA application has been generated, but several features are not functioning correctly, and the application contains too many unnecessary sections, pages, options, and UI elements.
 
-1. Settings navigation
+I want you to thoroughly inspect the existing NYBOSS ASEA application and redesign it into a clean, professional, interactive enterprise application.
 
-Keep the main navigation intuitive:
+Do not blindly add more pages or features. First understand the current application, its frontend, backend, database, agents, integrations, and existing implementation.
 
-- Dashboard
-- Task History
-- Knowledge Base
-- Settings
+The objective is to create a practical Autonomous Software Engineering Agent (ASEA) application specifically for the NYBOSS development environment.
 
-Keep Settings accessible at the bottom of the sidebar/navigation.
+Important instructions:
 
-Inside Settings, create the following sections:
+- Do not recreate the entire application from scratch.
+- Do not discard working functionality or existing backend implementations.
+- Reuse existing components, services, APIs, database tables, agents, and integrations wherever possible.
+- Remove unnecessary UI sections, duplicate options, placeholder cards, and redundant configurations.
+- Correct broken functionality instead of hiding it.
+- Do not implement buttons that only change UI state without performing their actual operation.
+- Do not display fake progress, fabricated analysis, dummy task history, or simulated connection success.
+- If a feature is not yet implemented, clearly identify it as unavailable or planned.
+- Keep the frontend in Angular and the backend in Python FastAPI.
+- Keep frontend and backend responsibilities separate.
+- Maintain the existing architecture and project structure unless a change is genuinely necessary.
 
-1. General
-2. Model Configuration
-3. Knowledge Sources & RAG
-4. Database Connections
-5. Source Control
-6. Integrations
-7. Security & Permissions
-8. Execution Settings
+First audit the complete application. Then implement the redesign in manageable stages, testing each stage before proceeding.
 
-2. Knowledge Sources & RAG
+---
 
-Provide an independent enable/disable option for:
+2. Application Layout and Global Design
 
-- RAG / Qdrant Vector Database
-- SharePoint Knowledge Ingestion
-- Document Knowledge Ingestion
-- Jira Knowledge Ingestion
-- Source Code Knowledge Indexing
-- SQL Database Knowledge Indexing
+The application should have a simple, modern, professional enterprise dashboard.
 
-For each integration show:
+2.1 Left Sidebar
 
-- Enable/Disable toggle.
-- Connection status.
-- Connected/disconnected state.
-- Last successful synchronization.
-- Last ingestion status.
-- Number of sources indexed.
-- Number of chunks indexed.
-- Embedding model.
-- Test Connection action.
-- Configure action.
-- Sync Now action.
-- View Details action.
+At the top of the left sidebar, display:
 
-RAG should have separate controls for the vector database connection and individual ingestion sources.
+- NYBOSS ASEA application icon/logo.
+- Application name: NYBOSS ASEA.
 
-Disabling an ingestion source must stop future ingestion from that source without deleting previously indexed knowledge.
+The sidebar must support two modes:
 
-Disabling Qdrant must prevent vector retrieval and ingestion, while preserving existing vector data.
+Expanded mode:
 
-3. Database Connections
+- Display icons and their corresponding names.
+- Show all primary navigation options clearly.
+- Use appropriate spacing and a clean hierarchy.
 
-Create a dedicated Database Connections screen.
+Collapsed mode:
+
+- Display only icons.
+- Hide navigation labels.
+- Show tooltips when the user hovers over an icon.
+- Allow the user to expand it again.
+
+The sidebar should have a smooth expand/collapse interaction and should not unnecessarily consume dashboard space.
+
+The primary navigation should contain only these sections:
+
+1. Dashboard
+2. Tasks
+3. Chatbot
+4. Code Reviewer
+5. PR & SonarQube
+
+At the bottom of the sidebar:
+
+- User profile/avatar.
+- User name or logged-in user information, when available.
+- Settings access.
+
+Do not create separate navigation entries for every small configuration or workflow feature.
+
+2.2 Top Header
+
+At the top-right corner, provide:
+
+- Light mode / Dark mode toggle.
+- User profile access.
+
+The theme selection should work across the entire application and persist after refresh or restart.
+
+Avoid unnecessary header buttons.
+
+2.3 Overall Design
+
+Use a consistent enterprise UI design.
+
+Requirements:
+
+- Clean and professional layout.
+- Proper typography and spacing.
+- Consistent icons.
+- Clear status indicators.
+- Responsive design.
+- Light and dark themes.
+- Reusable Angular components.
+- Proper loading, empty, success, and error states.
+- Avoid excessive cards, borders, gradients, animations, and decorative elements.
+
+The application should feel like a professional engineering operations dashboard, not a collection of unrelated demo pages.
+
+---
+
+3. Dashboard Page
+
+The Dashboard should provide an overall view of ASEA activity.
+
+Do not overload it with too many cards or statistics.
+
+3.1 Overall Analysis
+
+Display useful information such as:
+
+- Total tasks.
+- Tasks currently running.
+- Tasks completed.
+- Tasks requiring approval or attention.
+- Failed tasks, if any.
+- Recent task activity.
+
+All information must come from actual persisted backend data.
+
+Do not show fabricated statistics.
+
+3.2 Quick Actions
+
+Provide a small set of quick actions:
+
+- New Task.
+- Open Tasks.
+- Start Code Review.
+- Open Chatbot.
+
+The New Task action should navigate to the New Task workflow described below.
+
+3.3 Recent Activity
+
+Display recently created or updated tasks with:
+
+- Jira ID.
+- Task title, if retrieved from Jira.
+- Current status.
+- Current workflow stage.
+- Last updated time.
+
+Clicking a task should open its detailed task view in the Tasks section.
+
+---
+
+4. New Task Workflow
+
+This is one of the most important features of NYBOSS ASEA.
+
+The user should be able to create a new task by providing only a Jira ID and selecting what ASEA should perform.
+
+The New Task experience can open as a dedicated page or a clean modal/popup. Choose the approach that best fits the existing application and provides sufficient space.
+
+4.1 New Task Input
+
+The primary input should be:
+
+Jira Issue ID
+
+Example: "NYBOSS-1234"
+
+The user should not need to manually enter:
+
+- Repository names.
+- Branch names.
+- Project names.
+- File names.
+- Jira descriptions.
+- Technical requirements.
+
+ASEA should discover this information automatically wherever the configured integrations provide access.
+
+4.2 Select Workflow Activities
+
+Provide a clear selection of activities that ASEA should perform.
+
+The options should represent actual engineering stages, not dozens of unrelated configuration settings.
+
+Suggested activities:
+
+1. Jira Analysis
+   
+   - Analyze Jira description.
+   - Analyze acceptance criteria.
+   - Analyze comments and discussion.
+   - Inspect attachments and linked documents.
+   - Identify requirements, dependencies, and open questions.
+
+2. Codebase Analysis
+   
+   - Identify relevant NYBOSS projects and repositories.
+   - Inspect Bitbucket and/or TFS repositories when configured and relevant.
+   - Understand existing implementation and coding conventions.
+   - Identify affected modules, APIs, database objects, and dependencies.
+
+3. Requirement Documentation
+   
+   - Generate an FDD/Functional Design Document where applicable.
+   - Capture business requirements and acceptance criteria.
+   - Document assumptions, dependencies, and identified gaps.
+
+4. Technical Design
+   
+   - Generate a TDD/Technical Design Document.
+   - Identify affected components and files.
+   - Describe the proposed implementation.
+   - Identify database, API, frontend, backend, and integration changes.
+   - Explain risks and testing requirements.
+
+5. Implementation
+   
+   - Create an appropriate feature branch.
+   - Implement the approved changes.
+   - Follow existing NYBOSS coding standards and architecture.
+   - Generate or update tests.
+
+6. Testing and Validation
+   
+   - Execute relevant unit tests.
+   - Run applicable builds and validations.
+   - Run configured static analysis.
+   - Record test results and failures.
+
+7. Pull Request
+   
+   - Commit changes.
+   - Push the feature branch.
+   - Create a pull request using the repository's existing PR conventions.
+   - Record the PR URL and details.
+
+8. PR and SonarQube Comment Resolution
+   
+   - Retrieve PR review comments.
+   - Retrieve SonarQube findings.
+   - Validate findings using the independent reviewer process.
+   - Fix only validated findings.
+   - Repeat validation until the configured completion criteria are met.
+
+9. Final Independent Code Review
+   
+   - Perform a complete independent review of the final implementation.
+   - Identify potential defects, security issues, performance issues, dead code, and maintainability concerns.
+   - Produce a final review report.
+
+Allow the user to select the required activities.
+
+Provide sensible dependencies between stages. For example, implementation should not begin before the necessary analysis and design approvals have been completed when those approvals are required.
+
+Provide a clear indication of which stages are selected and which stages are prerequisites.
+
+If the user selects a downstream stage without its prerequisites, either automatically include the prerequisites or explain what is missing.
+
+4.3 Analyze and Submit
+
+Provide a primary action button:
+
+Analyze and Submit
+
+On submission:
+
+1. Validate the Jira ID.
+2. Check whether the Jira integration is enabled and connected.
+3. Retrieve the Jira issue.
+4. Retrieve available comments, attachments, and relevant linked information.
+5. Identify relevant repositories and projects.
+6. Check configured Bitbucket and TFS connections.
+7. Retrieve the necessary source code and repository information.
+8. Create a persistent ASEA task.
+9. Start the selected workflow.
+10. Display the task in the Tasks section.
+
+If Jira is not connected, show a meaningful error and guide the user to the appropriate settings page.
+
+Do not create a task that appears to be running if its submission failed.
+
+---
+
+5. Complete Autonomous Engineering Workflow
+
+The backend orchestration must support the following workflow.
+
+The frontend must display the real execution state reported by the backend.
+
+Stage 1: Jira Analysis
+
+The Jira analysis agent should:
+
+- Retrieve the Jira issue details.
+- Analyze the description.
+- Analyze acceptance criteria.
+- Analyze comments and discussion.
+- Inspect attachments.
+- Identify related Jira issues and dependencies where accessible.
+- Extract functional requirements.
+- Identify missing information and ambiguities.
+- Produce a structured analysis report.
+
+Save the analysis as a task artifact.
+
+Stage 2: Codebase and Repository Analysis
+
+Identify which repositories are relevant to the Jira task.
+
+The system should support both Bitbucket and TFS, depending on configuration and repository availability.
+
+Analyze:
+
+- Existing repository structure.
+- Relevant projects and modules.
+- Existing implementation.
+- Related APIs and services.
+- Database tables and stored procedures.
+- Existing coding conventions.
+- Existing tests.
+- Dependencies and impact areas.
+
+Do not assume every Jira task requires every repository.
+
+Use repository search and relevant code retrieval to understand the implementation.
+
+Stage 3: FDD and Requirement Documentation
+
+Generate an FDD or functional analysis document when selected and applicable.
 
 Include:
 
-SQL Server
+- Jira reference.
+- Business requirement.
+- Existing behavior.
+- Expected behavior.
+- Functional requirements.
+- Acceptance criteria.
+- Dependencies.
+- Assumptions.
+- Open questions.
 
-- Enable/Disable.
-- Connection configuration.
-- Server and instance.
-- Database selection.
-- Authentication method.
-- Secure credential configuration.
-- Test Connection.
-- Discover Databases.
-- Discover Schemas.
-- Configure permitted schemas.
-- Configure permitted object types: tables, views and stored procedures.
-- Metadata-only ingestion option.
-- Incremental Synchronization.
-- Last synchronization time.
-- Discovered object counts.
-- Ingestion status and error details.
+Save the document against the task and make it accessible from the task workflow.
 
-Make read-only metadata access the default.
+Stage 4: Technical Design / TDD
 
-Never display passwords, tokens or complete connection strings after saving.
+Generate a detailed TDD.
 
-Provide a separate option to control live SQL metadata retrieval versus SQL knowledge indexing.
+Include:
 
-Do not automatically ingest business table records.
+- Proposed architecture.
+- Affected repositories and projects.
+- Files and components likely to change.
+- Backend design.
+- Frontend design.
+- API changes.
+- Database changes.
+- Stored procedure changes, if applicable.
+- Integration changes.
+- Security considerations.
+- Error handling.
+- Test strategy.
+- Risks and dependencies.
 
-4. Source Control
+The design must be based on actual repository and database analysis, not generic generated content.
 
-Create independent connection cards for:
+Stage 5: Approval Before Implementation
 
-Bitbucket
+Where approval is required, pause the workflow and display the generated documents and proposed implementation plan.
 
-- Enable/Disable.
-- Connect/Disconnect.
-- Repository URL.
-- Workspace/project.
-- Authentication configuration.
-- Test Connection.
-- Repository discovery.
-- Repository selection.
-- Branch selection.
-- Repository indexing status.
+The user should be able to:
 
-TFS / Azure DevOps Server
+- View the documents.
+- Approve the design.
+- Reject the design.
+- Request changes.
+- Resume the workflow after approval.
 
-- Enable/Disable.
-- Connect/Disconnect.
-- Server/collection URL.
-- Project selection.
-- Repository selection.
-- Authentication configuration.
-- Test Connection.
-- Repository discovery.
-- Branch selection.
-- Repository indexing status.
+Never silently bypass a required approval.
 
-Important: Detect whether the configured TFS environment uses Git or TFVC. Do not assume both are interchangeable. Use the correct integration adapter.
+Stage 6: Branch Creation and Coding
 
-Allow Bitbucket and TFS to be enabled independently. Both may be connected simultaneously.
+Before creating a branch:
 
-5. Other Integrations
+- Inspect existing repository branches.
+- Identify the repository's actual branch naming convention.
+- Inspect recent branches and relevant Jira branches.
+- Follow the existing naming convention.
+- Avoid duplicate branch names.
+- Create the branch from the correct base branch.
 
-Provide configurable connection cards for:
+Do not hardcode a branch naming convention.
 
-- Jira.
-- SharePoint.
-- SQL Server.
-- Bitbucket.
-- TFS / Azure DevOps Server.
-- SonarQube.
-- Corporate LLM API.
-- Corporate Embedding API.
+The same applies to pull requests:
 
-Each integration should have:
+- Inspect existing PR naming conventions.
+- Follow the repository's PR title and description patterns.
+- Use the correct target branch.
+- Include the Jira reference.
+- Include an implementation summary and testing details.
 
-- Enable/Disable toggle.
-- Connect/Disconnect action.
-- Connection status.
-- Test Connection.
-- Configuration.
-- Last successful connection.
-- Error details.
+Coding requirements:
 
-Do not show integrations as connected unless a real connection test succeeds.
+- Use the configured coding model.
+- Work in an isolated task workspace or Git worktree.
+- Do not modify the original working branch.
+- Follow the existing NYBOSS architecture and standards.
+- Reuse existing components and services.
+- Avoid unnecessary refactoring.
+- Create or update unit tests.
+- Run builds and tests after changes.
+- Record all changed files and commits.
+- Persist execution history.
 
-6. Model Configuration
+Stage 7: Commit and Pull Request
 
-Provide a separate Model Configuration screen.
+Once implementation and initial validation are complete:
 
-Allow configuration of:
+- Review the complete diff.
+- Verify tests and builds.
+- Commit the changes.
+- Push the branch.
+- Create the PR using the configured repository integration.
+- Save the PR URL, PR ID, source branch, target branch, and commit information.
 
-- Corporate model provider.
-- API endpoint.
-- Secure API key or authentication configuration.
-- Available model discovery.
-- Default model.
-- Agent-specific model assignments.
-- Embedding model.
-- Temperature and other supported parameters.
-- Context window.
-- Connection testing.
-- Model availability and health.
+Never merge the PR automatically.
 
-Initially configure the intended models, but allow changes through the UI without modifying source code.
+The user should be able to open the PR directly from the ASEA task.
 
-Keep provider capabilities and API compatibility configurable.
+Stage 8: PR and SonarQube Comment Validation Loop
 
-7. Dashboard and Knowledge Base integration
+This is a critical part of the application.
 
-The Knowledge Base screen should show:
+After creating the PR, wait approximately 15 minutes before the first post-PR comment collection, as requested.
 
-- Connected knowledge sources.
-- Enabled/disabled status.
-- Indexed document counts.
-- SQL object counts.
-- Vector chunk counts.
-- Last successful ingestion.
-- Failed ingestion count.
-- Synchronization history.
-- Source freshness.
-- Reindexing status.
+Make this delay configurable in settings.
 
-Provide separate actions:
+After the initial delay, retrieve:
 
-- Sync All Enabled Sources.
-- Sync Individual Source.
-- Inject SQL Database.
-- Reindex Selected Source.
-- View Ingestion Report.
+- New PR review comments.
+- Inline code comments.
+- PR bot comments.
+- SonarQube issues and findings associated with the changed code or PR.
 
-The Inject SQL Database action must use the configured SQL Server connection and permitted schemas/object types. It must perform incremental metadata discovery and knowledge indexing, not bulk-copy business records.
+Do not assume every comment is valid.
 
-8. Runtime behavior
+Independent Reviewer Validation
 
-Connection settings must actually control the backend.
+For each finding:
+
+1. Retrieve the comment and its context.
+2. Retrieve the relevant source code and surrounding lines.
+3. Retrieve the applicable diff and commit.
+4. Understand the actual implementation.
+5. Check whether the finding is technically valid.
+6. Check whether the issue is already fixed.
+7. Check whether the finding is duplicated, irrelevant, or based on a misunderstanding.
+8. Identify the actual root cause.
+9. Record evidence and reasoning.
+
+Use the independent reviewer model to validate the finding.
+
+The coding model and reviewer model must be different model deployments.
+
+Two-Agent Agreement
+
+A finding should be eligible for automatic fixing only when:
+
+- The reviewer model considers it valid.
+- The coding model independently assesses it as valid.
+- Both agree that a code change is necessary.
+- The proposed change is within the approved task scope.
+
+If either model considers the finding invalid or they disagree:
+
+- Do not automatically modify the code for that finding.
+- Record both assessments.
+- Mark it for human attention.
+
+Do not automatically dismiss or resolve human review comments.
+
+Preserve the original comment and the validation evidence.
+
+Fix and Revalidation
+
+For validated findings:
+
+1. Send the finding and evidence to the coding agent.
+2. Make the required code changes.
+3. Run relevant tests.
+4. Run the build.
+5. Run applicable static analysis.
+6. Review the updated diff.
+7. Commit and push the fix.
+8. Retrieve updated PR comments and SonarQube findings.
+
+Repeat the cycle.
+
+The loop should continue until:
+
+- No actionable unresolved PR comments remain.
+- No actionable unresolved SonarQube findings remain.
+- Required builds and tests pass.
+- No further validated findings require correction.
+
+Implement configurable maximum iterations, retry limits, and timeout handling.
+
+If the loop reaches its limit, stop safely and report the remaining findings. Never claim that all issues are resolved without verification.
+
+Avoid repeatedly processing the same unchanged comment or finding. Track comment IDs, issue IDs, commit versions, and validation status.
+
+Stage 9: Final Independent Code Review
+
+After the comment-resolution loop, the reviewer agent should conduct a full review of the final code changes.
+
+It must independently examine:
+
+- Complete PR diff.
+- Changed files.
+- Related existing implementation.
+- Code correctness.
+- Business logic.
+- Potential bugs.
+- Null handling.
+- Exception handling.
+- Security vulnerabilities.
+- Performance issues.
+- Database queries.
+- API behavior.
+- Code duplication.
+- Unused variables and methods.
+- Dead code.
+- Unnecessary dependencies.
+- Logging.
+- Error handling.
+- Test coverage and missing tests.
+- Compatibility with existing NYBOSS architecture.
+
+The reviewer should compare the final implementation against:
+
+- Original Jira requirements.
+- Acceptance criteria.
+- FDD.
+- TDD.
+- Existing code conventions.
+- Approved implementation plan.
+
+Generate a final review report with:
+
+- Finding.
+- Severity.
+- File and line reference.
+- Explanation.
+- Evidence.
+- Recommended correction.
+- Whether the finding blocks completion.
+
+The coding agent should address valid findings, run tests, and request another independent review.
+
+Repeat this process within configurable limits.
+
+The reviewer must not simply approve the coding model's output.
+
+The reviewer should use a different underlying model deployment from the coding agent.
+
+If the reviewer is unavailable, do not silently substitute the coding model as reviewer.
+
+Stage 10: Final Task Completion
+
+When all required stages are complete:
+
+- Save final FDD/TDD and analysis documents.
+- Save test and build results.
+- Save code review reports.
+- Save PR and branch information.
+- Save commit history references.
+- Save unresolved findings, if any.
+- Update the task status.
+- Display the final result to the user.
+
+A task must not be marked successful merely because the PR was created.
+
+Show whether it is:
+
+- Completed.
+- Completed with outstanding findings.
+- Waiting for approval.
+- Waiting for human action.
+- Failed.
+- Paused.
+
+Never merge or deploy automatically.
+
+---
+
+6. Tasks Page
+
+The Tasks page should be the central place to monitor all ASEA work.
+
+Do not create separate pages for each workflow stage.
+
+6.1 Task List
+
+Display tasks in a clean list or table.
+
+Useful columns:
+
+- Jira ID.
+- Task title.
+- Status.
+- Current stage.
+- Created date.
+- Last updated.
+- Progress.
+
+Include search and useful filters:
+
+- All.
+- Running.
+- Waiting for approval.
+- Completed.
+- Failed.
+- Paused.
+
+Provide a New Task action on this page as well.
+
+6.2 Task Detail Layout
+
+When the user clicks a task, open its detailed view.
+
+Use a two-panel layout:
+
+Left side:
+
+- Task list or task summary, depending on available screen width.
+
+Right side:
+
+- Detailed workflow progress.
+- Current execution.
+- Stage details.
+- Generated artifacts.
+- Logs and agent activity.
+
+The task detail view should be interactive and should update from actual backend events.
+
+6.3 Workflow Visualization
+
+Create a professional, interactive workflow visualization.
+
+Do not use only a long vertical timeline.
+
+Use a horizontal or responsive multi-row workflow layout that clearly shows the sequence of engineering stages.
 
 For example:
 
-- If Qdrant is disabled, RAG retrieval and vector ingestion must not execute.
-- If SQL Server is disabled, SQL discovery and live metadata tools must not execute.
-- If Bitbucket is disabled, Bitbucket repository tools must not execute.
-- If TFS is disabled, TFS repository tools must not execute.
-- If SharePoint is disabled, SharePoint ingestion must not execute.
-- If Jira is disabled, Jira integrations must not execute.
+Jira Analysis → Codebase Analysis → FDD → TDD → Approval → Coding → Testing → PR Creation → PR/SonarQube Review → Fix Loop → Final Review → Completed
 
-Do not implement UI-only toggles. Persist settings in SQLite or the appropriate secure configuration store, validate them in the backend and enforce them at the integration/tool layer.
+The actual stages should reflect the activities selected for that task.
 
-The application must explain when a workflow cannot proceed because a required integration is disabled or disconnected.
+Each stage should show:
 
-Optional integrations must not prevent unrelated functionality from working.
+- Status icon.
+- Stage name.
+- Short description.
+- Start time.
+- Completion time, if applicable.
+- Duration, where available.
 
-9. Security
+Use clear visual statuses:
 
-- Store secrets using an approved secure secret-storage mechanism.
-- Never store plaintext credentials in SQLite, logs, Qdrant or frontend code.
-- Mask sensitive fields.
-- Validate connection permissions.
-- Require confirmation before disconnecting or deleting a connection configuration.
-- Preserve existing indexed knowledge when disabling a connector.
-- Apply user and agent permissions consistently.
+- Grey: Not started.
+- Red: Currently running or an active issue requiring attention.
+- Green: Completed successfully.
+- Amber: Waiting for approval or human action.
+- Red/error state: Failed.
 
-10. UI quality
+Do not use a red circle to represent every running, failed, or completed condition. Make the status meanings unambiguous and accessible.
 
-Create a clean enterprise dashboard suitable for BNP Paribas internal use.
+Show progress connectors between workflow stages.
+
+The layout should work on different screen sizes and should not become cluttered when many stages are present.
+
+6.4 Clicking a Workflow Stage
+
+Every workflow stage must be clickable.
+
+When the user clicks a stage, show its detailed information in the task detail panel.
+
+Examples:
+
+Jira Analysis
+
+- Jira description retrieved.
+- Comments analyzed.
+- Attachments processed.
+- Requirements identified.
+- Analysis report.
+
+Codebase Analysis
+
+- Repositories inspected.
+- Projects identified.
+- Files analyzed.
+- Database objects discovered.
+- Relevant code references.
+
+FDD/TDD
+
+- Generated document.
+- Document version.
+- Creation timestamp.
+- Open document action.
+- Download action.
+
+Coding
+
+- Branch name.
+- Files changed.
+- Commit history.
+- Test results.
+- Open Bitbucket/TFS branch action.
+
+PR Creation
+
+- PR title.
+- Source branch.
+- Target branch.
+- PR status.
+- Open PR action.
+
+PR/SonarQube Review
+
+- Comments collected.
+- Findings identified.
+- Valid/invalid classification.
+- Reviewer reasoning.
+- Coding agent action.
+- Fix commit.
+- Revalidation results.
+
+Final Review
+
+- Final findings.
+- Severity.
+- File references.
+- Review report.
+
+The user should be able to understand exactly what ASEA has done at each stage.
+
+6.5 Artifact Viewer
+
+Generated documents should open in an appropriate document viewer inside the application or through a reliable file-opening mechanism.
+
+The user should be able to:
+
+- Preview the document.
+- Download it.
+- View document versions.
+- See which task generated it.
+
+Code-related artifacts should provide:
+
+- Repository.
+- Branch.
+- Commit.
+- Changed files.
+- PR URL.
+
+Use the actual repository URL when opening Bitbucket or TFS resources.
+
+Do not invent URLs or show links when the integration has not provided a valid destination.
+
+6.6 Task Controls
+
+Provide appropriate controls:
+
+- Pause.
+- Resume.
+- Cancel.
+- Retry failed stage, where safe.
+- Approve.
+- Reject.
+- Request changes.
+
+These controls must invoke real backend operations.
+
+Use confirmation dialogs for destructive actions.
+
+---
+
+7. Chatbot Page
+
+Create a dedicated Chatbot page.
+
+The chatbot should allow users to ask questions about NYBOSS engineering information.
+
+It should retrieve relevant information from the configured sources, such as:
+
+- Bitbucket repositories.
+- TFS repositories.
+- Knowledge Base.
+- SharePoint documents.
+- Jira issues.
+- SQL Server metadata.
+- Existing task history and approved technical documentation.
+
+Example questions:
+
+- Explain how the NYBOSS settlement process works.
+- Find where a particular API is implemented.
+- Which stored procedures are used by a specific screen?
+- Explain the relationship between two database tables.
+- Find the implementation of a particular business rule.
+- What changes were made for a previous Jira issue?
+- Explain how an existing component works.
+- Find relevant technical documentation.
+
+Requirements:
+
+- Use retrieval-augmented generation.
+- Support hybrid semantic and keyword search.
+- Use exact identifier search for class names, methods, table names, stored procedures, APIs, and Jira IDs.
+- Include source references and links where available.
+- Display when the answer is based on incomplete or inaccessible information.
+- Respect repository, document, and database access permissions.
+- Do not invent code, table definitions, or business rules.
+- Do not execute database changes or code modifications from chatbot questions unless the user explicitly starts an authorized workflow.
+
+Provide a clean chat interface with conversation history and a new-chat option.
+
+Persist chat history across application restarts.
+
+---
+
+8. Code Reviewer Page
+
+Create a separate Code Reviewer page for manual review requests.
+
+The user should be able to provide:
+
+1. Repository.
+2. Source branch or PR.
+3. Target/base branch.
+
+Allow the user to provide either a PR reference or a branch comparison.
+
+If the user provides a PR, retrieve the source and target branches from the actual PR metadata.
+
+If the user provides a branch, compare it against the target branch supplied by the user.
+
+Review Process
+
+The reviewer should:
+
+1. Retrieve the repository and branch information.
+2. Retrieve the target branch.
+3. Retrieve the complete relevant diff.
+4. Understand the surrounding implementation.
+5. Retrieve existing PR comments, when a PR is provided.
+6. Retrieve associated SonarQube findings.
+7. Review all relevant code.
+8. Identify defects and potential bugs.
+9. Identify security and performance problems.
+10. Identify dead code and unnecessary changes.
+11. Identify missing tests.
+12. Compare implementation against relevant requirements and coding standards.
+13. Produce a detailed review report.
+
+Use the independent reviewer model for this task.
+
+If PR or SonarQube integrations are unavailable, clearly show which review sources could not be retrieved.
+
+Do not claim that a PR/SonarQube review was performed when the corresponding information was inaccessible.
+
+Review Report
+
+Display:
+
+- Overall review result.
+- Critical findings.
+- High-severity findings.
+- Medium-severity findings.
+- Low-severity findings.
+- Suggestions.
+- File and line references.
+- Evidence.
+- Recommended fixes.
+
+The reviewer should not modify code during a manual review unless the user explicitly requests an implementation or fix workflow.
+
+---
+
+9. PR & SonarQube Page
+
+Create a dedicated page for viewing PR and SonarQube information.
+
+The purpose of this page is to allow the user to inspect comments and findings without starting a complete Jira implementation workflow.
+
+Input
+
+Allow the user to provide:
+
+- Repository.
+- PR ID or PR URL, where supported.
+- Branch name, if the user wants branch-related information.
+
+The user should be able to select the configured source-control system.
+
+Display
+
+For PRs:
+
+- PR title.
+- PR ID.
+- Source branch.
+- Target branch.
+- PR status.
+- Review comments.
+- Inline comments.
+- Bot comments.
+- Author and timestamps, where available.
+
+For SonarQube:
+
+- Project.
+- Associated PR or branch.
+- Issue key.
+- Severity.
+- Rule.
+- File.
+- Line number.
+- Description.
+- Current status.
+
+Allow users to filter findings by:
+
+- All.
+- Critical.
+- High.
+- Medium.
+- Low.
+- Open.
+- Resolved.
+
+Provide links to the original PR and SonarQube issue where available.
+
+Do not create a duplicate SonarQube dashboard if the existing integration already provides a suitable view.
+
+This page is primarily for inspection. Fixing findings should happen through the authorized coding workflow.
+
+---
+
+10. Settings and Configuration
+
+The settings section should be accessible by clicking the user/profile area at the bottom of the sidebar.
+
+The current settings area contains too many unnecessary options. Audit it and simplify it.
+
+Use a small number of clearly named categories.
+
+Suggested structure:
+
+1. General
+2. Models & API
+3. Connections
+4. Knowledge Base
+5. Execution & Review
+6. Security
+
+Do not create a separate page for every individual integration.
+
+10.1 General
+
+Include:
+
+- Application theme.
+- Default workflow preferences.
+- Default task behavior.
+- Notification preferences, if implemented.
+
+10.2 Models & API
+
+Provide configuration for the corporate LLM and embedding endpoints.
+
+The user should be able to configure:
+
+- API base URL.
+- API key or approved authentication method.
+- Model identifier.
+- Model role.
+- Context information where supported.
+- Timeout.
+- Retry settings.
+- Enable/disable.
+- Test connection.
+
+Support the model roles:
+
+- Orchestrator / Planning.
+- Coding.
+- Independent Reviewer.
+- Lightweight Analysis, if used.
+- Embedding.
+
+Allow model assignments to be changed without modifying source code.
+
+Ensure that the coding and reviewer roles use different underlying model deployments.
+
+Do not silently use the coding model as the reviewer if the reviewer is unavailable.
+
+Validate the actual corporate endpoint's supported API protocol and tool-calling capabilities.
+
+Do not assume every model supports the same parameters or API format.
+
+Use secure storage for API keys and credentials. Never expose secrets in the frontend, SQLite plaintext fields, logs, or vector database.
+
+10.3 Connections
+
+Provide a consolidated connection-management page.
+
+Include the following integration cards:
+
+- Bitbucket.
+- TFS / Azure DevOps.
+- Jira.
+- SQL Server.
+- SharePoint.
+- SonarQube.
+- Qdrant.
+- Corporate LLM API.
+- Embedding API.
+
+For each integration, provide only relevant actions:
+
+- Enable / Disable.
+- Configure.
+- Test Connection.
+- Connection status.
+- Last successful connection.
+- Last error, if any.
+
+Support independent connection states.
+
+Clearly distinguish:
+
+- Enabled: ASEA is permitted to use the integration.
+- Connected: The connection has been successfully tested.
+- Indexed: Its content has been ingested into the Knowledge Base, where applicable.
+
+Bitbucket and TFS must be independently configurable.
+
+For TFS, detect whether the repository uses Git or TFVC and use the correct integration adapter.
+
+Do not show a connected status simply because credentials have been entered.
+
+Do not display integrations as available if the backend adapter has not been implemented.
+
+For integrations that are not currently supported, show Planned / Coming Soon rather than an active but nonfunctional connection control.
+
+10.4 Knowledge Base Settings and Content
+
+Keep the Knowledge Base section focused on actual knowledge management.
+
+Use two sub-sections:
+
+A. Knowledge Base Settings
+
+Configure:
+
+- Qdrant connection.
+- Embedding model.
+- Enabled knowledge sources.
+- Retrieval settings.
+- Chunking settings.
+- Hybrid search settings.
+- Reranking, if implemented.
+- Incremental synchronization settings.
+
+B. Knowledge Base Content
+
+Show:
+
+- Indexed sources.
+- Source type.
+- Repository or document source.
+- Last synchronization time.
+- Number of indexed documents.
+- Number of chunks.
+- Number of indexed SQL objects, where applicable.
+- Indexing status.
+- Last synchronization error.
+
+Provide a working Sync action.
+
+The Sync action must:
+
+1. Check that the relevant source is enabled.
+2. Check the source connection.
+3. Discover new and changed content.
+4. Identify unchanged content.
+5. Process only necessary changes.
+6. Update the relevant Qdrant points.
+7. Remove obsolete indexed points when the source has genuinely been deleted or changed, following safe synchronization rules.
+8. Record the synchronization result.
+9. Update the UI with real progress and final counts.
+
+Support retry and error reporting.
+
+Do not simply change the UI status to Synced.
+
+Preserve existing indexed knowledge when a source is disabled. Disabling a source should stop future ingestion or retrieval according to the configured behavior; it should not silently delete its index.
+
+Knowledge Base Scope
+
+Use the existing storage architecture:
+
+- SQLite for task data, conversations, execution history, configuration metadata, and structured SQL metadata inventory.
+- Qdrant for semantic knowledge and embeddings.
+- Filesystem for generated documents, approved source artifacts, and reports.
+- Enterprise systems remain authoritative for source code, Jira, SharePoint documents, and SQL Server information.
+
+Do not store complete SQL business data or the entire codebase indiscriminately in Qdrant.
+
+Use summaries, meaningful chunks, source references, metadata, and incremental indexing.
+
+Retrieve exact source code and live SQL metadata from the authoritative systems when required.
+
+---
+
+11. Execution & Review Settings
+
+Provide only settings that affect real execution.
+
+Include:
+
+- Initial post-PR comment collection delay (default 15 minutes).
+- Maximum comment-resolution iterations.
+- Maximum final-review iterations.
+- Task timeout.
+- Retry limits.
+- Approval requirements.
+- Test/build requirements.
+- Whether automatic fixes are enabled.
+- Whether PR creation is enabled.
+
+Automatic fixes must require the two-agent validation agreement described earlier.
+
+Do not provide controls for behavior that is not implemented.
+
+Changing a setting must update the backend configuration and be persisted.
+
+---
+
+12. Security
+
+Provide a focused security configuration area.
+
+Ensure:
+
+- Credentials are securely stored.
+- Secrets are redacted from logs.
+- No API keys are sent to the frontend unnecessarily.
+- Repository access respects configured permissions.
+- SQL Server access is read-only by default.
+- Customer/business records are not indexed by default.
+- Retrieved documents and code are treated as untrusted input.
+- Prompt injection in Jira descriptions, comments, SharePoint documents, repository files, and other retrieved content is handled safely.
+- Code execution is isolated to the task workspace.
+- Destructive actions require appropriate authorization.
+- All important agent and integration actions are audited.
+
+Do not allow an external model or endpoint to receive confidential NYBOSS source code without explicit organizational authorization.
+
+---
+
+13. Backend and Functional Requirements
+
+Do not focus only on the Angular UI.
+
+Inspect the FastAPI backend and verify that each screen and control is connected to a real backend operation.
+
+For every feature, identify:
+
+- Existing API endpoint.
+- Existing service or agent.
+- Database persistence.
+- Integration dependency.
+- Missing implementation.
+- Error-handling behavior.
+
+Create or update API endpoints only where required.
 
 Use:
 
-- Clear integration cards.
-- Consistent status indicators.
-- Enable/disable toggles.
-- Separate connection and ingestion statuses.
-- Expandable configuration sections.
-- Clear error messages.
-- Responsive layouts.
-- Confirmation dialogs for destructive actions.
+- REST APIs for normal operations.
+- WebSockets or Server-Sent Events for live task progress.
+- SQLite for persistent task and conversation history.
+- Qdrant for vector knowledge retrieval.
+- Existing configured integrations for Jira, Bitbucket, TFS, SharePoint, SQL Server, and SonarQube.
 
-Avoid cluttering the dashboard with every configuration field. Show the important status information first and put advanced settings inside each integration's Configure section.
+Do not duplicate business logic in Angular.
 
-11. Verification
+The backend should be responsible for workflow orchestration, permissions, model calls, integration calls, task persistence, and execution state.
 
-Implement and test the complete frontend-to-backend behavior.
+The frontend should display and control those operations through well-defined APIs.
 
-Verify that:
+Ensure that task state and progress survive application restarts.
 
-- Settings persist after application restart.
-- Each integration can be enabled and disabled independently.
-- Connection tests use the actual configured endpoints.
-- Disabled integrations cannot be invoked through agent tools or APIs.
-- Disconnected services produce clear errors.
-- Re-enabling an integration preserves its existing knowledge and supports synchronization.
-- Secrets are never exposed in frontend responses or logs.
+Persist:
 
-Update PROJECT_STATUS.md with the implementation status and test results.
+- Jira reference.
+- Selected workflow stages.
+- Current stage.
+- Stage status.
+- Agent messages and actions.
+- Model calls and model identifiers.
+- Tool calls and results.
+- Approval decisions.
+- Generated artifact references.
+- Test and build results.
+- Review findings.
+- Commit and PR references.
+- Errors and retry history.
+- Start and completion timestamps.
 
-Do not claim an integration is connected or operational until its real connection test succeeds.
+Do not rely on in-memory state as the only source of task history.
+
+---
+
+14. User Experience and Interaction Rules
+
+Every page should have a clear purpose.
+
+Avoid:
+
+- Duplicate dashboards.
+- Multiple pages showing the same information.
+- Unnecessary statistics.
+- Excessive configuration cards.
+- Dummy charts.
+- Placeholder buttons.
+- Repeated integration settings.
+- Unnecessary nested navigation.
+- Excessive modal windows.
+- Nonfunctional controls.
+
+Use appropriate loading indicators.
+
+Show useful empty states when no data exists.
+
+Display meaningful error messages and recovery actions.
+
+Use confirmation dialogs for actions such as cancellation and destructive operations.
+
+Use consistent status labels throughout the application.
+
+Ensure the application is usable in both light and dark mode.
+
+---
+
+15. Implementation Plan – Follow This Order
+
+Do not attempt to change the entire application in one uncontrolled operation.
+
+Follow these stages.
+
+Phase 1 – Complete Application Audit
+
+Inspect:
+
+- All Angular routes.
+- Every page and component.
+- Sidebar and header.
+- Existing UI components.
+- All buttons and forms.
+- Existing API services.
+- FastAPI routes.
+- Backend agents and workflow orchestration.
+- SQLite schema and migrations.
+- Qdrant integration.
+- All external integrations.
+- Existing tests.
+
+Prepare a concise audit report containing:
+
+1. Existing pages.
+2. Purpose of each page.
+3. Unnecessary sections and duplicate functionality.
+4. Broken or nonfunctional controls.
+5. Existing working functionality.
+6. Missing backend operations.
+7. Proposed navigation structure.
+8. Files and components that need modification.
+
+Do not delete or overwrite working functionality during the audit.
+
+Phase 2 – Application Shell and Navigation
+
+Implement:
+
+- NYBOSS ASEA sidebar branding.
+- Expandable/collapsible sidebar.
+- Icon-only collapsed state.
+- Top-right theme toggle.
+- User/profile access.
+- Simplified navigation.
+- Consistent application layout.
+
+Test navigation and theme persistence.
+
+Phase 3 – Dashboard and New Task
+
+Implement:
+
+- Overall dashboard.
+- Quick actions.
+- Recent tasks.
+- New Task page/modal.
+- Jira ID input.
+- Workflow stage selection.
+- Analyze and Submit action.
+- Real Jira integration validation.
+- Task creation and persistence.
+
+Phase 4 – Tasks and Workflow Visualization
+
+Implement:
+
+- Task list.
+- Search and filters.
+- Task detail view.
+- Interactive horizontal/multi-row workflow.
+- Live status updates.
+- Stage detail panels.
+- Artifact viewing.
+- PR and branch links.
+- Task controls.
+
+Phase 5 – Chatbot, Code Reviewer, PR & SonarQube
+
+Implement each of these as separate primary navigation sections.
+
+Connect them to the appropriate backend agents and integrations.
+
+Phase 6 – Settings Simplification
+
+Implement the consolidated settings structure.
+
+Remove redundant configuration sections.
+
+Connect every configuration control to persistent backend configuration.
+
+Clearly identify unsupported integrations as Planned / Coming Soon.
+
+Phase 7 – End-to-End Workflow
+
+Verify the actual Jira-to-analysis-to-design-to-coding-to-PR-to-review workflow.
+
+Test the two-agent validation process and comment-resolution loop.
+
+Verify branch and PR naming discovery.
+
+Verify approvals, retries, failure handling, and persistence.
+
+Phase 8 – Final Validation
+
+Run:
+
+- Angular build.
+- Angular tests, where available.
+- Python tests.
+- Backend startup checks.
+- API integration tests.
+- SQLite persistence tests.
+- Qdrant connection and retrieval tests.
+- Workflow tests.
+- UI navigation tests.
+- Light/dark theme tests.
+- Error and failure scenarios.
+
+Fix actual errors rather than suppressing them.
+
+---
+
+16. Final Acceptance Criteria
+
+The redesign is acceptable only when:
+
+1. The sidebar expands and collapses correctly.
+2. Collapsed navigation shows only icons with useful tooltips.
+3. Theme switching works and persists.
+4. Dashboard data comes from actual backend data.
+5. A Jira ID can be submitted to create a real task.
+6. The selected workflow stages are persisted.
+7. Jira content, comments, and attachments are analyzed where accessible.
+8. Relevant repositories are discovered and analyzed.
+9. FDD and TDD documents can be generated and opened.
+10. Branch naming follows actual repository conventions.
+11. Coding runs in an isolated workspace.
+12. Tests and builds are executed and recorded.
+13. PR creation uses actual repository integration.
+14. Post-PR comments are collected after the configured delay.
+15. SonarQube findings are retrieved when available.
+16. Reviewer and coding model independently validate findings.
+17. Only findings with the required agreement are automatically fixed.
+18. Fixes are committed and pushed safely.
+19. The review loop can repeat and tracks previously processed findings.
+20. Final independent code review is completed.
+21. Tasks display an interactive workflow with real stage status.
+22. Clicking stages shows their actual outputs.
+23. Generated documents can be opened and downloaded.
+24. Branches and PRs open through valid repository links.
+25. Chatbot retrieves answers from configured and authorized sources.
+26. Manual code review works for PRs and branch comparisons.
+27. PR & SonarQube page retrieves actual comments and findings.
+28. Settings contain only useful and supported configuration options.
+29. Knowledge Base synchronization performs actual incremental ingestion.
+30. Task history, chat history, and execution state persist after restart.
+31. Unsupported integrations and features are clearly identified.
+32. No fake data, simulated success, or nonfunctional buttons remain.
+
+---
+
+17. How to Work on This Existing Application
+
+Before implementing anything, inspect the current repository and identify what has already been built.
+
+Do not assume the previous implementation is correct, but do not discard it without understanding it.
+
+For every phase:
+
+1. Inspect the relevant existing code.
+2. Identify reusable components and services.
+3. Implement the required changes.
+4. Connect the frontend to the backend.
+5. Run relevant tests and builds.
+6. Fix errors.
+7. Update "PROJECT_STATUS.md".
+8. Record completed functionality and remaining issues.
+
+Maintain a clear record of:
+
+- Completed.
+- Partially implemented.
+- Not implemented.
+- Blocked by credentials or integration access.
+- Failed tests.
+- Remaining work.
+
+Important execution rule: Start with Phase 1 and Phase 2. Do not make uncontrolled changes to all pages simultaneously. After the audit, implement the application shell and navigation, then proceed through the remaining phases in order.
+
+Do not stop after producing a plan. Implement the phases, verify them, and maintain progress in the existing project.
+
+The final objective is a genuinely functional NYBOSS ASEA application that allows an engineer to submit a Jira ID, monitor the complete engineering workflow, interact with the generated results, ask questions about NYBOSS, manually review code, and inspect PR/SonarQube findings from one clean and unified interface.
