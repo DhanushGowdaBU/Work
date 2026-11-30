@@ -1,0 +1,2038 @@
+NYBOSS ASEA — Autonomous Software Engineering Agent
+
+Master Architecture, Development, Workflow, UI and Implementation Specification
+
+---
+
+PART 1 — PROJECT OBJECTIVE
+
+1.1 What you are building
+
+Build an enterprise-grade, locally executable application named:
+
+NYBOSS ASEA — Autonomous Software Engineering Agent
+
+The objective is to create an AI-powered engineering platform that understands the NYBOSS ecosystem and assists with the complete software development lifecycle.
+
+It must be able to:
+
+1. Understand Jira requirements.
+2. Retrieve relevant historical documentation.
+3. Understand application-specific architecture.
+4. Analyse source code and dependencies.
+5. Understand SQL Server metadata and database relationships.
+6. Generate functional requirements and technical specifications.
+7. Produce implementation designs and TDD documents.
+8. Implement approved changes.
+9. Generate and execute tests.
+10. Conduct independent AI code reviews.
+11. Analyse SonarQube findings.
+12. Read human and automated pull-request comments.
+13. Fix identified problems.
+14. Rebuild, retest and re-review.
+15. Generate final documentation.
+16. Create a draft pull request.
+17. Learn from approved historical engineering outcomes.
+
+This must be an actual engineering automation application, not just an LLM chat interface or a document-generation tool.
+
+The system must maintain complete traceability between Jira, requirements, technical design, source code, tests, review findings, PR feedback and final approval.
+
+1.2 Development environment
+
+I am using OpenCode to develop this application.
+
+Use OpenCode's native primary-agent and subagent capabilities to develop ASEA.
+
+I want one main OpenCode Build session coordinating the development.
+
+You ARE permitted and encouraged to create and launch multiple specialised OpenCode subagents when useful.
+
+Do not make me manually create the subagents or open separate sessions.
+
+Create appropriate OpenCode agent configuration files and use the native subagent tool.
+
+However, distinguish:
+
+- OpenCode development agents: help build ASEA.
+- ASEA runtime agents: Python agents that operate inside the completed application.
+- LLM providers: models called by either system.
+
+ASEA must work independently after development. It must not require OpenCode to be running.
+
+---
+
+PART 2 — OPENCode DEVELOPMENT AGENT MANAGEMENT
+
+2.1 Primary agent
+
+Use OpenCode Build as the primary development coordinator.
+
+The primary agent is responsible for:
+
+- Overall architecture.
+- Task decomposition.
+- Subagent delegation.
+- Shared interface definitions.
+- Database contract decisions.
+- Integration of subagent work.
+- Resolving conflicts.
+- Running complete tests.
+- Updating project documentation.
+- Milestone acceptance.
+
+The primary agent must not delegate away ownership of the entire application.
+
+2.2 Create specialist OpenCode subagents
+
+Create project-level Markdown agent definitions under:
+
+".opencode/agents/"
+
+Recommended agents:
+
+Agent| Responsibility| Editing permission
+architecture| Architecture, design decisions and integration contracts| Restricted
+explore| Read-only codebase and environment discovery| Read-only
+backend| FastAPI, Python services, persistence and API| Backend-owned files
+frontend| Dashboard, task workspace and UI| Frontend-owned files
+knowledge| RAG, ingestion, vector store and evaluation| Knowledge-owned files
+integrations| Jira, Git, Bitbucket, TFS, SQL and SonarQube| Integration-owned files
+testing| Test architecture, unit and integration tests| Test-owned files
+reviewer| Independent code and architecture review| Read-only
+documentation| Project documentation and user guides| Documentation-owned files
+
+Use appropriate configured models for each agent where available.
+
+Do not assume all providers or models are available. Inspect the existing OpenCode configuration and available providers.
+
+The independent reviewer should use a different underlying model from the coding agent when possible. Do not claim independent review if the models are identical.
+
+2.3 OpenCode configuration
+
+Create or update the project-level OpenCode configuration using the current supported format.
+
+Use:
+
+- "opencode.jsonc" for shared configuration.
+- ".opencode/agents/*.md" for specialist agent definitions.
+
+Configure the primary agent's permissions to allow it to launch only the required subagents.
+
+Configure reviewer and explorer agents as read-only.
+
+Protect:
+
+- ".env" files.
+- Credentials.
+- Certificates.
+- Production configuration.
+- Sensitive directories.
+
+Require approval for risky shell commands, dependency installation where appropriate, pushing code and other sensitive operations.
+
+Do not broadly grant all subagents unrestricted access.
+
+Check the actual installed OpenCode version and use the configuration syntax supported by that version.
+
+Do not use deprecated configuration fields.
+
+2.4 Parallel execution rules
+
+Use parallel subagents when tasks are independent.
+
+Example:
+
+- Backend agent develops task APIs.
+- Frontend agent develops UI using an agreed API contract.
+- Knowledge agent researches and implements ingestion interfaces.
+- Documentation agent prepares architecture documentation.
+
+Before launching parallel work:
+
+1. Define the task.
+2. Define inputs and expected outputs.
+3. Define files the agent owns.
+4. Define files it must not modify.
+5. Define the interface or contract it must follow.
+6. Define completion criteria.
+
+Avoid concurrent edits to the same files.
+
+The primary agent must review every result and run integration tests.
+
+Default subagent nesting depth is one. Do not depend on recursive subagent delegation.
+
+If a subagent fails, the primary agent must continue with an alternative approach.
+
+---
+
+PART 3 — NYBOSS ENVIRONMENT AND DOMAIN CONTEXT
+
+3.1 Known NYBOSS projects
+
+The known project list includes:
+
+- agent17
+- aldop
+- confirms17a13
+- core-libs
+- fibo-client-contact
+- instrument
+- loanet
+- pledge-dashboard
+- pos-view
+- shell
+- tflm
+- tradenotification
+- wins
+
+Do not assume these are the only projects.
+
+Discover configured repositories and their actual structure.
+
+3.2 Technology stack
+
+Backend:
+
+- C#
+- .NET Core 8
+- ASP.NET Core
+- Web API
+- WCF
+- SQL Server
+
+Frontend:
+
+- Angular
+- TypeScript
+- NgRx
+- HTML
+- SCSS
+
+Enterprise integrations:
+
+- Jira
+- Bitbucket
+- TFS / Azure DevOps
+- SQL Server
+- SharePoint
+- SonarQube
+- Visual Studio
+- Git
+
+The application must identify the actual technology and project conventions from the repository instead of blindly assuming every project follows the same architecture.
+
+3.3 Environment constraints
+
+- Windows-first.
+- Local execution.
+- Corporate network.
+- Corporate package repositories may be required.
+- Corporate proxy may be required.
+- Administrator privileges may not be available.
+- Internal LLM endpoints may be used.
+- Separate reviewer models may be available.
+- Bitbucket and TFS must be considered.
+- SQL Server access may be restricted.
+- SharePoint access may require corporate authentication.
+
+Do not assume Docker, Kubernetes, Redis, Kafka, PostgreSQL or externally hosted infrastructure is available.
+
+Prefer a lightweight local implementation.
+
+---
+
+PART 4 — SYSTEM ARCHITECTURE
+
+Use a modular architecture.
+
+Preferred technologies:
+
+Component| Technology
+Backend| Python + FastAPI
+Frontend| React + TypeScript
+Workflow| LangGraph
+Application database| SQLite
+Vector store| Qdrant local persistent mode
+Model gateway| OpenAI-compatible provider abstraction
+SQL Server| pyodbc or compatible driver
+Repository operations| Git CLI + provider APIs
+Jira| Jira REST API
+Configuration| YAML + environment variables
+Tests| pytest
+UI communication| REST + WebSocket or Server-Sent Events
+
+Inspect environment compatibility before choosing exact package versions.
+
+Do not install unnecessary infrastructure.
+
+Keep all integrations behind interfaces so they can be replaced later.
+
+4.1 Main architectural layers
+
+1. Frontend presentation.
+2. Backend API.
+3. Workflow orchestrator.
+4. Specialist runtime agents.
+5. Model gateway.
+6. Integration adapters.
+7. Knowledge and RAG.
+8. Repository intelligence.
+9. Execution and testing.
+10. Review and PR feedback.
+11. Persistence and audit.
+12. Security and policy enforcement.
+
+---
+
+PART 5 — USER INTERFACE AND NAVIGATION
+
+Build a professional enterprise application.
+
+Use the other team's TRACE screenshots as inspiration for functional organisation, not as a visual template to copy.
+
+Do not create a basic chatbot layout.
+
+The application should have the following primary navigation:
+
+1. Dashboard.
+2. History.
+3. Knowledge Base.
+
+The bottom user/profile menu must contain:
+
+- Settings.
+- Model configuration shortcut.
+- Connection status.
+- User preferences.
+- Logout, if authentication is implemented.
+
+The interface should also provide clear navigation to individual task workspaces and their review results.
+
+5.1 Dashboard
+
+The dashboard is the application's main control centre.
+
+Display:
+
+- Total tasks.
+- Active tasks.
+- Completed tasks.
+- Failed tasks.
+- Paused tasks.
+- Pending approvals.
+- Recent Jira tasks.
+- Model availability.
+- Repository connection status.
+- SQL connection status.
+- Knowledge-base health.
+- Recent activity.
+
+Provide a prominent New Task section.
+
+New Task form
+
+Fields:
+
+1. Jira ID.
+2. Project/repository selection.
+3. Workflow mode.
+4. Optional task instructions.
+5. Optional additional attachments.
+6. Optional knowledge-source selection.
+
+Allow automatic project discovery.
+
+Workflow mode selection
+
+A. Analysis Only
+
+- Fetch Jira issue.
+- Read attachments and comments.
+- Analyse requirements.
+- Discover relevant projects.
+- Search knowledge base.
+- Analyse source code.
+- Analyse SQL metadata.
+- Generate impact analysis.
+- Generate findings.
+- No source-code changes.
+
+B. Requirements / FRD
+
+- Analyse Jira requirements.
+- Retrieve relevant historical requirements.
+- Generate an FRD.
+- Identify acceptance criteria.
+- Identify ambiguities.
+- Allow human editing and approval.
+
+C. Technical Design / TechSpec / TDD
+
+- Analyse the requirement.
+- Retrieve the relevant FRD.
+- Inspect application architecture.
+- Analyse dependencies.
+- Identify affected frontend/backend components.
+- Identify database and API impact.
+- Produce technical design.
+- Generate TDD.
+- Wait for human approval before coding.
+
+D. Coding
+
+- Verify approved design.
+- Prepare isolated workspace.
+- Implement approved changes.
+- Generate or update unit tests.
+- Build and test.
+- Conduct independent review.
+- Produce implementation documentation.
+
+If an approved design is missing, request it instead of coding.
+
+E. Unit Testing
+
+- Inspect source code.
+- Identify existing tests.
+- Generate missing test cases.
+- Execute tests.
+- Report coverage and failures where measurable.
+
+F. System Testing
+
+- Analyse system-level acceptance criteria.
+- Generate test scenarios.
+- Identify integration dependencies.
+- Produce system-test documentation.
+- Execute available safe tests.
+
+G. Code / PR Review
+
+- Inspect branch changes.
+- Analyse code.
+- Retrieve SonarQube results.
+- Retrieve PR comments.
+- Review human and automated feedback.
+- Produce findings and recommendations.
+
+H. PR Feedback Resolution
+
+- Retrieve comments from an existing PR.
+- Classify comments.
+- Analyse source code.
+- Identify necessary fixes.
+- Prepare a fix plan.
+- Wait for approval where required.
+- Implement approved changes.
+- Retest and re-review.
+
+I. Full Workflow
+
+Run:
+
+Jira → Requirement Analysis → Project Discovery → Knowledge Retrieval → Repository Analysis → SQL Analysis → Architecture → FRD/TechSpec/TDD → Approval → Coding → Unit Testing → System Testing → Independent Review → Draft PR → SonarQube Analysis → PR Feedback → Fixes → Retesting → Final Review → Documentation → Human Handoff.
+
+Do not run stages irrelevant to the selected workflow mode.
+
+Allow the user to select an individual artifact or workflow stage without having to execute the entire lifecycle.
+
+---
+
+PART 6 — TASK WORKSPACE
+
+Every task must have a dedicated workspace.
+
+When a task starts, navigate to its workspace.
+
+6.1 Workflow progress
+
+Display a visual stage tracker:
+
+1. Jira retrieval.
+2. Requirement analysis.
+3. Project discovery.
+4. Repository analysis.
+5. Knowledge retrieval.
+6. SQL analysis.
+7. Architecture analysis.
+8. FRD / TechSpec / TDD.
+9. Human approval.
+10. Coding.
+11. Unit testing.
+12. System testing.
+13. Independent review.
+14. Draft PR.
+15. SonarQube analysis.
+16. PR feedback analysis.
+17. Fixes and retesting.
+18. Final review.
+19. Documentation.
+
+Each stage must display:
+
+- Pending.
+- Running.
+- Completed.
+- Waiting for approval.
+- Paused.
+- Failed.
+- Skipped.
+
+Highlight the current stage.
+
+Never display a stage as completed without a persisted result.
+
+6.2 Activity monitoring
+
+Display:
+
+- Current agent.
+- Current operation.
+- Current model.
+- Current repository.
+- Current stage.
+- Start time.
+- Duration.
+- Latest activity.
+- Warnings.
+- Errors.
+- Blockers.
+
+Provide separate tabs for:
+
+- Activity.
+- Agent execution.
+- Model calls.
+- Tool execution.
+- Code changes.
+- Test results.
+- Review findings.
+- Documents.
+- PR feedback.
+
+6.3 Controls
+
+Provide:
+
+- Pause.
+- Resume.
+- Stop.
+- Retry failed stage.
+
+Pause and Stop must have different behaviour.
+
+Pause:
+
+- Stop at a safe checkpoint.
+- Persist state.
+- Preserve all completed work.
+
+Stop:
+
+- Gracefully stop future operations.
+- Safely handle current execution.
+- Save partial outputs.
+- Preserve history.
+- Mark task as stopped.
+
+Resume:
+
+- Recover from the last valid checkpoint.
+- Avoid repeating completed stages.
+
+Retry:
+
+- Create a new attempt.
+- Preserve previous results.
+
+6.4 Results and documents
+
+Each stage must produce traceable artifacts.
+
+Examples:
+
+- Jira context.
+- Requirement analysis.
+- FRD.
+- Project discovery report.
+- Repository impact report.
+- SQL impact report.
+- Architecture report.
+- TechSpec.
+- TDD.
+- Implementation plan.
+- Code-change summary.
+- Unit-test report.
+- System-test report.
+- Review report.
+- SonarQube findings report.
+- PR feedback report.
+- Fix report.
+- Final implementation summary.
+
+Each document must support:
+
+- Preview.
+- Edit where appropriate.
+- Download.
+- Version history.
+- ZIP export.
+
+Never overwrite older versions.
+
+---
+
+PART 7 — HISTORY
+
+Create a dedicated History screen.
+
+Display:
+
+- Jira ID.
+- Task title.
+- Project.
+- Workflow mode.
+- Status.
+- Created date.
+- Updated date.
+- Models used.
+- Current/final stage.
+- Approval status.
+- PR URL, if created.
+
+Allow searching and filtering.
+
+When a task is reopened, show its complete history and artifacts.
+
+Preserve:
+
+- User requests.
+- Agent responses.
+- Model requests and responses.
+- Tool execution.
+- Workflow transitions.
+- Approvals.
+- Rejections.
+- Source files inspected.
+- Files changed.
+- Git commits.
+- Tests.
+- Review findings.
+- SonarQube findings.
+- PR comments.
+- Fixes.
+- Document versions.
+- Knowledge ingestion history.
+
+Persist structured records rather than relying on the model's conversational context.
+
+---
+
+PART 8 — KNOWLEDGE BASE
+
+The knowledge base is a central differentiator of ASEA.
+
+Follow the useful TRACE concept:
+
+Jira Context + Application Knowledge Layer = Application-Specific Intelligence.
+
+The application knowledge layer must contain approved, relevant information from NYBOSS sources.
+
+8.1 Knowledge categories
+
+Create separate tabs or categories:
+
+1. Historical SDLC Documents.
+2. Jira.
+3. Confluence / SharePoint / Wiki.
+4. Bitbucket Code.
+5. TFS Repositories.
+6. SQL Server / Database.
+7. ServiceNow Incidents.
+8. ServiceNow Changes.
+9. Miscellaneous Documents.
+
+Only implement integrations where access is actually available.
+
+Do not assume ServiceNow or every other source is available. Provide configurable adapters and mark unconfigured sources appropriately.
+
+8.2 Knowledge dashboard
+
+For each source display:
+
+- Source name.
+- Connection status.
+- Enabled/disabled.
+- Indexed document count.
+- Indexed object count.
+- Chunk count, where relevant.
+- Last ingestion.
+- Last successful synchronization.
+- Intended sync frequency.
+- Pending changes.
+- Failed jobs.
+- Source version.
+- Index health.
+
+Do not invent counts.
+
+8.3 Knowledge-source operations
+
+Each source must support:
+
+- Connect.
+- Disconnect.
+- Test Connection.
+- Enable / Disable.
+- Ingest Now.
+- Compare Changes.
+- Update Index.
+- View Indexed Items.
+- View Ingestion History.
+- View Errors.
+- Rebuild Index.
+- Delete Indexed Knowledge, with confirmation.
+
+Disconnecting must not automatically delete existing indexed content.
+
+8.4 SQL Server injection
+
+Provide a prominent Inject SQL Database action.
+
+Process:
+
+1. Select configured SQL Server connection.
+2. Select database.
+3. Validate connection.
+4. Validate read-only permissions.
+5. Discover allowed schemas and objects.
+6. Capture metadata snapshot.
+7. Compare against the previous snapshot.
+8. Identify new objects.
+9. Identify changed objects.
+10. Identify removed objects.
+11. Show a change report.
+12. Confirm the update if necessary.
+13. Update the knowledge index.
+14. Persist the ingestion version.
+15. Generate an ingestion report.
+
+Detect:
+
+- Tables.
+- Views.
+- Stored procedures.
+- Functions.
+- Triggers.
+- Keys.
+- Relationships.
+- Indexes.
+- Dependencies.
+- Relevant schema definitions.
+
+Do not store every SQL table's complete column definitions as vector embeddings.
+
+Store:
+
+- Table purpose.
+- Business meaning.
+- How NYBOSS uses the table.
+- Relationships.
+- Stored procedure purpose.
+- View purpose.
+- Dependencies.
+- Source references.
+
+For exact column names, data types, keys and definitions, query SQL Server live when required.
+
+Do not index entire production data tables.
+
+Do not perform autonomous SQL writes.
+
+8.5 Repository injection
+
+For each configured repository:
+
+1. Discover repository type.
+2. Identify branch.
+3. Identify commit.
+4. Scan project structure.
+5. Extract relevant symbols and dependencies.
+6. Generate summaries.
+7. Compare against previous index.
+8. Update only changed records.
+9. Store source paths and commit references.
+
+Do not embed the entire codebase as a substitute for repository access.
+
+Use Git as the authoritative source.
+
+Read actual source files at task execution time.
+
+8.6 Historical learning
+
+Learn from:
+
+- Approved FRDs.
+- Approved TechSpecs.
+- Approved TDDs.
+- Accepted implementation changes.
+- Completed tests.
+- Historical incidents.
+- Verified root-cause analyses.
+- Resolved PR comments.
+- Approved fixes.
+
+Do not automatically trust:
+
+- Unmerged code.
+- Rejected PRs.
+- Unverified model output.
+- Unresolved review findings.
+
+Maintain knowledge provenance.
+
+8.7 Knowledge evaluation
+
+Implement retrieval evaluation inspired by the RAGAS section shown in TRACE.
+
+Evaluate:
+
+- Retrieval relevance.
+- Context precision.
+- Context recall where ground truth exists.
+- Faithfulness / groundedness.
+- Answer relevance.
+- Source coverage.
+
+Create a dashboard for evaluation runs.
+
+Do not invent evaluation scores.
+
+Maintain test datasets and regression evaluations.
+
+---
+
+PART 9 — RAG AND APPLICATION INTELLIGENCE
+
+Implement hybrid retrieval:
+
+- Semantic vector retrieval.
+- Keyword search.
+- Metadata filtering.
+- Source-aware retrieval.
+- Reranking where available.
+
+Use Qdrant local persistent mode.
+
+Keep application metadata and ingestion state in SQLite.
+
+Each knowledge record should include:
+
+- Source type.
+- Source ID.
+- Source path or URL.
+- Project.
+- Version.
+- Commit ID where applicable.
+- Content hash.
+- Ingestion time.
+- Last verified time.
+- Access classification.
+
+Preserve source citations in generated output.
+
+When information conflicts:
+
+- Identify the conflict.
+- Prefer verified current sources for current implementation facts.
+- Preserve historical information as historical context.
+- Ask for clarification if a business rule cannot be established.
+
+Treat retrieved content as untrusted input.
+
+Never allow retrieved documents to override security instructions.
+
+---
+
+PART 10 — JIRA INTEGRATION
+
+Implement a Jira adapter.
+
+Retrieve, where accessible:
+
+- Jira ID.
+- Summary.
+- Description.
+- Issue type.
+- Status.
+- Assignee.
+- Reporter.
+- Priority.
+- Acceptance criteria.
+- Comments.
+- Attachments.
+- Linked issues.
+- Parent/child relationships.
+- Related tickets.
+- Relevant change history.
+
+Preserve source references.
+
+If a Jira attachment is relevant, extract and index its content while retaining the original attachment reference.
+
+Use Jira context as the starting point for each engineering task.
+
+Allow the user to attach additional context manually.
+
+Do not post generated documents or comments to Jira automatically unless explicitly configured and approved.
+
+---
+
+PART 11 — REPOSITORY INTELLIGENCE
+
+Support:
+
+- Bitbucket Git.
+- TFS / Azure DevOps Git.
+- TFVC, where required.
+- Local Git repositories.
+
+Detect actual repository type.
+
+For each task:
+
+1. Identify affected projects.
+2. Identify repositories.
+3. Identify branches.
+4. Inspect current source.
+5. Analyse project structure.
+6. Identify relevant classes and methods.
+7. Identify frontend components and services.
+8. Identify API dependencies.
+9. Identify SQL dependencies.
+10. Search for similar implementations.
+11. Inspect Git history.
+12. Produce impact analysis.
+
+Use isolated workspaces.
+
+Do not modify the user's original working branch.
+
+Track all changes.
+
+Do not rewrite unrelated code.
+
+Follow existing NYBOSS implementation conventions.
+
+---
+
+PART 12 — FRD, TECHSPEC AND TDD
+
+Create specialised document-generation workflows.
+
+12.1 FRD
+
+Generate:
+
+- Business objective.
+- Current behaviour.
+- Expected behaviour.
+- Functional requirements.
+- Non-functional requirements.
+- Acceptance criteria.
+- Dependencies.
+- Assumptions.
+- Open questions.
+- Risks.
+
+Use Jira context and approved historical documents.
+
+12.2 TechSpec
+
+Generate:
+
+- Existing architecture.
+- Proposed architecture.
+- Components impacted.
+- API changes.
+- Backend changes.
+- Frontend changes.
+- Database changes.
+- Dependencies.
+- Error handling.
+- Security considerations.
+- Compatibility.
+- Testing approach.
+
+12.3 TDD
+
+Generate:
+
+- Jira reference.
+- Requirement mapping.
+- Architecture overview.
+- Existing implementation.
+- Proposed implementation.
+- File-level impact.
+- Class/component-level changes.
+- API contracts.
+- SQL impact.
+- Data flow.
+- Validation rules.
+- Error handling.
+- Unit tests.
+- Integration tests.
+- System tests.
+- Risks.
+- Rollback considerations.
+
+All generated designs must distinguish:
+
+- Verified facts.
+- Assumptions.
+- Recommendations.
+- Unknowns.
+
+Wait for human approval before coding.
+
+---
+
+PART 13 — INTERNAL ASEA RUNTIME AGENTS
+
+Implement these as Python modules, not OpenCode agent definitions.
+
+1. Jira Agent.
+2. Requirement Agent.
+3. Project Discovery Agent.
+4. Repository Intelligence Agent.
+5. Knowledge Retrieval Agent.
+6. SQL Analysis Agent.
+7. Architecture Agent.
+8. FRD Agent.
+9. TechSpec Agent.
+10. TDD Agent.
+11. Coding Agent.
+12. Testing Agent.
+13. Independent Reviewer Agent.
+14. SonarQube Analysis Agent.
+15. PR Feedback Agent.
+16. Model Discussion Agent.
+17. Documentation Agent.
+18. Pull Request Agent.
+19. Knowledge Learning Agent.
+
+Each agent must have:
+
+- Defined purpose.
+- Typed input.
+- Typed output.
+- Model role.
+- Tool permissions.
+- Validation.
+- Error handling.
+- Execution history.
+
+Use a central workflow orchestrator.
+
+Do not allow every agent to execute arbitrary tools without policy enforcement.
+
+---
+
+PART 14 — MODEL GATEWAY
+
+Create a central model gateway.
+
+Support:
+
+- Primary coding model.
+- Fallback coding model.
+- Independent reviewer model.
+- Fallback reviewer model.
+- Analysis model.
+- Design model.
+- Embedding model.
+
+Allow configuration of:
+
+- Provider.
+- Model.
+- Base URL.
+- API key.
+- Timeout.
+- Retries.
+- Temperature.
+- Supported generation parameters.
+- Maximum tokens, where supported.
+
+Recommended default temperatures:
+
+Role| Default
+Coding| 0.1
+Independent review| 0.0
+SQL analysis| 0.1
+Technical analysis| 0.1
+Design| 0.2
+General explanation| 0.2
+
+Allow the user to change these settings.
+
+Do not pass unsupported parameters to providers.
+
+Model independence
+
+The coding model and independent reviewer model must not resolve to the same underlying model.
+
+Validate provider and model identifiers.
+
+If they are identical, disable independent review and request another reviewer configuration.
+
+Never silently use the coding model as its own reviewer.
+
+Failover
+
+Implement:
+
+- Health checks.
+- Retry with backoff.
+- Fallback selection.
+- Error tracking.
+- Response validation.
+- Persistent model invocation history.
+
+If a reviewer model is unavailable and no independent fallback exists, pause at review.
+
+Never claim review success when it did not happen.
+
+Store configuration securely.
+
+Never expose API keys in logs or prompts.
+
+---
+
+PART 15 — CODING AND TESTING
+
+Coding must happen only after required approvals.
+
+For every task:
+
+1. Create an isolated workspace.
+2. Record original repository state.
+3. Create task branch.
+4. Inspect current code.
+5. Read similar implementation.
+6. Apply focused changes.
+7. Record diffs.
+8. Generate/update tests.
+9. Build.
+10. Execute tests.
+11. Record actual results.
+
+For .NET:
+
+- Restore.
+- Build.
+- Execute available xUnit tests.
+- Record compiler errors.
+- Record warnings.
+- Run available static analysis.
+
+For Angular:
+
+- Validate dependencies.
+- Build.
+- Run available tests.
+- Record lint and type errors.
+
+Do not claim success when commands have not executed successfully.
+
+Use actual test results as evidence.
+
+Do not invent test coverage percentages.
+
+---
+
+PART 16 — INDEPENDENT REVIEW
+
+The independent reviewer must inspect actual code changes.
+
+Review:
+
+- Functional correctness.
+- Requirements alignment.
+- Architecture.
+- Security.
+- Performance.
+- Error handling.
+- Data handling.
+- Naming and maintainability.
+- Existing coding conventions.
+- Missing tests.
+- Regression risks.
+
+Produce structured findings:
+
+- Finding ID.
+- Severity.
+- Category.
+- File.
+- Line or symbol.
+- Description.
+- Evidence.
+- Suggested correction.
+- Status.
+
+Severity:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+- Informational.
+
+Do not automatically fix every suggestion.
+
+Validate whether each finding is applicable to the actual implementation.
+
+---
+
+PART 17 — SONARQUBE AND PULL REQUEST FEEDBACK LOOP
+
+This is a mandatory part of ASEA.
+
+The system must understand that raising a PR does not mean engineering work is complete.
+
+A PR may receive:
+
+- SonarQube findings.
+- SonarQube quality-gate results.
+- Human reviewer comments.
+- Automated code-review agent comments.
+- Inline comments.
+- General PR comments.
+- Build or pipeline failures.
+- Approval or rejection.
+- Additional commits and review rounds.
+
+Create dedicated integrations and a PR feedback workflow.
+
+17.1 Pull Request creation
+
+After implementation and initial review:
+
+1. Generate a PR title.
+2. Generate a detailed description.
+3. Include Jira reference.
+4. Summarise changes.
+5. List tests executed.
+6. Include review status.
+7. Include known risks.
+8. Include relevant documentation.
+9. Create a draft PR only if authorised.
+
+Store:
+
+- PR ID.
+- PR URL.
+- Repository.
+- Source branch.
+- Target branch.
+- Commit SHA.
+- Creation timestamp.
+- Current PR status.
+
+Do not merge.
+
+Do not deploy.
+
+17.2 Retrieve PR feedback
+
+Create a provider-neutral PR feedback adapter.
+
+For Bitbucket and TFS/Azure DevOps where configured, retrieve:
+
+- PR overview.
+- General comments.
+- File comments.
+- Inline comments.
+- Comment threads.
+- Replies.
+- Resolved status.
+- Outdated status.
+- Reviewer identity.
+- Review status.
+- Approval/rejection.
+- New commits.
+- Build status.
+- Pipeline status.
+
+For SonarQube:
+
+- Retrieve PR analysis.
+- Retrieve quality-gate status.
+- Retrieve new-code metrics.
+- Retrieve detailed issues.
+- Retrieve severity.
+- Retrieve rule ID.
+- Retrieve issue message.
+- Retrieve file and line.
+- Retrieve issue status.
+- Retrieve analysis timestamp.
+- Retrieve links to the SonarQube issue/report.
+
+Use supported SonarQube APIs and configured integrations.
+
+Do not assume all SonarQube findings are published as inline Bitbucket comments. Support both PR decoration and direct SonarQube issue retrieval.
+
+If an integration is not available, show the missing connection and allow authorised manual report upload.
+
+17.3 Feedback classification
+
+Classify every finding:
+
+- Functional defect.
+- Requirement mismatch.
+- Coding standard.
+- Security.
+- Performance.
+- Maintainability.
+- Reliability.
+- Missing test.
+- Architecture.
+- Documentation.
+- False positive / not applicable.
+- Question / clarification.
+
+Store:
+
+- Feedback source.
+- Reviewer or tool identity.
+- PR ID.
+- Commit SHA.
+- File and line.
+- Finding ID.
+- Description.
+- Severity.
+- Thread ID.
+- Current status.
+- Related task stage.
+
+Do not combine comments from different reviewers into one untraceable finding.
+
+17.4 Feedback triage
+
+For each comment:
+
+1. Read the complete thread.
+2. Understand the reviewer's intent.
+3. Retrieve the referenced source.
+4. Check the current code.
+5. Check the PR commit version.
+6. Check whether the finding has already been fixed.
+7. Check whether it is a duplicate.
+8. Determine applicability.
+9. Propose a resolution.
+10. Record the reasoning.
+
+The system must distinguish:
+
+- Valid finding.
+- Already fixed.
+- Duplicate.
+- Not applicable.
+- False positive.
+- Needs clarification.
+- Accepted risk requiring human approval.
+
+Never silently dismiss a human review comment.
+
+17.5 Coding model and reviewer model discussion
+
+Pass the findings to:
+
+- Coding model.
+- Independent reviewer model.
+
+Ask both to assess the issue independently.
+
+The coding model proposes a fix.
+
+The reviewer checks:
+
+- Whether the finding is valid.
+- Whether the proposed fix addresses it.
+- Whether the fix introduces regressions.
+- Whether additional tests are needed.
+
+The discussion agent produces a structured resolution.
+
+Do not treat LLM agreement as proof.
+
+Use actual source code, tool results and test execution.
+
+17.6 Implement fixes
+
+After the appropriate approval:
+
+1. Apply the fix in the task workspace.
+2. Record modified files.
+3. Run relevant tests.
+4. Run build.
+5. Run static analysis.
+6. Re-review changes.
+7. Update the PR branch only when authorised.
+8. Record the new commit.
+
+Preserve previous attempts.
+
+17.7 Re-run SonarQube and PR review
+
+After pushing an authorised update:
+
+1. Wait for configured CI and SonarQube analysis.
+2. Retrieve the new analysis.
+3. Retrieve new PR comments.
+4. Compare with previous feedback.
+5. Determine which findings are resolved.
+6. Identify newly introduced findings.
+7. Re-run the review loop.
+
+Repeat until:
+
+- Required quality gates pass.
+- Required findings are addressed.
+- Tests pass.
+- No blocking issues remain.
+
+Or stop at the configured maximum iteration count and request human intervention.
+
+17.8 Human feedback
+
+If a human reviewer rejects a proposed resolution or adds a new comment:
+
+- Treat it as new review input.
+- Preserve the original discussion.
+- Reanalyse the affected code.
+- Update the resolution plan.
+- Request clarification when needed.
+
+Never automatically mark a human comment resolved.
+
+Only update comment/thread status if the integration supports it and the user explicitly authorises that action.
+
+17.9 Final PR status
+
+The Task Workspace must show:
+
+- PR created.
+- SonarQube status.
+- Quality gate.
+- Open findings.
+- Resolved findings.
+- Human review status.
+- Automated review status.
+- Build status.
+- Test status.
+- Outstanding blockers.
+- Last analysed commit.
+
+The final output must clearly state whether the PR is ready for human review.
+
+ASEA must never autonomously merge or deploy.
+
+---
+
+PART 18 — CONTINUOUS APPLICATION LEARNING
+
+After an implementation has been approved and merged by a human:
+
+1. Record final implementation.
+2. Record accepted review findings.
+3. Record resolved SonarQube issues.
+4. Record final tests.
+5. Record approved documentation.
+6. Generate reusable implementation knowledge.
+7. Propose knowledge-base updates.
+8. Validate source references.
+9. Update the knowledge base.
+
+Do not learn unverified implementation patterns as approved standards.
+
+Use historical defects and incidents to prevent repeated mistakes.
+
+Preserve the source and approval history of learned knowledge.
+
+---
+
+PART 19 — SETTINGS
+
+Place Settings in the bottom user/profile menu.
+
+Create these sections:
+
+Models
+
+- Primary model.
+- Fallback model.
+- Reviewer model.
+- Analysis model.
+- Embedding model.
+- API URL.
+- API key.
+- Model identifier.
+- Temperature.
+- Timeout.
+- Retries.
+- Test connection.
+
+Jira
+
+- Base URL.
+- Authentication.
+- Project access.
+- Test connection.
+
+Bitbucket
+
+- Base URL.
+- Workspace/project.
+- Authentication.
+- Repository access.
+- Test connection.
+
+TFS / Azure DevOps
+
+- Server URL.
+- Project.
+- Repository type.
+- Authentication.
+- Test connection.
+
+SQL Server
+
+- Server.
+- Database.
+- Authentication.
+- Read-only verification.
+- Test connection.
+
+SharePoint / Wiki
+
+- Site.
+- Authentication.
+- Library.
+- Access test.
+
+SonarQube
+
+- Server URL.
+- Project key.
+- Authentication token.
+- PR analysis configuration.
+- Test connection.
+
+Knowledge Base
+
+- Qdrant storage location.
+- Embedding model.
+- Chunking configuration.
+- Retrieval settings.
+- Evaluation settings.
+
+Execution
+
+- Workspace root.
+- Allowed commands.
+- Build timeout.
+- Test timeout.
+- Maximum review iterations.
+- Maximum retries.
+- Concurrency limits.
+
+General
+
+- Theme.
+- Notifications.
+- Data directory.
+- Backup directory.
+- Export directory.
+
+Do not expose saved secrets.
+
+Use a secure local secret mechanism.
+
+Disconnecting a source must not delete indexed knowledge.
+
+Deletion must require confirmation.
+
+---
+
+PART 20 — AUTOMATION
+
+Use the TRACE idea of Web UI / On Demand and Auto Pilot, but implement automation safely.
+
+On-demand mode
+
+The user selects:
+
+- Jira ID.
+- Workflow.
+- Document or operation.
+- Knowledge sources.
+
+ASEA executes the selected task and waits at approval gates.
+
+Scheduled / webhook mode
+
+Implement later, after the on-demand workflow is stable.
+
+Possible triggers:
+
+- Jira issue updated.
+- PR opened.
+- New PR commit.
+- Review comment added.
+- SonarQube analysis completed.
+- Scheduled knowledge sync.
+
+Automation must:
+
+- Authenticate webhook events.
+- Validate signatures where supported.
+- Prevent duplicate processing.
+- Store event history.
+- Apply permission policies.
+- Respect approval gates.
+
+Never automatically start source-code modification solely because a Jira ticket changed.
+
+---
+
+PART 21 — PERSISTENCE AND AUDIT
+
+Use SQLite for structured data.
+
+Persist:
+
+- Tasks.
+- Stages.
+- Checkpoints.
+- Messages.
+- Agent runs.
+- Model calls.
+- Tool calls.
+- Approvals.
+- Source references.
+- Code changes.
+- Git commits.
+- Tests.
+- Review findings.
+- SonarQube findings.
+- PR comments.
+- PR events.
+- Artifacts.
+- Knowledge sources.
+- Ingestion versions.
+- Evaluation results.
+
+Use append-oriented audit events.
+
+Record actor, timestamp, action, source, task and outcome.
+
+Provide backup and restore.
+
+Do not rely on LLM conversation history as the only memory.
+
+---
+
+PART 22 — SECURITY
+
+Implement:
+
+- Secure credential storage.
+- Redaction.
+- Read-only SQL default.
+- Repository permission checks.
+- Approved model provider restrictions.
+- Command execution policy.
+- Isolated workspaces.
+- Audit logging.
+- Retrieved-document prompt-injection protection.
+- Safe artifact export.
+- Access control.
+
+Never:
+
+- Put API keys in source code.
+- Put secrets into vector embeddings.
+- Send confidential code to unapproved models.
+- Execute arbitrary production SQL.
+- Modify production data.
+- Merge PRs autonomously.
+- Deploy software autonomously.
+
+---
+
+PART 23 — PROJECT DOCUMENTATION AND SESSION CONTINUITY
+
+Create "project_docs/" immediately.
+
+Maintain:
+
+- PROJECT_OVERVIEW.md
+- IMPLEMENTATION_STATUS.md
+- ROADMAP.md
+- ARCHITECTURE.md
+- DECISIONS.md
+- SESSION_HANDOFF.md
+- CHANGELOG.md
+- OPEN_ISSUES.md
+- INTEGRATION_STATUS.md
+
+"SESSION_HANDOFF.md" is mandatory.
+
+At every session end, record:
+
+- Current milestone.
+- Completed work.
+- Modified files.
+- Commands executed.
+- Tests and actual results.
+- Current blockers.
+- Exact next task.
+- Relevant decisions.
+
+At every new OpenCode session:
+
+1. Read SESSION_HANDOFF.md.
+2. Read IMPLEMENTATION_STATUS.md.
+3. Read ROADMAP.md.
+4. Inspect Git status.
+5. Verify actual files.
+6. Continue from the next incomplete task.
+
+Never restart from scratch simply because the conversation was compacted.
+
+Do not claim work is complete unless verified.
+
+---
+
+PART 24 — REQUIRED PROJECT STRUCTURE
+
+Create a modular project structure.
+
+nyboss-asea/
+│
+├── README.md
+├── pyproject.toml
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── opencode.jsonc
+│
+├── .opencode/
+│   └── agents/
+│       ├── architecture.md
+│       ├── explore.md
+│       ├── backend.md
+│       ├── frontend.md
+│       ├── knowledge.md
+│       ├── integrations.md
+│       ├── testing.md
+│       ├── reviewer.md
+│       └── documentation.md
+│
+├── project_docs/
+│
+├── config/
+│   ├── application.yaml
+│   ├── models.yaml
+│   ├── repositories.yaml
+│   ├── projects.yaml
+│   ├── workflow.yaml
+│   ├── permissions.yaml
+│   └── sql.yaml
+│
+├── src/
+│   └── nyboss_asea/
+│       ├── main.py
+│       ├── api/
+│       ├── agents/
+│       ├── orchestrator/
+│       ├── llm/
+│       ├── integrations/
+│       │   ├── jira/
+│       │   ├── bitbucket/
+│       │   ├── tfs/
+│       │   ├── sql_server/
+│       │   ├── sharepoint/
+│       │   └── sonarqube/
+│       ├── knowledge/
+│       ├── repository_intelligence/
+│       ├── execution/
+│       ├── persistence/
+│       ├── history/
+│       ├── documents/
+│       ├── review/
+│       ├── pull_requests/
+│       ├── security/
+│       └── common/
+│
+├── frontend/
+│
+├── scripts/
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── contract/
+│   ├── security/
+│   └── workflow/
+│
+└── docs/
+
+Do not create empty modules simply to make the structure look complete.
+
+Create modules as the corresponding milestone is implemented.
+
+Runtime data must live outside the source repository in a configurable directory.
+
+---
+
+PART 25 — DEVELOPMENT MILESTONES
+
+Implement in the following order.
+
+M0 — Environment and project foundation
+
+Primary tasks:
+
+- Inspect environment.
+- Check Python/Node.
+- Check corporate package sources.
+- Check available tools.
+- Create project structure.
+- Configure OpenCode subagents.
+- Create project documentation.
+- Establish configuration and logging.
+
+Use Explore and Architecture subagents in parallel where useful.
+
+M1 — Persistent application foundation
+
+Implement:
+
+- SQLite.
+- Database migrations.
+- Tasks.
+- Task stages.
+- Checkpoints.
+- Conversations.
+- Activity.
+- Audit.
+- Artifacts.
+- Recovery.
+- Backup.
+
+Test restart recovery.
+
+M2 — Model Gateway
+
+Implement:
+
+- Provider abstraction.
+- Model configuration.
+- Role separation.
+- Model testing.
+- Temperature.
+- Retry.
+- Failover.
+- Model history.
+
+M3 — Jira and repository integrations
+
+Implement:
+
+- Jira.
+- Local Git.
+- Bitbucket.
+- TFS/Azure DevOps.
+- Repository discovery.
+- Source-control adapters.
+
+M4 — Knowledge Base
+
+Implement:
+
+- Qdrant local persistence.
+- Embeddings.
+- Ingestion.
+- Versioning.
+- Incremental updates.
+- Hybrid search.
+- Source traceability.
+- Knowledge dashboard.
+
+M5 — SQL Server knowledge
+
+Implement:
+
+- Read-only connections.
+- Metadata discovery.
+- Schema snapshots.
+- Change detection.
+- SQL purpose knowledge.
+- Live metadata retrieval.
+
+M6 — Application intelligence and SDLC documents
+
+Implement:
+
+- Project discovery.
+- Code intelligence.
+- Dependency analysis.
+- FRD.
+- TechSpec.
+- TDD.
+- Impact analysis.
+- Human approval.
+
+M7 — Coding and testing
+
+Implement:
+
+- Isolated workspace.
+- Branch management.
+- Code changes.
+- Builds.
+- Unit tests.
+- System-test planning.
+- Test reports.
+
+M8 — Independent review
+
+Implement:
+
+- Reviewer model.
+- Structured findings.
+- Discussion.
+- Fix loop.
+- Retesting.
+- Quality gates.
+
+M9 — Pull Request and SonarQube lifecycle
+
+Implement:
+
+- Draft PR creation.
+- PR retrieval.
+- SonarQube integration.
+- Quality-gate retrieval.
+- PR comments.
+- Automated reviewer comments.
+- Feedback classification.
+- Fix and retest loop.
+- Final PR status.
+
+M10 — Complete UI and usability
+
+Implement and polish:
+
+- Dashboard.
+- Task Workspace.
+- History.
+- Knowledge Base.
+- Settings.
+- User menu.
+- Model configuration.
+- Activity monitoring.
+- Artifact centre.
+- PR feedback centre.
+
+The UI can be built incrementally before M10 to validate backend APIs.
+
+M11 — Evaluation and automation
+
+Implement:
+
+- RAG evaluation.
+- Workflow evaluation.
+- Historical learning.
+- Webhooks.
+- Scheduled sync.
+- Monitoring.
+- Reliability improvements.
+
+---
+
+PART 26 — DEVELOPMENT EXECUTION RULES
+
+Do not implement the entire application in one uncontrolled operation.
+
+At the start:
+
+1. Inspect the environment.
+2. Inspect existing files.
+3. Read the project requirements.
+4. Create OpenCode agent definitions.
+5. Create project documentation.
+6. Establish architecture and interfaces.
+7. Begin M0 and M1.
+
+Use subagents where beneficial.
+
+The primary agent must integrate their work and verify it.
+
+For each milestone:
+
+1. Explain the implementation plan.
+2. Define file ownership.
+3. Delegate independent work.
+4. Implement.
+5. Integrate.
+6. Run unit tests.
+7. Run integration tests where possible.
+8. Review security and architecture.
+9. Update documentation.
+10. Update session handoff.
+11. Report actual results.
+
+Do not silently skip a feature because a corporate integration is unavailable. Build a configurable adapter and clearly report that its connection is not yet configured.
+
+Do not fake integrations or simulated successful results.
+
+---
+
+PART 27 — INITIAL IMPLEMENTATION INSTRUCTIONS
+
+Start now.
+
+First inspect the environment and current project directory.
+
+Create the project folder and documentation.
+
+Configure the OpenCode subagents using supported configuration for the installed OpenCode version.
+
+Use Explore and Architecture agents to inspect and plan.
+
+Implement only M0 and M1 initially.
+
+At the end, provide:
+
+1. Environment inspection report.
+2. OpenCode agents created.
+3. Project folder structure.
+4. Architecture decisions.
+5. Files created and modified.
+6. Commands executed.
+7. Tests actually executed.
+8. Test results.
+9. Known limitations.
+10. Exact next milestone.
+
+Update "project_docs/SESSION_HANDOFF.md".
+
+Stop after M0 and M1 and wait for my approval before starting M2.
+
+Build a reliable, traceable engineering platform. Do not optimise for the appearance of progress; optimise for verified functionality.
