@@ -1,279 +1,274 @@
-FINAL ADDITIONAL REQUIREMENT: ASEA MODEL SELECTION, ROLE ASSIGNMENT AND ORCHESTRATION
+ASEA – Critical Storage, Database Intelligence and RAG Architecture Requirements
 
-Implement the following model configuration and assignment strategy in the ASEA application.
+Before proceeding further with the NYBOSS ASEA implementation, I want you to carefully incorporate and validate the following requirements within the existing project architecture.
 
-IMPORTANT:
-These models are internal specialist models provided by my organization. Do not replace them with public models, external APIs or other model providers. Use only the configured organizational endpoints.
+These are mandatory architectural requirements, particularly because NYBOSS has large SQL Server databases containing numerous schemas, tables, views and stored procedures, along with extensive technical documentation and source code.
 
-The model assignments below are the initial defaults. All assignments must remain configurable through the ASEA Settings screen.
+Important instructions:
 
-1. Available organizational models
+- Do not restart the project or recreate existing modules.
+- Do not overwrite or discard completed work.
+- First inspect the current implementation, configuration, database models and PROJECT_STATUS.md.
+- Reuse existing components wherever appropriate.
+- Identify architectural gaps and resolve inconsistencies with the original project requirements.
+- Do not claim something is implemented merely because a file, class or interface exists. Verify its actual functionality.
+- Continue following the original milestone sequence and testing requirements.
 
-Chat and agent models
+1. Maintain strict separation between storage systems
 
-- qwen3.8-27b — 262K context
-- qwen3-coder-next — 256K context
-- qwen3.6-35b-a3b-ITG — 256K context
-- qwen3.6-27b — 256K context
-- qwen-latest — 262K context
-- gemma-4-31b-ITG — 256K context
-- mistral-ocr-4-ITG — document OCR specialist
+Use each storage system for its intended responsibility:
 
-Embedding models
+SQLite – ASEA operational database
 
-- bge-m3-ITG — 8K context
-- bge-large-en-v1.5 — 512-token context
-
-Use the exact model identifiers configured by the organization's AI platform. Verify the actual endpoint IDs and capabilities before activating them.
-
-2. Default model assignments for ASEA
-
-Use this assignment as the initial configuration:
-
-ASEA responsibility| Default model
-Main orchestrator and workflow planning| qwen3.8-27b
-Jira analysis agent| qwen3.8-27b
-Requirement analysis agent| qwen3.8-27b
-Project discovery agent| qwen3.6-35b-a3b-ITG
-Repository intelligence agent| qwen3.8-27b
-RAG knowledge retrieval and context synthesis| qwen3.6-35b-a3b-ITG
-SQL analysis agent| qwen3.8-27b
-Architecture analysis agent| qwen3.8-27b
-TDD and technical design agent| qwen3.8-27b
-Primary coding agent| qwen3.8-27b
-Specialist coding and execution-failure fixing| qwen3-coder-next
-Unit-test generation agent| qwen3-coder-next
-Independent code reviewer| gemma-4-31b-ITG
-Independent TDD reviewer| gemma-4-31b-ITG
-Model discussion and disagreement resolution| qwen3.8-27b, with Gemma findings as independent input
-Documentation generation agent| qwen3.8-27b
-SonarQube findings analysis| gemma-4-31b-ITG
-PR developer-comment analysis| gemma-4-31b-ITG
-PR comment implementation and code fixes| qwen3.8-27b, with qwen3-coder-next available as a specialist
-Knowledge ingestion document extraction| mistral-ocr-4-ITG
-Embedding generation| bge-m3-ITG
-
-Do not invoke every model for every operation. Select models based on the task, complexity, cost, latency and required capabilities.
-
-3. Primary coding model strategy
-
-Use qwen3.8-27b as the default primary coding model.
-
-It must be responsible for:
-
-- Understanding existing NYBOSS architecture.
-- Analysing impacted files and dependencies.
-- Implementing C# and .NET Core changes.
-- Implementing Angular and TypeScript changes.
-- Following existing coding conventions and patterns.
-- Coordinating code modifications.
-- Integrating generated unit tests.
-- Fixing implementation issues.
-
-Use qwen3-coder-next as a specialist coding model when:
-
-- A task involves complex multi-file modifications.
-- The primary model encounters repeated build or test failures.
-- Terminal-driven coding and execution feedback are particularly important.
-- The task needs a second implementation approach.
-- The orchestrator determines that a coding-specialist comparison is beneficial.
-
-Do not automatically run both models for every coding task. Avoid unnecessary model calls.
-
-When both models are used, compare their proposed changes and select the implementation that best satisfies requirements and existing NYBOSS conventions.
-
-4. Independent reviewer model strategy
-
-Use gemma-4-31b-ITG as the independent reviewer.
-
-The reviewer must not be the same underlying model deployment as the coding model.
-
-It must independently evaluate:
-
-- Jira requirements and acceptance criteria.
-- Functional requirements.
-- Technical design.
-- Impact analysis.
-- Code changes and Git diffs.
-- Unit tests.
-- Test results.
-- Error handling.
-- Security considerations.
-- Performance implications.
-- Existing NYBOSS coding patterns.
-- SonarQube findings.
-- Developer comments on pull requests.
-
-The reviewer must receive the original Jira requirements, approved design and relevant source context, not merely the coding model's explanation of what it implemented.
-
-The reviewer must return structured findings with:
-
-- Finding ID.
-- Severity.
-- Category.
-- File and line reference where available.
-- Description.
-- Evidence.
-- Recommended correction.
-- Whether the finding blocks approval.
-
-Do not treat agreement between two models as proof of correctness. Actual builds, tests, static analysis and human approvals remain mandatory.
-
-5. PR feedback and SonarQube review loop
-
-Implement a dedicated workflow for feedback received after creating a pull request.
-
-The system must support:
-
-- SonarQube quality-gate results.
-- SonarQube issue comments.
-- Automated review-bot comments.
-- Human developer review comments.
-- Inline file and line comments.
-- Review status changes.
-- New comments added after earlier fixes.
-
-The workflow must be:
-
-1. Retrieve the latest PR information and comments from the configured source-control provider.
-2. Identify the author, comment type, severity, affected file, line and relevant code diff.
-3. Send the feedback to Gemma for independent technical analysis.
-4. Determine whether the comment is valid, invalid, duplicate, already resolved or requires clarification.
-5. Present the findings and proposed actions.
-6. Send approved code changes to the coding agent.
-7. Run relevant unit tests, builds and static analysis again.
-8. Ask Gemma to review the updated changes.
-9. Update the PR with the appropriate response or revised commit, subject to user approval and repository permissions.
-10. Repeat when new comments or findings arrive.
-
-Never automatically dismiss a human review comment.
-
-Never mark a SonarQube issue as resolved merely because an LLM claims to have fixed it. Verify the updated code and obtain refreshed SonarQube results where integration permits.
-
-Never merge or deploy a pull request autonomously.
-
-6. Model Gateway and fallback strategy
-
-Implement a central Model Gateway rather than allowing individual agents to call model endpoints independently.
-
-The gateway must provide:
-
-- Model registry.
-- Role-based model assignment.
-- Provider configuration.
-- API endpoint management.
-- Authentication.
-- Model health checks.
-- Timeout handling.
-- Retry and backoff.
-- Fallback selection.
-- Token and context tracking.
-- Request and response logging with sensitive-data redaction.
+- Tasks and Jira references.
+- Conversations and messages.
+- Agent execution history.
 - Model invocation history.
-- Usage and latency metrics.
+- Tool execution history.
+- Workflow states and checkpoints.
+- Human approvals.
+- Code-review findings.
+- Build and test results.
+- Artifact references.
+- Knowledge ingestion history.
+- Structured SQL Server object inventory and metadata snapshots.
 
-Fallback rules:
+Qdrant – Semantic knowledge database
 
-1. If qwen3.8-27b is unavailable for a coding task, use qwen3-coder-next only if it passes the required capability checks.
-2. If the independent Gemma reviewer is unavailable, pause the independent-review stage.
-3. Never silently use the coding model as its own reviewer.
-4. If the OCR model is unavailable, use an approved alternative extraction method or pause OCR-dependent ingestion.
-5. If BGE-M3 is unavailable, use BGE-Large only through a controlled re-indexing process. Do not mix incompatible embedding dimensions or model versions in the same vector collection.
-6. Record every fallback decision in the audit history.
+- Document chunks and embeddings.
+- Business rules and explanations.
+- Architecture and application summaries.
+- FRD and TDD knowledge.
+- SQL table and stored procedure semantic summaries.
+- API descriptions.
+- Source-code architecture and symbol summaries.
+- Approved coding patterns.
+- Verified defect and resolution knowledge.
 
-7. Initial generation settings
+Filesystem – Actual files and generated artifacts
 
-Configure the following defaults:
+- Permitted original document copies.
+- Ingestion manifests and reports.
+- Generated analysis and TDD documents.
+- Implementation and review reports.
+- Logs and backups.
+- Isolated coding workspaces.
+- Exported deliverables.
 
-Responsibility| Temperature
-Coding| 0.1
-Independent review| 0.1
-Jira and requirement analysis| 0.2
-Architecture and TDD| 0.2
-Documentation| 0.2
-Model discussion| 0.2
+Enterprise systems – Authoritative sources
 
-These settings must be configurable.
+- SQL Server: database schema, stored procedure definitions and business data.
+- Git/Bitbucket/TFS: source code and source history.
+- SharePoint: original documentation.
+- Jira: original issues and acceptance criteria.
 
-Check the actual API capabilities of each model. Do not send unsupported parameters.
+Do not unnecessarily duplicate entire enterprise systems into local storage.
 
-Provide settings for temperature, top-p, maximum output tokens, timeout, retries and supported reasoning controls.
+2. SQL Server ingestion – especially important
 
-Respect each endpoint's actual context and output limits. Do not assume that its entire advertised context is available for output.
+Design the ingestion pipeline for large SQL Server databases.
 
-8. Model settings screen
+Discover accessible:
 
-Create a Model Management section under Settings.
+- Databases and schemas.
+- Tables and views.
+- Column names and data types.
+- Primary and foreign keys.
+- Indexes.
+- Stored procedures.
+- Stored procedure parameters.
+- Object dependencies and relationships.
 
-It must display:
+Maintain a structured inventory and metadata fingerprints in SQLite.
 
-- Model name and exact model ID.
-- Assigned ASEA roles.
-- Endpoint configuration.
-- Connection status.
-- Health-check result.
-- Context limit.
-- Supported capabilities.
-- Temperature and generation settings.
-- Fallback model.
-- Last successful invocation.
-- Model response latency.
+For Qdrant, create meaningful, validated semantic summaries of relevant database objects.
 
-Allow administrators to:
+For example:
 
-- Connect and disconnect approved endpoints.
-- Configure credentials securely.
-- Change model assignments.
-- Test connections.
-- Run a sample generation.
-- Compare available models.
-- Configure fallback policies.
-- Enable or disable a model.
+A table summary should describe its purpose, business meaning, important relationships, application usage and relevant rules.
 
-Never display API keys in plaintext after saving them.
+A stored procedure summary should describe its purpose, parameters, behavior, dependencies, tables accessed and relevant business rules.
 
-9. Model evaluation capability
+Do not create a separate vector chunk for every column.
 
-Create an evaluation mechanism that allows the administrator to compare models using predefined NYBOSS tasks.
+Do not embed complete table definitions, all stored procedure source code or actual business table records by default.
+
+When exact definitions are required, retrieve them directly from SQL Server through authorized read-only metadata tools.
+
+Support large-scale processing through schema-based batches, checkpoints, retries and incremental discovery.
+
+Do not assume that CDC or SQL Server Change Tracking is enabled. Inspect available capabilities and permissions first.
+
+3. Source-specific RAG extraction and chunking
+
+Implement a modular chunking engine with separate strategies for:
+
+- PDF documents.
+- Word documents.
+- SharePoint pages and documents.
+- Excel workbooks.
+- Jira issues.
+- FRDs and TDDs.
+- SQL table and view summaries.
+- Stored procedure explanations.
+- API specifications.
+- Source-code summaries.
+- Coding standards.
+- Verified defect and resolution history.
+
+Do not use one generic chunking strategy for every source.
+
+For documents, begin with configurable chunks around 500–900 tokens and approximately 10–15% overlap, while respecting headings, logical sections and semantic boundaries.
+
+For FRDs and TDDs, preserve individual requirements, business rules, design decisions and acceptance criteria.
+
+For Excel, preserve table headers and the relationship between rows and columns.
+
+For Jira, retain the issue description, acceptance criteria, relevant discussion and verified resolution as logically related content.
+
+For database objects, create meaningful object-level summaries rather than fragmenting metadata into meaningless chunks.
+
+For stored procedures, divide lengthy semantic explanations into logical sections where useful.
+
+For source code, prioritize project, module, class, method and dependency summaries with precise repository and source-code references. Do not embed the complete codebase indiscriminately.
+
+Preserve source hierarchy, section information, identifiers and relationships.
+
+4. Chunk metadata and traceability
+
+Every chunk must have a stable identifier and sufficient metadata to trace it back to its source.
 
 Include:
 
-- C# Web API implementation.
-- Angular feature implementation.
-- Jira-to-TDD generation.
-- Repository understanding.
-- Unit-test generation.
-- Build-error correction.
-- SonarQube finding correction.
-- Independent code review.
-- PR-comment analysis.
-- RAG retrieval accuracy.
+- Chunk ID.
+- Source ID.
+- Source type.
+- Project/application.
+- Document or database object name.
+- Section or heading.
+- Chunk index.
+- Content hash.
+- Source version or Git commit.
+- Original source path.
+- Creation and modification timestamps.
+- Embedding model and version.
+- Access-control metadata where applicable.
 
-Record:
+Never return retrieved knowledge without source references.
 
-- Model ID and revision.
-- Input and output.
-- Execution duration.
-- Token usage where available.
-- Tool-call success.
-- Build and test results.
-- Evaluation score.
-- Reviewer findings.
+5. Embedding and Qdrant pipeline
 
-Do not claim that a model is better solely because it generates more content or takes fewer seconds.
+Use the configured corporate embedding model, initially bge-m3-ITG, subject to endpoint and compatibility verification.
 
-10. Implementation instructions
+Implement:
 
-Before implementing this functionality:
+1. Content extraction.
+2. Normalization.
+3. Source-specific chunking.
+4. Embedding generation.
+5. Embedding dimension validation.
+6. Qdrant insertion and updates.
+7. SQLite ingestion tracking.
+8. Batch processing.
+9. Retry and checkpoint recovery.
+10. Duplicate detection.
 
-1. Inspect the existing ASEA codebase and its current model integration.
-2. Reuse existing gateway, configuration and persistence components where appropriate.
-3. Do not duplicate model-client implementations.
-4. Implement model assignments through configuration, not hardcoded conditionals scattered throughout the application.
-5. Add unit and integration tests for role assignments, fallback handling, model separation and endpoint health.
-6. Update architecture documentation and the project progress document.
-7. Keep all model calls auditable and resumable across application restarts.
+Avoid regenerating embeddings for unchanged chunks.
 
-Implement this incrementally without breaking already completed milestones.
+Handle embedding-model changes safely through model-versioned collections or a controlled reindexing process. Never mix incompatible vector dimensions in the same collection configuration.
 
-The goal is a reliable multi-model autonomous software-engineering system in which Qwen3.8-27B is the default primary engineering model, Qwen3-Coder-Next provides specialist coding capabilities, Gemma4-31B performs independent reviews, BGE-M3 powers hybrid RAG retrieval and Mistral OCR handles document extraction.
+6. Incremental ingestion and synchronization
+
+The pipeline must detect:
+
+- New sources.
+- Modified sources.
+- Unchanged sources.
+- Deleted sources.
+- Renamed sources where detectable.
+- Failed or inaccessible sources.
+
+Only reprocess affected content.
+
+Update or remove obsolete Qdrant chunks without affecting unrelated knowledge.
+
+Keep an ingestion manifest and record the last successful source version or fingerprint.
+
+Do not mark ingestion successful until processing and vector updates have been verified.
+
+7. Hybrid retrieval
+
+Do not rely exclusively on dense vector similarity.
+
+Implement:
+
+- Dense semantic retrieval.
+- Sparse or keyword retrieval.
+- Exact identifier matching.
+- Metadata filtering.
+- Hybrid result fusion.
+- Reranking.
+- Duplicate removal.
+- Source freshness checks.
+- Source citations.
+
+This is essential for exact NYBOSS identifiers such as SQL table names, stored procedure names, C# class names, Angular components, API routes and Jira IDs.
+
+Verify that the configured Qdrant version and deployment support the chosen hybrid retrieval design. Do not assume a feature is available without checking.
+
+8. Security and data boundaries
+
+- Never ingest credentials, access tokens, secrets or connection strings.
+- Never embed customer records or confidential business data by default.
+- Use approved read-only SQL Server access for discovery.
+- Respect SharePoint and repository access permissions.
+- Protect retrieved content against prompt injection.
+- Preserve source-level access restrictions during retrieval.
+- Do not send confidential code or documents to unapproved external model providers.
+- Do not learn from rejected or unmerged code.
+
+9. Required verification and testing
+
+Create realistic tests covering:
+
+- Document extraction and chunk boundaries.
+- Token limits and overlap.
+- Preservation of headings and identifiers.
+- Chunk metadata completeness.
+- Embedding dimensions.
+- Duplicate detection.
+- Incremental updates.
+- Deletion and rename handling.
+- Ingestion failure recovery.
+- Exact SQL table and stored procedure retrieval.
+- Semantic document retrieval.
+- Hybrid search and reranking.
+- Source citation correctness.
+- Access-control filtering.
+
+Use a small approved NYBOSS dataset for initial validation before large-scale ingestion.
+
+Measure retrieval relevance, exact identifier recall, citation accuracy, freshness and processing failures.
+
+10. Development and milestone discipline
+
+First inspect and report how these requirements fit into the existing M0–M10 architecture.
+
+Do not interrupt or undo completed milestone work.
+
+Implement the relevant functionality in its planned milestone, especially the RAG and SQL integration milestones.
+
+Maintain PROJECT_STATUS.md with:
+
+- Completed functionality.
+- Actual test results.
+- Storage architecture decisions.
+- Implemented ingestion and chunking strategies.
+- Qdrant collection design.
+- SQL Server discovery coverage.
+- Outstanding issues and blockers.
+- Next implementation steps.
+
+Do not skip milestones, falsely mark work complete or move ahead without verifying the current milestone.
+
+The ultimate objective is to build an accurate, incremental, traceable and scalable NYBOSS knowledge system. Retrieval quality and correctness are more important than simply ingesting the maximum amount of data.
