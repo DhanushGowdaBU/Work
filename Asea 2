@@ -1,0 +1,279 @@
+FINAL ADDITIONAL REQUIREMENT: ASEA MODEL SELECTION, ROLE ASSIGNMENT AND ORCHESTRATION
+
+Implement the following model configuration and assignment strategy in the ASEA application.
+
+IMPORTANT:
+These models are internal specialist models provided by my organization. Do not replace them with public models, external APIs or other model providers. Use only the configured organizational endpoints.
+
+The model assignments below are the initial defaults. All assignments must remain configurable through the ASEA Settings screen.
+
+1. Available organizational models
+
+Chat and agent models
+
+- qwen3.8-27b — 262K context
+- qwen3-coder-next — 256K context
+- qwen3.6-35b-a3b-ITG — 256K context
+- qwen3.6-27b — 256K context
+- qwen-latest — 262K context
+- gemma-4-31b-ITG — 256K context
+- mistral-ocr-4-ITG — document OCR specialist
+
+Embedding models
+
+- bge-m3-ITG — 8K context
+- bge-large-en-v1.5 — 512-token context
+
+Use the exact model identifiers configured by the organization's AI platform. Verify the actual endpoint IDs and capabilities before activating them.
+
+2. Default model assignments for ASEA
+
+Use this assignment as the initial configuration:
+
+ASEA responsibility| Default model
+Main orchestrator and workflow planning| qwen3.8-27b
+Jira analysis agent| qwen3.8-27b
+Requirement analysis agent| qwen3.8-27b
+Project discovery agent| qwen3.6-35b-a3b-ITG
+Repository intelligence agent| qwen3.8-27b
+RAG knowledge retrieval and context synthesis| qwen3.6-35b-a3b-ITG
+SQL analysis agent| qwen3.8-27b
+Architecture analysis agent| qwen3.8-27b
+TDD and technical design agent| qwen3.8-27b
+Primary coding agent| qwen3.8-27b
+Specialist coding and execution-failure fixing| qwen3-coder-next
+Unit-test generation agent| qwen3-coder-next
+Independent code reviewer| gemma-4-31b-ITG
+Independent TDD reviewer| gemma-4-31b-ITG
+Model discussion and disagreement resolution| qwen3.8-27b, with Gemma findings as independent input
+Documentation generation agent| qwen3.8-27b
+SonarQube findings analysis| gemma-4-31b-ITG
+PR developer-comment analysis| gemma-4-31b-ITG
+PR comment implementation and code fixes| qwen3.8-27b, with qwen3-coder-next available as a specialist
+Knowledge ingestion document extraction| mistral-ocr-4-ITG
+Embedding generation| bge-m3-ITG
+
+Do not invoke every model for every operation. Select models based on the task, complexity, cost, latency and required capabilities.
+
+3. Primary coding model strategy
+
+Use qwen3.8-27b as the default primary coding model.
+
+It must be responsible for:
+
+- Understanding existing NYBOSS architecture.
+- Analysing impacted files and dependencies.
+- Implementing C# and .NET Core changes.
+- Implementing Angular and TypeScript changes.
+- Following existing coding conventions and patterns.
+- Coordinating code modifications.
+- Integrating generated unit tests.
+- Fixing implementation issues.
+
+Use qwen3-coder-next as a specialist coding model when:
+
+- A task involves complex multi-file modifications.
+- The primary model encounters repeated build or test failures.
+- Terminal-driven coding and execution feedback are particularly important.
+- The task needs a second implementation approach.
+- The orchestrator determines that a coding-specialist comparison is beneficial.
+
+Do not automatically run both models for every coding task. Avoid unnecessary model calls.
+
+When both models are used, compare their proposed changes and select the implementation that best satisfies requirements and existing NYBOSS conventions.
+
+4. Independent reviewer model strategy
+
+Use gemma-4-31b-ITG as the independent reviewer.
+
+The reviewer must not be the same underlying model deployment as the coding model.
+
+It must independently evaluate:
+
+- Jira requirements and acceptance criteria.
+- Functional requirements.
+- Technical design.
+- Impact analysis.
+- Code changes and Git diffs.
+- Unit tests.
+- Test results.
+- Error handling.
+- Security considerations.
+- Performance implications.
+- Existing NYBOSS coding patterns.
+- SonarQube findings.
+- Developer comments on pull requests.
+
+The reviewer must receive the original Jira requirements, approved design and relevant source context, not merely the coding model's explanation of what it implemented.
+
+The reviewer must return structured findings with:
+
+- Finding ID.
+- Severity.
+- Category.
+- File and line reference where available.
+- Description.
+- Evidence.
+- Recommended correction.
+- Whether the finding blocks approval.
+
+Do not treat agreement between two models as proof of correctness. Actual builds, tests, static analysis and human approvals remain mandatory.
+
+5. PR feedback and SonarQube review loop
+
+Implement a dedicated workflow for feedback received after creating a pull request.
+
+The system must support:
+
+- SonarQube quality-gate results.
+- SonarQube issue comments.
+- Automated review-bot comments.
+- Human developer review comments.
+- Inline file and line comments.
+- Review status changes.
+- New comments added after earlier fixes.
+
+The workflow must be:
+
+1. Retrieve the latest PR information and comments from the configured source-control provider.
+2. Identify the author, comment type, severity, affected file, line and relevant code diff.
+3. Send the feedback to Gemma for independent technical analysis.
+4. Determine whether the comment is valid, invalid, duplicate, already resolved or requires clarification.
+5. Present the findings and proposed actions.
+6. Send approved code changes to the coding agent.
+7. Run relevant unit tests, builds and static analysis again.
+8. Ask Gemma to review the updated changes.
+9. Update the PR with the appropriate response or revised commit, subject to user approval and repository permissions.
+10. Repeat when new comments or findings arrive.
+
+Never automatically dismiss a human review comment.
+
+Never mark a SonarQube issue as resolved merely because an LLM claims to have fixed it. Verify the updated code and obtain refreshed SonarQube results where integration permits.
+
+Never merge or deploy a pull request autonomously.
+
+6. Model Gateway and fallback strategy
+
+Implement a central Model Gateway rather than allowing individual agents to call model endpoints independently.
+
+The gateway must provide:
+
+- Model registry.
+- Role-based model assignment.
+- Provider configuration.
+- API endpoint management.
+- Authentication.
+- Model health checks.
+- Timeout handling.
+- Retry and backoff.
+- Fallback selection.
+- Token and context tracking.
+- Request and response logging with sensitive-data redaction.
+- Model invocation history.
+- Usage and latency metrics.
+
+Fallback rules:
+
+1. If qwen3.8-27b is unavailable for a coding task, use qwen3-coder-next only if it passes the required capability checks.
+2. If the independent Gemma reviewer is unavailable, pause the independent-review stage.
+3. Never silently use the coding model as its own reviewer.
+4. If the OCR model is unavailable, use an approved alternative extraction method or pause OCR-dependent ingestion.
+5. If BGE-M3 is unavailable, use BGE-Large only through a controlled re-indexing process. Do not mix incompatible embedding dimensions or model versions in the same vector collection.
+6. Record every fallback decision in the audit history.
+
+7. Initial generation settings
+
+Configure the following defaults:
+
+Responsibility| Temperature
+Coding| 0.1
+Independent review| 0.1
+Jira and requirement analysis| 0.2
+Architecture and TDD| 0.2
+Documentation| 0.2
+Model discussion| 0.2
+
+These settings must be configurable.
+
+Check the actual API capabilities of each model. Do not send unsupported parameters.
+
+Provide settings for temperature, top-p, maximum output tokens, timeout, retries and supported reasoning controls.
+
+Respect each endpoint's actual context and output limits. Do not assume that its entire advertised context is available for output.
+
+8. Model settings screen
+
+Create a Model Management section under Settings.
+
+It must display:
+
+- Model name and exact model ID.
+- Assigned ASEA roles.
+- Endpoint configuration.
+- Connection status.
+- Health-check result.
+- Context limit.
+- Supported capabilities.
+- Temperature and generation settings.
+- Fallback model.
+- Last successful invocation.
+- Model response latency.
+
+Allow administrators to:
+
+- Connect and disconnect approved endpoints.
+- Configure credentials securely.
+- Change model assignments.
+- Test connections.
+- Run a sample generation.
+- Compare available models.
+- Configure fallback policies.
+- Enable or disable a model.
+
+Never display API keys in plaintext after saving them.
+
+9. Model evaluation capability
+
+Create an evaluation mechanism that allows the administrator to compare models using predefined NYBOSS tasks.
+
+Include:
+
+- C# Web API implementation.
+- Angular feature implementation.
+- Jira-to-TDD generation.
+- Repository understanding.
+- Unit-test generation.
+- Build-error correction.
+- SonarQube finding correction.
+- Independent code review.
+- PR-comment analysis.
+- RAG retrieval accuracy.
+
+Record:
+
+- Model ID and revision.
+- Input and output.
+- Execution duration.
+- Token usage where available.
+- Tool-call success.
+- Build and test results.
+- Evaluation score.
+- Reviewer findings.
+
+Do not claim that a model is better solely because it generates more content or takes fewer seconds.
+
+10. Implementation instructions
+
+Before implementing this functionality:
+
+1. Inspect the existing ASEA codebase and its current model integration.
+2. Reuse existing gateway, configuration and persistence components where appropriate.
+3. Do not duplicate model-client implementations.
+4. Implement model assignments through configuration, not hardcoded conditionals scattered throughout the application.
+5. Add unit and integration tests for role assignments, fallback handling, model separation and endpoint health.
+6. Update architecture documentation and the project progress document.
+7. Keep all model calls auditable and resumable across application restarts.
+
+Implement this incrementally without breaking already completed milestones.
+
+The goal is a reliable multi-model autonomous software-engineering system in which Qwen3.8-27B is the default primary engineering model, Qwen3-Coder-Next provides specialist coding capabilities, Gemma4-31B performs independent reviews, BGE-M3 powers hybrid RAG retrieval and Mistral OCR handles document extraction.
