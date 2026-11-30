@@ -1,274 +1,262 @@
-ASEA – Critical Storage, Database Intelligence and RAG Architecture Requirements
+ASEA UI Requirement – Configurable Integrations, Connections and Knowledge Sources
 
-Before proceeding further with the NYBOSS ASEA implementation, I want you to carefully incorporate and validate the following requirements within the existing project architecture.
+Extend the existing ASEA dashboard and Settings architecture to provide a complete configuration interface for all external integrations and knowledge sources.
 
-These are mandatory architectural requirements, particularly because NYBOSS has large SQL Server databases containing numerous schemas, tables, views and stored procedures, along with extensive technical documentation and source code.
+Do not create a separate application or duplicate existing settings components. Integrate this into the existing UI architecture.
 
-Important instructions:
+1. Settings navigation
 
-- Do not restart the project or recreate existing modules.
-- Do not overwrite or discard completed work.
-- First inspect the current implementation, configuration, database models and PROJECT_STATUS.md.
-- Reuse existing components wherever appropriate.
-- Identify architectural gaps and resolve inconsistencies with the original project requirements.
-- Do not claim something is implemented merely because a file, class or interface exists. Verify its actual functionality.
-- Continue following the original milestone sequence and testing requirements.
+Keep the main navigation intuitive:
 
-1. Maintain strict separation between storage systems
+- Dashboard
+- Task History
+- Knowledge Base
+- Settings
 
-Use each storage system for its intended responsibility:
+Keep Settings accessible at the bottom of the sidebar/navigation.
 
-SQLite – ASEA operational database
+Inside Settings, create the following sections:
 
-- Tasks and Jira references.
-- Conversations and messages.
-- Agent execution history.
-- Model invocation history.
-- Tool execution history.
-- Workflow states and checkpoints.
-- Human approvals.
-- Code-review findings.
-- Build and test results.
-- Artifact references.
-- Knowledge ingestion history.
-- Structured SQL Server object inventory and metadata snapshots.
+1. General
+2. Model Configuration
+3. Knowledge Sources & RAG
+4. Database Connections
+5. Source Control
+6. Integrations
+7. Security & Permissions
+8. Execution Settings
 
-Qdrant – Semantic knowledge database
+2. Knowledge Sources & RAG
 
-- Document chunks and embeddings.
-- Business rules and explanations.
-- Architecture and application summaries.
-- FRD and TDD knowledge.
-- SQL table and stored procedure semantic summaries.
-- API descriptions.
-- Source-code architecture and symbol summaries.
-- Approved coding patterns.
-- Verified defect and resolution knowledge.
+Provide an independent enable/disable option for:
 
-Filesystem – Actual files and generated artifacts
+- RAG / Qdrant Vector Database
+- SharePoint Knowledge Ingestion
+- Document Knowledge Ingestion
+- Jira Knowledge Ingestion
+- Source Code Knowledge Indexing
+- SQL Database Knowledge Indexing
 
-- Permitted original document copies.
-- Ingestion manifests and reports.
-- Generated analysis and TDD documents.
-- Implementation and review reports.
-- Logs and backups.
-- Isolated coding workspaces.
-- Exported deliverables.
+For each integration show:
 
-Enterprise systems – Authoritative sources
+- Enable/Disable toggle.
+- Connection status.
+- Connected/disconnected state.
+- Last successful synchronization.
+- Last ingestion status.
+- Number of sources indexed.
+- Number of chunks indexed.
+- Embedding model.
+- Test Connection action.
+- Configure action.
+- Sync Now action.
+- View Details action.
 
-- SQL Server: database schema, stored procedure definitions and business data.
-- Git/Bitbucket/TFS: source code and source history.
-- SharePoint: original documentation.
-- Jira: original issues and acceptance criteria.
+RAG should have separate controls for the vector database connection and individual ingestion sources.
 
-Do not unnecessarily duplicate entire enterprise systems into local storage.
+Disabling an ingestion source must stop future ingestion from that source without deleting previously indexed knowledge.
 
-2. SQL Server ingestion – especially important
+Disabling Qdrant must prevent vector retrieval and ingestion, while preserving existing vector data.
 
-Design the ingestion pipeline for large SQL Server databases.
+3. Database Connections
 
-Discover accessible:
-
-- Databases and schemas.
-- Tables and views.
-- Column names and data types.
-- Primary and foreign keys.
-- Indexes.
-- Stored procedures.
-- Stored procedure parameters.
-- Object dependencies and relationships.
-
-Maintain a structured inventory and metadata fingerprints in SQLite.
-
-For Qdrant, create meaningful, validated semantic summaries of relevant database objects.
-
-For example:
-
-A table summary should describe its purpose, business meaning, important relationships, application usage and relevant rules.
-
-A stored procedure summary should describe its purpose, parameters, behavior, dependencies, tables accessed and relevant business rules.
-
-Do not create a separate vector chunk for every column.
-
-Do not embed complete table definitions, all stored procedure source code or actual business table records by default.
-
-When exact definitions are required, retrieve them directly from SQL Server through authorized read-only metadata tools.
-
-Support large-scale processing through schema-based batches, checkpoints, retries and incremental discovery.
-
-Do not assume that CDC or SQL Server Change Tracking is enabled. Inspect available capabilities and permissions first.
-
-3. Source-specific RAG extraction and chunking
-
-Implement a modular chunking engine with separate strategies for:
-
-- PDF documents.
-- Word documents.
-- SharePoint pages and documents.
-- Excel workbooks.
-- Jira issues.
-- FRDs and TDDs.
-- SQL table and view summaries.
-- Stored procedure explanations.
-- API specifications.
-- Source-code summaries.
-- Coding standards.
-- Verified defect and resolution history.
-
-Do not use one generic chunking strategy for every source.
-
-For documents, begin with configurable chunks around 500–900 tokens and approximately 10–15% overlap, while respecting headings, logical sections and semantic boundaries.
-
-For FRDs and TDDs, preserve individual requirements, business rules, design decisions and acceptance criteria.
-
-For Excel, preserve table headers and the relationship between rows and columns.
-
-For Jira, retain the issue description, acceptance criteria, relevant discussion and verified resolution as logically related content.
-
-For database objects, create meaningful object-level summaries rather than fragmenting metadata into meaningless chunks.
-
-For stored procedures, divide lengthy semantic explanations into logical sections where useful.
-
-For source code, prioritize project, module, class, method and dependency summaries with precise repository and source-code references. Do not embed the complete codebase indiscriminately.
-
-Preserve source hierarchy, section information, identifiers and relationships.
-
-4. Chunk metadata and traceability
-
-Every chunk must have a stable identifier and sufficient metadata to trace it back to its source.
+Create a dedicated Database Connections screen.
 
 Include:
 
-- Chunk ID.
-- Source ID.
-- Source type.
-- Project/application.
-- Document or database object name.
-- Section or heading.
-- Chunk index.
-- Content hash.
-- Source version or Git commit.
-- Original source path.
-- Creation and modification timestamps.
-- Embedding model and version.
-- Access-control metadata where applicable.
+SQL Server
 
-Never return retrieved knowledge without source references.
+- Enable/Disable.
+- Connection configuration.
+- Server and instance.
+- Database selection.
+- Authentication method.
+- Secure credential configuration.
+- Test Connection.
+- Discover Databases.
+- Discover Schemas.
+- Configure permitted schemas.
+- Configure permitted object types: tables, views and stored procedures.
+- Metadata-only ingestion option.
+- Incremental Synchronization.
+- Last synchronization time.
+- Discovered object counts.
+- Ingestion status and error details.
 
-5. Embedding and Qdrant pipeline
+Make read-only metadata access the default.
 
-Use the configured corporate embedding model, initially bge-m3-ITG, subject to endpoint and compatibility verification.
+Never display passwords, tokens or complete connection strings after saving.
 
-Implement:
+Provide a separate option to control live SQL metadata retrieval versus SQL knowledge indexing.
 
-1. Content extraction.
-2. Normalization.
-3. Source-specific chunking.
-4. Embedding generation.
-5. Embedding dimension validation.
-6. Qdrant insertion and updates.
-7. SQLite ingestion tracking.
-8. Batch processing.
-9. Retry and checkpoint recovery.
-10. Duplicate detection.
+Do not automatically ingest business table records.
 
-Avoid regenerating embeddings for unchanged chunks.
+4. Source Control
 
-Handle embedding-model changes safely through model-versioned collections or a controlled reindexing process. Never mix incompatible vector dimensions in the same collection configuration.
+Create independent connection cards for:
 
-6. Incremental ingestion and synchronization
+Bitbucket
 
-The pipeline must detect:
+- Enable/Disable.
+- Connect/Disconnect.
+- Repository URL.
+- Workspace/project.
+- Authentication configuration.
+- Test Connection.
+- Repository discovery.
+- Repository selection.
+- Branch selection.
+- Repository indexing status.
 
-- New sources.
-- Modified sources.
-- Unchanged sources.
-- Deleted sources.
-- Renamed sources where detectable.
-- Failed or inaccessible sources.
+TFS / Azure DevOps Server
 
-Only reprocess affected content.
+- Enable/Disable.
+- Connect/Disconnect.
+- Server/collection URL.
+- Project selection.
+- Repository selection.
+- Authentication configuration.
+- Test Connection.
+- Repository discovery.
+- Branch selection.
+- Repository indexing status.
 
-Update or remove obsolete Qdrant chunks without affecting unrelated knowledge.
+Important: Detect whether the configured TFS environment uses Git or TFVC. Do not assume both are interchangeable. Use the correct integration adapter.
 
-Keep an ingestion manifest and record the last successful source version or fingerprint.
+Allow Bitbucket and TFS to be enabled independently. Both may be connected simultaneously.
 
-Do not mark ingestion successful until processing and vector updates have been verified.
+5. Other Integrations
 
-7. Hybrid retrieval
+Provide configurable connection cards for:
 
-Do not rely exclusively on dense vector similarity.
+- Jira.
+- SharePoint.
+- SQL Server.
+- Bitbucket.
+- TFS / Azure DevOps Server.
+- SonarQube.
+- Corporate LLM API.
+- Corporate Embedding API.
 
-Implement:
+Each integration should have:
 
-- Dense semantic retrieval.
-- Sparse or keyword retrieval.
-- Exact identifier matching.
-- Metadata filtering.
-- Hybrid result fusion.
-- Reranking.
-- Duplicate removal.
-- Source freshness checks.
-- Source citations.
+- Enable/Disable toggle.
+- Connect/Disconnect action.
+- Connection status.
+- Test Connection.
+- Configuration.
+- Last successful connection.
+- Error details.
 
-This is essential for exact NYBOSS identifiers such as SQL table names, stored procedure names, C# class names, Angular components, API routes and Jira IDs.
+Do not show integrations as connected unless a real connection test succeeds.
 
-Verify that the configured Qdrant version and deployment support the chosen hybrid retrieval design. Do not assume a feature is available without checking.
+6. Model Configuration
 
-8. Security and data boundaries
+Provide a separate Model Configuration screen.
 
-- Never ingest credentials, access tokens, secrets or connection strings.
-- Never embed customer records or confidential business data by default.
-- Use approved read-only SQL Server access for discovery.
-- Respect SharePoint and repository access permissions.
-- Protect retrieved content against prompt injection.
-- Preserve source-level access restrictions during retrieval.
-- Do not send confidential code or documents to unapproved external model providers.
-- Do not learn from rejected or unmerged code.
+Allow configuration of:
 
-9. Required verification and testing
+- Corporate model provider.
+- API endpoint.
+- Secure API key or authentication configuration.
+- Available model discovery.
+- Default model.
+- Agent-specific model assignments.
+- Embedding model.
+- Temperature and other supported parameters.
+- Context window.
+- Connection testing.
+- Model availability and health.
 
-Create realistic tests covering:
+Initially configure the intended models, but allow changes through the UI without modifying source code.
 
-- Document extraction and chunk boundaries.
-- Token limits and overlap.
-- Preservation of headings and identifiers.
-- Chunk metadata completeness.
-- Embedding dimensions.
-- Duplicate detection.
-- Incremental updates.
-- Deletion and rename handling.
-- Ingestion failure recovery.
-- Exact SQL table and stored procedure retrieval.
-- Semantic document retrieval.
-- Hybrid search and reranking.
-- Source citation correctness.
-- Access-control filtering.
+Keep provider capabilities and API compatibility configurable.
 
-Use a small approved NYBOSS dataset for initial validation before large-scale ingestion.
+7. Dashboard and Knowledge Base integration
 
-Measure retrieval relevance, exact identifier recall, citation accuracy, freshness and processing failures.
+The Knowledge Base screen should show:
 
-10. Development and milestone discipline
+- Connected knowledge sources.
+- Enabled/disabled status.
+- Indexed document counts.
+- SQL object counts.
+- Vector chunk counts.
+- Last successful ingestion.
+- Failed ingestion count.
+- Synchronization history.
+- Source freshness.
+- Reindexing status.
 
-First inspect and report how these requirements fit into the existing M0–M10 architecture.
+Provide separate actions:
 
-Do not interrupt or undo completed milestone work.
+- Sync All Enabled Sources.
+- Sync Individual Source.
+- Inject SQL Database.
+- Reindex Selected Source.
+- View Ingestion Report.
 
-Implement the relevant functionality in its planned milestone, especially the RAG and SQL integration milestones.
+The Inject SQL Database action must use the configured SQL Server connection and permitted schemas/object types. It must perform incremental metadata discovery and knowledge indexing, not bulk-copy business records.
 
-Maintain PROJECT_STATUS.md with:
+8. Runtime behavior
 
-- Completed functionality.
-- Actual test results.
-- Storage architecture decisions.
-- Implemented ingestion and chunking strategies.
-- Qdrant collection design.
-- SQL Server discovery coverage.
-- Outstanding issues and blockers.
-- Next implementation steps.
+Connection settings must actually control the backend.
 
-Do not skip milestones, falsely mark work complete or move ahead without verifying the current milestone.
+For example:
 
-The ultimate objective is to build an accurate, incremental, traceable and scalable NYBOSS knowledge system. Retrieval quality and correctness are more important than simply ingesting the maximum amount of data.
+- If Qdrant is disabled, RAG retrieval and vector ingestion must not execute.
+- If SQL Server is disabled, SQL discovery and live metadata tools must not execute.
+- If Bitbucket is disabled, Bitbucket repository tools must not execute.
+- If TFS is disabled, TFS repository tools must not execute.
+- If SharePoint is disabled, SharePoint ingestion must not execute.
+- If Jira is disabled, Jira integrations must not execute.
+
+Do not implement UI-only toggles. Persist settings in SQLite or the appropriate secure configuration store, validate them in the backend and enforce them at the integration/tool layer.
+
+The application must explain when a workflow cannot proceed because a required integration is disabled or disconnected.
+
+Optional integrations must not prevent unrelated functionality from working.
+
+9. Security
+
+- Store secrets using an approved secure secret-storage mechanism.
+- Never store plaintext credentials in SQLite, logs, Qdrant or frontend code.
+- Mask sensitive fields.
+- Validate connection permissions.
+- Require confirmation before disconnecting or deleting a connection configuration.
+- Preserve existing indexed knowledge when disabling a connector.
+- Apply user and agent permissions consistently.
+
+10. UI quality
+
+Create a clean enterprise dashboard suitable for BNP Paribas internal use.
+
+Use:
+
+- Clear integration cards.
+- Consistent status indicators.
+- Enable/disable toggles.
+- Separate connection and ingestion statuses.
+- Expandable configuration sections.
+- Clear error messages.
+- Responsive layouts.
+- Confirmation dialogs for destructive actions.
+
+Avoid cluttering the dashboard with every configuration field. Show the important status information first and put advanced settings inside each integration's Configure section.
+
+11. Verification
+
+Implement and test the complete frontend-to-backend behavior.
+
+Verify that:
+
+- Settings persist after application restart.
+- Each integration can be enabled and disabled independently.
+- Connection tests use the actual configured endpoints.
+- Disabled integrations cannot be invoked through agent tools or APIs.
+- Disconnected services produce clear errors.
+- Re-enabling an integration preserves its existing knowledge and supports synchronization.
+- Secrets are never exposed in frontend responses or logs.
+
+Update PROJECT_STATUS.md with the implementation status and test results.
+
+Do not claim an integration is connected or operational until its real connection test succeeds.
