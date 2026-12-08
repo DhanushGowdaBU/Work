@@ -1,1455 +1,1070 @@
-NYBOSS ASEA – Complete Application UI Redesign, Workflow Correction and Functional Implementation
+QWEN / OPENCODE IMPLEMENTATION PROMPT — SQL DEPLOYMENT ASSURANCE
 
-1. Primary Objective
+Implement a complete new feature called SQL Deployment Assurance inside the existing application.
 
-The existing NYBOSS ASEA application has been generated, but several features are not functioning correctly, and the application contains too many unnecessary sections, pages, options, and UI elements.
+This must be a fully functional module, not a mockup, prototype, or static UI.
 
-I want you to thoroughly inspect the existing NYBOSS ASEA application and redesign it into a clean, professional, interactive enterprise application.
+First inspect the existing project structure, UI components, navigation, backend services, database connection configuration, and theme system. Reuse the existing architecture and components. Do not rebuild the application or make unnecessary changes to existing features.
 
-Do not blindly add more pages or features. First understand the current application, its frontend, backend, database, agents, integrations, and existing implementation.
+Implement this feature in a clean, modular, production-quality way.
 
-The objective is to create a practical Autonomous Software Engineering Agent (ASEA) application specifically for the NYBOSS development environment.
+1. Add a New Sidebar Menu
 
-Important instructions:
+Add a new option in the existing left sidebar:
 
-- Do not recreate the entire application from scratch.
-- Do not discard working functionality or existing backend implementations.
-- Reuse existing components, services, APIs, database tables, agents, and integrations wherever possible.
-- Remove unnecessary UI sections, duplicate options, placeholder cards, and redundant configurations.
-- Correct broken functionality instead of hiding it.
-- Do not implement buttons that only change UI state without performing their actual operation.
-- Do not display fake progress, fabricated analysis, dummy task history, or simulated connection success.
-- If a feature is not yet implemented, clearly identify it as unavailable or planned.
-- Keep the frontend in Angular and the backend in Python FastAPI.
-- Keep frontend and backend responsibilities separate.
-- Maintain the existing architecture and project structure unless a change is genuinely necessary.
+SQL Deployment Assurance
 
-First audit the complete application. Then implement the redesign in manageable stages, testing each stage before proceeding.
+Use a suitable database validation or shield-check icon.
 
----
+When the developer clicks this menu option, open the SQL Deployment Assurance main page.
 
-2. Application Layout and Global Design
+Keep the UI consistent with the existing application.
 
-The application should have a simple, modern, professional enterprise dashboard.
+Do not create unnecessary additional pages or sections.
 
-2.1 Left Sidebar
+The main functionality should be accessible from this single menu option, with task details opening inside the same module.
 
-At the top of the left sidebar, display:
+2. Main Page Layout
 
-- NYBOSS ASEA application icon/logo.
-- Application name: NYBOSS ASEA.
+Create a clean enterprise-style layout.
 
-The sidebar must support two modes:
+The main page should have:
 
-Expanded mode:
+- Page title: SQL Deployment Assurance
+- A short description: Validate SQL deployment scripts across NYBOSS database environments before deployment.
+- A New Validation button.
+- A validation task history section.
+- A running tasks section.
+- A completed validation tasks section.
+- A failed validation tasks section.
 
-- Display icons and their corresponding names.
-- Show all primary navigation options clearly.
-- Use appropriate spacing and a clean hierarchy.
+When the user clicks New Validation, display a validation configuration interface.
 
-Collapsed mode:
+Keep the layout simple and professional.
 
-- Display only icons.
-- Hide navigation labels.
-- Show tooltips when the user hovers over an icon.
-- Allow the user to expand it again.
+Avoid excessive cards, unnecessary sections, and overly complicated navigation.
 
-The sidebar should have a smooth expand/collapse interaction and should not unnecessarily consume dashboard space.
+3. SQL Script Input Section
 
-The primary navigation should contain only these sections:
+At the top of the validation configuration interface, create a section called:
 
-1. Dashboard
-2. Tasks
-3. Chatbot
-4. Code Reviewer
-5. PR & SonarQube
+SQL Script Input
 
-At the bottom of the sidebar:
+Provide three ways to supply a SQL script.
 
-- User profile/avatar.
-- User name or logged-in user information, when available.
-- Settings access.
+Option 1: Upload SQL File
 
-Do not create separate navigation entries for every small configuration or workflow feature.
+Allow the developer to upload a .sql file.
 
-2.2 Top Header
+The application must read the actual file contents and load the SQL into the validation process.
 
-At the top-right corner, provide:
+Option 2: Upload Text File
 
-- Light mode / Dark mode toggle.
-- User profile access.
+Allow the developer to upload a .txt file containing SQL statements.
 
-The theme selection should work across the entire application and persist after refresh or restart.
+The application must read the actual contents and validate the script.
 
-Avoid unnecessary header buttons.
+Option 3: Paste SQL Script
 
-2.3 Overall Design
+Provide a large SQL text editor where the developer can directly paste the SQL script.
 
-Use a consistent enterprise UI design.
+The editor should support:
 
-Requirements:
+- SQL syntax highlighting if supported by the existing frontend.
+- Line numbers.
+- Multiple SQL statements.
+- GO batch separators.
+- Comments.
+- Proper indentation.
+- Scrolling for large scripts.
 
-- Clean and professional layout.
-- Proper typography and spacing.
-- Consistent icons.
-- Clear status indicators.
-- Responsive design.
-- Light and dark themes.
-- Reusable Angular components.
-- Proper loading, empty, success, and error states.
-- Avoid excessive cards, borders, gradients, animations, and decorative elements.
+Provide buttons:
 
-The application should feel like a professional engineering operations dashboard, not a collection of unrelated demo pages.
+- Upload File
+- Paste SQL
+- Clear Script
 
----
+Show the uploaded file name when a file is selected.
 
-3. Dashboard Page
+The developer should be able to edit the SQL after uploading it.
 
-The Dashboard should provide an overall view of ASEA activity.
+Do not submit only the file name or file path to the backend. The actual script contents must be processed.
 
-Do not overload it with too many cards or statistics.
+4. Environment Selection UI
 
-3.1 Overall Analysis
+Below the SQL Script Input section, create a section called:
 
-Display useful information such as:
+Environment Selection
 
-- Total tasks.
-- Tasks currently running.
-- Tasks completed.
-- Tasks requiring approval or attention.
-- Failed tasks, if any.
-- Recent task activity.
+Show four environments:
 
-All information must come from actual persisted backend data.
+- DEV
+- TCOE
+- UAT1
+- UAT2
 
-Do not show fabricated statistics.
+Each environment must have a checkbox.
 
-3.2 Quick Actions
+The developer must select which environments need validation.
 
-Provide a small set of quick actions:
+Initially, no environment should be selected.
 
-- New Task.
-- Open Tasks.
-- Start Code Review.
-- Open Chatbot.
+Example layout:
 
-The New Task action should navigate to the New Task workflow described below.
+DEV       [Checkbox]
+TCOE      [Checkbox]
+UAT1      [Checkbox]
+UAT2      [Checkbox]
 
-3.3 Recent Activity
-
-Display recently created or updated tasks with:
-
-- Jira ID.
-- Task title, if retrieved from Jira.
-- Current status.
-- Current workflow stage.
-- Last updated time.
-
-Clicking a task should open its detailed task view in the Tasks section.
-
----
-
-4. New Task Workflow
-
-This is one of the most important features of NYBOSS ASEA.
-
-The user should be able to create a new task by providing only a Jira ID and selecting what ASEA should perform.
-
-The New Task experience can open as a dedicated page or a clean modal/popup. Choose the approach that best fits the existing application and provides sufficient space.
-
-4.1 New Task Input
-
-The primary input should be:
-
-Jira Issue ID
-
-Example: "NYBOSS-1234"
-
-The user should not need to manually enter:
-
-- Repository names.
-- Branch names.
-- Project names.
-- File names.
-- Jira descriptions.
-- Technical requirements.
-
-ASEA should discover this information automatically wherever the configured integrations provide access.
-
-4.2 Select Workflow Activities
-
-Provide a clear selection of activities that ASEA should perform.
-
-The options should represent actual engineering stages, not dozens of unrelated configuration settings.
-
-Suggested activities:
-
-1. Jira Analysis
-   
-   - Analyze Jira description.
-   - Analyze acceptance criteria.
-   - Analyze comments and discussion.
-   - Inspect attachments and linked documents.
-   - Identify requirements, dependencies, and open questions.
-
-2. Codebase Analysis
-   
-   - Identify relevant NYBOSS projects and repositories.
-   - Inspect Bitbucket and/or TFS repositories when configured and relevant.
-   - Understand existing implementation and coding conventions.
-   - Identify affected modules, APIs, database objects, and dependencies.
-
-3. Requirement Documentation
-   
-   - Generate an FDD/Functional Design Document where applicable.
-   - Capture business requirements and acceptance criteria.
-   - Document assumptions, dependencies, and identified gaps.
-
-4. Technical Design
-   
-   - Generate a TDD/Technical Design Document.
-   - Identify affected components and files.
-   - Describe the proposed implementation.
-   - Identify database, API, frontend, backend, and integration changes.
-   - Explain risks and testing requirements.
-
-5. Implementation
-   
-   - Create an appropriate feature branch.
-   - Implement the approved changes.
-   - Follow existing NYBOSS coding standards and architecture.
-   - Generate or update tests.
-
-6. Testing and Validation
-   
-   - Execute relevant unit tests.
-   - Run applicable builds and validations.
-   - Run configured static analysis.
-   - Record test results and failures.
-
-7. Pull Request
-   
-   - Commit changes.
-   - Push the feature branch.
-   - Create a pull request using the repository's existing PR conventions.
-   - Record the PR URL and details.
-
-8. PR and SonarQube Comment Resolution
-   
-   - Retrieve PR review comments.
-   - Retrieve SonarQube findings.
-   - Validate findings using the independent reviewer process.
-   - Fix only validated findings.
-   - Repeat validation until the configured completion criteria are met.
-
-9. Final Independent Code Review
-   
-   - Perform a complete independent review of the final implementation.
-   - Identify potential defects, security issues, performance issues, dead code, and maintainability concerns.
-   - Produce a final review report.
-
-Allow the user to select the required activities.
-
-Provide sensible dependencies between stages. For example, implementation should not begin before the necessary analysis and design approvals have been completed when those approvals are required.
-
-Provide a clear indication of which stages are selected and which stages are prerequisites.
-
-If the user selects a downstream stage without its prerequisites, either automatically include the prerequisites or explain what is missing.
-
-4.3 Analyze and Submit
-
-Provide a primary action button:
-
-Analyze and Submit
-
-On submission:
-
-1. Validate the Jira ID.
-2. Check whether the Jira integration is enabled and connected.
-3. Retrieve the Jira issue.
-4. Retrieve available comments, attachments, and relevant linked information.
-5. Identify relevant repositories and projects.
-6. Check configured Bitbucket and TFS connections.
-7. Retrieve the necessary source code and repository information.
-8. Create a persistent ASEA task.
-9. Start the selected workflow.
-10. Display the task in the Tasks section.
-
-If Jira is not connected, show a meaningful error and guide the user to the appropriate settings page.
-
-Do not create a task that appears to be running if its submission failed.
-
----
-
-5. Complete Autonomous Engineering Workflow
-
-The backend orchestration must support the following workflow.
-
-The frontend must display the real execution state reported by the backend.
-
-Stage 1: Jira Analysis
-
-The Jira analysis agent should:
-
-- Retrieve the Jira issue details.
-- Analyze the description.
-- Analyze acceptance criteria.
-- Analyze comments and discussion.
-- Inspect attachments.
-- Identify related Jira issues and dependencies where accessible.
-- Extract functional requirements.
-- Identify missing information and ambiguities.
-- Produce a structured analysis report.
-
-Save the analysis as a task artifact.
-
-Stage 2: Codebase and Repository Analysis
-
-Identify which repositories are relevant to the Jira task.
-
-The system should support both Bitbucket and TFS, depending on configuration and repository availability.
-
-Analyze:
-
-- Existing repository structure.
-- Relevant projects and modules.
-- Existing implementation.
-- Related APIs and services.
-- Database tables and stored procedures.
-- Existing coding conventions.
-- Existing tests.
-- Dependencies and impact areas.
-
-Do not assume every Jira task requires every repository.
-
-Use repository search and relevant code retrieval to understand the implementation.
-
-Stage 3: FDD and Requirement Documentation
-
-Generate an FDD or functional analysis document when selected and applicable.
-
-Include:
-
-- Jira reference.
-- Business requirement.
-- Existing behavior.
-- Expected behavior.
-- Functional requirements.
-- Acceptance criteria.
-- Dependencies.
-- Assumptions.
-- Open questions.
-
-Save the document against the task and make it accessible from the task workflow.
-
-Stage 4: Technical Design / TDD
-
-Generate a detailed TDD.
-
-Include:
-
-- Proposed architecture.
-- Affected repositories and projects.
-- Files and components likely to change.
-- Backend design.
-- Frontend design.
-- API changes.
-- Database changes.
-- Stored procedure changes, if applicable.
-- Integration changes.
-- Security considerations.
-- Error handling.
-- Test strategy.
-- Risks and dependencies.
-
-The design must be based on actual repository and database analysis, not generic generated content.
-
-Stage 5: Approval Before Implementation
-
-Where approval is required, pause the workflow and display the generated documents and proposed implementation plan.
-
-The user should be able to:
-
-- View the documents.
-- Approve the design.
-- Reject the design.
-- Request changes.
-- Resume the workflow after approval.
-
-Never silently bypass a required approval.
-
-Stage 6: Branch Creation and Coding
-
-Before creating a branch:
-
-- Inspect existing repository branches.
-- Identify the repository's actual branch naming convention.
-- Inspect recent branches and relevant Jira branches.
-- Follow the existing naming convention.
-- Avoid duplicate branch names.
-- Create the branch from the correct base branch.
-
-Do not hardcode a branch naming convention.
-
-The same applies to pull requests:
-
-- Inspect existing PR naming conventions.
-- Follow the repository's PR title and description patterns.
-- Use the correct target branch.
-- Include the Jira reference.
-- Include an implementation summary and testing details.
-
-Coding requirements:
-
-- Use the configured coding model.
-- Work in an isolated task workspace or Git worktree.
-- Do not modify the original working branch.
-- Follow the existing NYBOSS architecture and standards.
-- Reuse existing components and services.
-- Avoid unnecessary refactoring.
-- Create or update unit tests.
-- Run builds and tests after changes.
-- Record all changed files and commits.
-- Persist execution history.
-
-Stage 7: Commit and Pull Request
-
-Once implementation and initial validation are complete:
-
-- Review the complete diff.
-- Verify tests and builds.
-- Commit the changes.
-- Push the branch.
-- Create the PR using the configured repository integration.
-- Save the PR URL, PR ID, source branch, target branch, and commit information.
-
-Never merge the PR automatically.
-
-The user should be able to open the PR directly from the ASEA task.
-
-Stage 8: PR and SonarQube Comment Validation Loop
-
-This is a critical part of the application.
-
-After creating the PR, wait approximately 15 minutes before the first post-PR comment collection, as requested.
-
-Make this delay configurable in settings.
-
-After the initial delay, retrieve:
-
-- New PR review comments.
-- Inline code comments.
-- PR bot comments.
-- SonarQube issues and findings associated with the changed code or PR.
-
-Do not assume every comment is valid.
-
-Independent Reviewer Validation
-
-For each finding:
-
-1. Retrieve the comment and its context.
-2. Retrieve the relevant source code and surrounding lines.
-3. Retrieve the applicable diff and commit.
-4. Understand the actual implementation.
-5. Check whether the finding is technically valid.
-6. Check whether the issue is already fixed.
-7. Check whether the finding is duplicated, irrelevant, or based on a misunderstanding.
-8. Identify the actual root cause.
-9. Record evidence and reasoning.
-
-Use the independent reviewer model to validate the finding.
-
-The coding model and reviewer model must be different model deployments.
-
-Two-Agent Agreement
-
-A finding should be eligible for automatic fixing only when:
-
-- The reviewer model considers it valid.
-- The coding model independently assesses it as valid.
-- Both agree that a code change is necessary.
-- The proposed change is within the approved task scope.
-
-If either model considers the finding invalid or they disagree:
-
-- Do not automatically modify the code for that finding.
-- Record both assessments.
-- Mark it for human attention.
-
-Do not automatically dismiss or resolve human review comments.
-
-Preserve the original comment and the validation evidence.
-
-Fix and Revalidation
-
-For validated findings:
-
-1. Send the finding and evidence to the coding agent.
-2. Make the required code changes.
-3. Run relevant tests.
-4. Run the build.
-5. Run applicable static analysis.
-6. Review the updated diff.
-7. Commit and push the fix.
-8. Retrieve updated PR comments and SonarQube findings.
-
-Repeat the cycle.
-
-The loop should continue until:
-
-- No actionable unresolved PR comments remain.
-- No actionable unresolved SonarQube findings remain.
-- Required builds and tests pass.
-- No further validated findings require correction.
-
-Implement configurable maximum iterations, retry limits, and timeout handling.
-
-If the loop reaches its limit, stop safely and report the remaining findings. Never claim that all issues are resolved without verification.
-
-Avoid repeatedly processing the same unchanged comment or finding. Track comment IDs, issue IDs, commit versions, and validation status.
-
-Stage 9: Final Independent Code Review
-
-After the comment-resolution loop, the reviewer agent should conduct a full review of the final code changes.
-
-It must independently examine:
-
-- Complete PR diff.
-- Changed files.
-- Related existing implementation.
-- Code correctness.
-- Business logic.
-- Potential bugs.
-- Null handling.
-- Exception handling.
-- Security vulnerabilities.
-- Performance issues.
-- Database queries.
-- API behavior.
-- Code duplication.
-- Unused variables and methods.
-- Dead code.
-- Unnecessary dependencies.
-- Logging.
-- Error handling.
-- Test coverage and missing tests.
-- Compatibility with existing NYBOSS architecture.
-
-The reviewer should compare the final implementation against:
-
-- Original Jira requirements.
-- Acceptance criteria.
-- FDD.
-- TDD.
-- Existing code conventions.
-- Approved implementation plan.
-
-Generate a final review report with:
-
-- Finding.
-- Severity.
-- File and line reference.
-- Explanation.
-- Evidence.
-- Recommended correction.
-- Whether the finding blocks completion.
-
-The coding agent should address valid findings, run tests, and request another independent review.
-
-Repeat this process within configurable limits.
-
-The reviewer must not simply approve the coding model's output.
-
-The reviewer should use a different underlying model deployment from the coding agent.
-
-If the reviewer is unavailable, do not silently substitute the coding model as reviewer.
-
-Stage 10: Final Task Completion
-
-When all required stages are complete:
-
-- Save final FDD/TDD and analysis documents.
-- Save test and build results.
-- Save code review reports.
-- Save PR and branch information.
-- Save commit history references.
-- Save unresolved findings, if any.
-- Update the task status.
-- Display the final result to the user.
-
-A task must not be marked successful merely because the PR was created.
-
-Show whether it is:
-
-- Completed.
-- Completed with outstanding findings.
-- Waiting for approval.
-- Waiting for human action.
-- Failed.
-- Paused.
-
-Never merge or deploy automatically.
-
----
-
-6. Tasks Page
-
-The Tasks page should be the central place to monitor all ASEA work.
-
-Do not create separate pages for each workflow stage.
-
-6.1 Task List
-
-Display tasks in a clean list or table.
-
-Useful columns:
-
-- Jira ID.
-- Task title.
-- Status.
-- Current stage.
-- Created date.
-- Last updated.
-- Progress.
-
-Include search and useful filters:
-
-- All.
-- Running.
-- Waiting for approval.
-- Completed.
-- Failed.
-- Paused.
-
-Provide a New Task action on this page as well.
-
-6.2 Task Detail Layout
-
-When the user clicks a task, open its detailed view.
-
-Use a two-panel layout:
-
-Left side:
-
-- Task list or task summary, depending on available screen width.
-
-Right side:
-
-- Detailed workflow progress.
-- Current execution.
-- Stage details.
-- Generated artifacts.
-- Logs and agent activity.
-
-The task detail view should be interactive and should update from actual backend events.
-
-6.3 Workflow Visualization
-
-Create a professional, interactive workflow visualization.
-
-Do not use only a long vertical timeline.
-
-Use a horizontal or responsive multi-row workflow layout that clearly shows the sequence of engineering stages.
-
-For example:
-
-Jira Analysis → Codebase Analysis → FDD → TDD → Approval → Coding → Testing → PR Creation → PR/SonarQube Review → Fix Loop → Final Review → Completed
-
-The actual stages should reflect the activities selected for that task.
-
-Each stage should show:
-
-- Status icon.
-- Stage name.
-- Short description.
-- Start time.
-- Completion time, if applicable.
-- Duration, where available.
-
-Use clear visual statuses:
-
-- Grey: Not started.
-- Red: Currently running or an active issue requiring attention.
-- Green: Completed successfully.
-- Amber: Waiting for approval or human action.
-- Red/error state: Failed.
-
-Do not use a red circle to represent every running, failed, or completed condition. Make the status meanings unambiguous and accessible.
-
-Show progress connectors between workflow stages.
-
-The layout should work on different screen sizes and should not become cluttered when many stages are present.
-
-6.4 Clicking a Workflow Stage
-
-Every workflow stage must be clickable.
-
-When the user clicks a stage, show its detailed information in the task detail panel.
+The developer must be able to select any combination of environments.
 
 Examples:
 
-Jira Analysis
+DEV only.
 
-- Jira description retrieved.
-- Comments analyzed.
-- Attachments processed.
-- Requirements identified.
-- Analysis report.
+DEV and TCOE.
 
-Codebase Analysis
+TCOE, UAT1, and UAT2.
 
-- Repositories inspected.
-- Projects identified.
-- Files analyzed.
-- Database objects discovered.
-- Relevant code references.
+DEV, TCOE, UAT1, and UAT2.
 
-FDD/TDD
+Do not force the developer to select all environments.
 
-- Generated document.
-- Document version.
-- Creation timestamp.
-- Open document action.
-- Download action.
+5. Environment Mode Dropdown
 
-Coding
+This is an important requirement.
 
-- Branch name.
-- Files changed.
-- Commit history.
-- Test results.
-- Open Bitbucket/TFS branch action.
+When the developer selects an environment checkbox, show a dropdown immediately beside that environment.
 
-PR Creation
+If the checkbox is unchecked, hide its mode dropdown and do not include the environment in the validation job.
 
-- PR title.
-- Source branch.
-- Target branch.
-- PR status.
-- Open PR action.
+For example:
 
-PR/SonarQube Review
+DEV       [✓]   [Read Only ▼]
 
-- Comments collected.
-- Findings identified.
-- Valid/invalid classification.
-- Reviewer reasoning.
-- Coding agent action.
-- Fix commit.
-- Revalidation results.
+TCOE      [✓]   [Read Only ▼]
 
-Final Review
+UAT1      [✓]   [Read & Write ▼]
 
-- Final findings.
-- Severity.
-- File references.
-- Review report.
+UAT2      [ ]   Dropdown hidden
 
-The user should be able to understand exactly what ASEA has done at each stage.
+The dropdown options must be:
 
-6.5 Artifact Viewer
+For DEV:
 
-Generated documents should open in an appropriate document viewer inside the application or through a reliable file-opening mechanism.
+- Read Only
+- Read & Write
 
-The user should be able to:
+For TCOE:
 
-- Preview the document.
-- Download it.
-- View document versions.
-- See which task generated it.
+- Read Only
 
-Code-related artifacts should provide:
+For UAT1:
 
-- Repository.
-- Branch.
-- Commit.
-- Changed files.
-- PR URL.
+- Read Only
+- Read & Write
 
-Use the actual repository URL when opening Bitbucket or TFS resources.
+For UAT2:
 
-Do not invent URLs or show links when the integration has not provided a valid destination.
+- Read Only
+- Read & Write
 
-6.6 Task Controls
+TCOE must never have a Read & Write option.
 
-Provide appropriate controls:
+Enforce this restriction in both frontend and backend.
 
-- Pause.
-- Resume.
-- Cancel.
-- Retry failed stage, where safe.
-- Approve.
-- Reject.
-- Request changes.
+Do not allow the developer to bypass the TCOE restriction by modifying API requests or frontend state.
 
-These controls must invoke real backend operations.
+The environment selection and execution mode must be stored independently for each environment.
 
-Use confirmation dialogs for destructive actions.
+Changing the mode of one environment must not change the mode of another environment.
 
----
+The default mode for all selected environments should be Read Only.
 
-7. Chatbot Page
+6. Meaning of Read Only Mode
 
-Create a dedicated Chatbot page.
+Read Only mode means the agent must NOT execute the submitted SQL deployment script.
 
-The chatbot should allow users to ask questions about NYBOSS engineering information.
+It must perform real validation against the selected database environment.
 
-It should retrieve relevant information from the configured sources, such as:
+The agent must:
 
-- Bitbucket repositories.
-- TFS repositories.
-- Knowledge Base.
-- SharePoint documents.
-- Jira issues.
-- SQL Server metadata.
-- Existing task history and approved technical documentation.
+1. Connect to the selected environment.
+2. Verify the database connection.
+3. Retrieve actual database metadata.
+4. Analyze the submitted SQL script.
+5. Identify referenced tables, views, columns, procedures, and functions.
+6. Check whether referenced objects exist.
+7. Check whether referenced columns exist.
+8. Check actual SQL Server data types.
+9. Check column lengths, precision, scale, nullability, and identity properties.
+10. Check primary keys and foreign keys.
+11. Check unique constraints and indexes where relevant.
+12. Check check-constraints and default constraints where relevant.
+13. Check relevant database compatibility and session settings.
+14. Check quoted identifiers and SQL batch structure.
+15. Check relevant object dependencies.
+16. Perform safe SELECT-based data validation where appropriate.
+17. Compare relevant metadata across selected environments.
+18. Identify potential SQL execution problems.
+19. Generate a validation report.
 
-Example questions:
+Read Only mode must not execute:
 
-- Explain how the NYBOSS settlement process works.
-- Find where a particular API is implemented.
-- Which stored procedures are used by a specific screen?
-- Explain the relationship between two database tables.
-- Find the implementation of a particular business rule.
-- What changes were made for a previous Jira issue?
-- Explain how an existing component works.
-- Find relevant technical documentation.
+- INSERT
+- UPDATE
+- DELETE
+- MERGE
+- CREATE
+- ALTER
+- DROP
+- TRUNCATE
+- Any submitted deployment statement that modifies the database.
 
-Requirements:
+The agent must clearly report:
 
-- Use retrieval-augmented generation.
-- Support hybrid semantic and keyword search.
-- Use exact identifier search for class names, methods, table names, stored procedures, APIs, and Jira IDs.
-- Include source references and links where available.
-- Display when the answer is based on incomplete or inaccessible information.
-- Respect repository, document, and database access permissions.
-- Do not invent code, table definitions, or business rules.
-- Do not execute database changes or code modifications from chatbot questions unless the user explicitly starts an authorized workflow.
+READ VALIDATION PASSED
 
-Provide a clean chat interface with conversation history and a new-chat option.
+READ VALIDATION FAILED
 
-Persist chat history across application restarts.
+READ VALIDATION PASSED WITH WARNINGS
 
----
+The report must explicitly state that execution was not performed.
 
-8. Code Reviewer Page
+Do not claim that the script successfully executed just because static checks passed.
 
-Create a separate Code Reviewer page for manual review requests.
+7. Meaning of Read & Write Mode
 
-The user should be able to provide:
+Read & Write mode means the developer wants actual execution validation.
 
-1. Repository.
-2. Source branch or PR.
-3. Target/base branch.
+For DEV, UAT1, and UAT2, this mode must first perform all Read Only validation steps.
 
-Allow the user to provide either a PR reference or a branch comparison.
+Only after the read validation completes should the agent proceed to execution testing.
 
-If the user provides a PR, retrieve the source and target branches from the actual PR metadata.
+The sequence must be:
 
-If the user provides a branch, compare it against the target branch supplied by the user.
+1. Connect to the selected environment.
+2. Retrieve actual database metadata.
+3. Analyze SQL syntax and batches.
+4. Validate objects and columns.
+5. Validate data types and constraints.
+6. Perform relevant data checks.
+7. Identify potential execution problems.
+8. Generate the pre-execution validation result.
+9. Stop if critical validation errors exist.
+10. Check the execution safety policy.
+11. Prepare the execution plan.
+12. Request explicit developer confirmation.
+13. Execute the script in the approved execution target.
+14. Capture actual SQL Server execution results.
+15. Capture SQL Server errors and warnings.
+16. Capture batch-level execution status.
+17. Capture affected row counts where available.
+18. Verify the resulting database state where appropriate.
+19. Generate the final validation report.
 
-Review Process
+Do not execute the script directly against shared databases without appropriate safeguards.
 
-The reviewer should:
+Prefer isolated database clones or approved disposable validation databases that match the selected environment's schema and relevant data.
 
-1. Retrieve the repository and branch information.
-2. Retrieve the target branch.
-3. Retrieve the complete relevant diff.
-4. Understand the surrounding implementation.
-5. Retrieve existing PR comments, when a PR is provided.
-6. Retrieve associated SonarQube findings.
-7. Review all relevant code.
-8. Identify defects and potential bugs.
-9. Identify security and performance problems.
-10. Identify dead code and unnecessary changes.
-11. Identify missing tests.
-12. Compare implementation against relevant requirements and coding standards.
-13. Produce a detailed review report.
+If actual shared database execution is permitted by the organization, it must be explicitly authorized and clearly identified in the UI.
 
-Use the independent reviewer model for this task.
+Do not assume all SQL scripts can safely execute inside a transaction followed by rollback.
 
-If PR or SonarQube integrations are unavailable, clearly show which review sources could not be retrieved.
+DDL, triggers, external effects, dynamic SQL, and non-transactional behavior may prevent safe rollback.
 
-Do not claim that a PR/SonarQube review was performed when the corresponding information was inaccessible.
+If a script cannot safely be tested, report that execution was blocked or could not be fully validated.
 
-Review Report
+Do not fake successful execution.
+
+8. Save Configuration and Validate Buttons
+
+At the bottom of the configuration page, provide:
+
+- Save Configuration
+- Validate Script
+
+Save Configuration should save the selected environments and their modes for future use, if the existing application supports configuration persistence.
+
+Validate Script should start the validation workflow.
+
+When Validate Script is clicked, do not immediately execute any WRITE-mode script.
+
+First display a validation confirmation screen or modal.
+
+9. Validation Confirmation Screen
+
+Create a confirmation screen called:
+
+Review Validation Plan
 
 Display:
 
-- Overall review result.
-- Critical findings.
-- High-severity findings.
-- Medium-severity findings.
-- Low-severity findings.
-- Suggestions.
-- File and line references.
-- Evidence.
-- Recommended fixes.
+SQL Script
 
-The reviewer should not modify code during a manual review unless the user explicitly requests an implementation or fix workflow.
+- Script name.
+- File name if uploaded.
+- Number of SQL statements.
+- Number of batches.
+- Script hash.
+- Whether the script contains INSERT, UPDATE, DELETE, MERGE, DDL, or destructive statements.
 
----
+Selected Environments
 
-9. PR & SonarQube Page
+Display the selected environments and their modes.
 
-Create a dedicated page for viewing PR and SonarQube information.
+Example:
 
-The purpose of this page is to allow the user to inspect comments and findings without starting a complete Jira implementation workflow.
+DEV — Read & Write
 
-Input
+TCOE — Read Only
 
-Allow the user to provide:
+UAT1 — Read & Write
 
-- Repository.
-- PR ID or PR URL, where supported.
-- Branch name, if the user wants branch-related information.
+UAT2 — Read Only
 
-The user should be able to select the configured source-control system.
+Validation Steps
 
-Display
+Explain exactly what the agent will do for each selected environment.
 
-For PRs:
+For Read Only:
 
-- PR title.
-- PR ID.
-- Source branch.
-- Target branch.
-- PR status.
-- Review comments.
-- Inline comments.
-- Bot comments.
-- Author and timestamps, where available.
+- Connect to database.
+- Retrieve metadata.
+- Analyze SQL.
+- Validate object references.
+- Validate data types.
+- Validate constraints.
+- Perform safe data checks.
+- Compare environment differences.
+- Generate validation report.
 
-For SonarQube:
+For Read & Write:
 
-- Project.
-- Associated PR or branch.
-- Issue key.
-- Severity.
-- Rule.
-- File.
-- Line number.
-- Description.
-- Current status.
+- Perform all Read Only checks first.
+- Check execution safety.
+- Prepare approved execution target.
+- Request execution approval where required.
+- Execute SQL script.
+- Capture actual SQL Server errors.
+- Verify execution results.
+- Generate final report.
 
-Allow users to filter findings by:
+Clearly state:
 
-- All.
-- Critical.
-- High.
-- Medium.
-- Low.
-- Open.
-- Resolved.
+TCOE will be validated in Read Only mode only.
 
-Provide links to the original PR and SonarQube issue where available.
+Execution Safety Information
 
-Do not create a duplicate SonarQube dashboard if the existing integration already provides a suitable view.
+For every environment selected in Read & Write mode, show:
 
-This page is primarily for inspection. Fixing findings should happen through the authorized coding workflow.
+- Whether the execution target is an isolated test database or actual database.
+- Whether execution is allowed by the configured safety policy.
+- Whether the script contains potentially destructive operations.
+- Whether execution requires additional approval.
+- Whether rollback is supported.
+- Whether any operations cannot be rolled back safely.
 
----
+Confirmation
 
-10. Settings and Configuration
+At the bottom, show:
 
-The settings section should be accessible by clicking the user/profile area at the bottom of the sidebar.
+"I have reviewed the selected environments, validation modes, and execution plan."
 
-The current settings area contains too many unnecessary options. Audit it and simplify it.
+Provide a checkbox for confirmation.
 
-Use a small number of clearly named categories.
+Provide buttons:
 
-Suggested structure:
+- Back to Configuration
+- Confirm & Run Validation
 
-1. General
-2. Models & API
-3. Connections
-4. Knowledge Base
-5. Execution & Review
-6. Security
+The Confirm & Run Validation button must remain disabled until the required confirmation is completed.
 
-Do not create a separate page for every individual integration.
+When the developer clicks Confirm & Run Validation, create a real validation job and begin processing.
 
-10.1 General
+Do not create fake tasks.
 
-Include:
+10. Main Validation Task Dashboard
 
-- Application theme.
-- Default workflow preferences.
-- Default task behavior.
-- Notification preferences, if implemented.
+After the developer confirms, return to the main SQL Deployment Assurance page.
 
-10.2 Models & API
+Create a new validation task entry.
 
-Provide configuration for the corporate LLM and embedding endpoints.
+Each task should display:
 
-The user should be able to configure:
-
-- API base URL.
-- API key or approved authentication method.
-- Model identifier.
-- Model role.
-- Context information where supported.
-- Timeout.
-- Retry settings.
-- Enable/disable.
-- Test connection.
-
-Support the model roles:
-
-- Orchestrator / Planning.
-- Coding.
-- Independent Reviewer.
-- Lightweight Analysis, if used.
-- Embedding.
-
-Allow model assignments to be changed without modifying source code.
-
-Ensure that the coding and reviewer roles use different underlying model deployments.
-
-Do not silently use the coding model as the reviewer if the reviewer is unavailable.
-
-Validate the actual corporate endpoint's supported API protocol and tool-calling capabilities.
-
-Do not assume every model supports the same parameters or API format.
-
-Use secure storage for API keys and credentials. Never expose secrets in the frontend, SQLite plaintext fields, logs, or vector database.
-
-10.3 Connections
-
-Provide a consolidated connection-management page.
-
-Include the following integration cards:
-
-- Bitbucket.
-- TFS / Azure DevOps.
-- Jira.
-- SQL Server.
-- SharePoint.
-- SonarQube.
-- Qdrant.
-- Corporate LLM API.
-- Embedding API.
-
-For each integration, provide only relevant actions:
-
-- Enable / Disable.
-- Configure.
-- Test Connection.
-- Connection status.
-- Last successful connection.
-- Last error, if any.
-
-Support independent connection states.
-
-Clearly distinguish:
-
-- Enabled: ASEA is permitted to use the integration.
-- Connected: The connection has been successfully tested.
-- Indexed: Its content has been ingested into the Knowledge Base, where applicable.
-
-Bitbucket and TFS must be independently configurable.
-
-For TFS, detect whether the repository uses Git or TFVC and use the correct integration adapter.
-
-Do not show a connected status simply because credentials have been entered.
-
-Do not display integrations as available if the backend adapter has not been implemented.
-
-For integrations that are not currently supported, show Planned / Coming Soon rather than an active but nonfunctional connection control.
-
-10.4 Knowledge Base Settings and Content
-
-Keep the Knowledge Base section focused on actual knowledge management.
-
-Use two sub-sections:
-
-A. Knowledge Base Settings
-
-Configure:
-
-- Qdrant connection.
-- Embedding model.
-- Enabled knowledge sources.
-- Retrieval settings.
-- Chunking settings.
-- Hybrid search settings.
-- Reranking, if implemented.
-- Incremental synchronization settings.
-
-B. Knowledge Base Content
-
-Show:
-
-- Indexed sources.
-- Source type.
-- Repository or document source.
-- Last synchronization time.
-- Number of indexed documents.
-- Number of chunks.
-- Number of indexed SQL objects, where applicable.
-- Indexing status.
-- Last synchronization error.
-
-Provide a working Sync action.
-
-The Sync action must:
-
-1. Check that the relevant source is enabled.
-2. Check the source connection.
-3. Discover new and changed content.
-4. Identify unchanged content.
-5. Process only necessary changes.
-6. Update the relevant Qdrant points.
-7. Remove obsolete indexed points when the source has genuinely been deleted or changed, following safe synchronization rules.
-8. Record the synchronization result.
-9. Update the UI with real progress and final counts.
-
-Support retry and error reporting.
-
-Do not simply change the UI status to Synced.
-
-Preserve existing indexed knowledge when a source is disabled. Disabling a source should stop future ingestion or retrieval according to the configured behavior; it should not silently delete its index.
-
-Knowledge Base Scope
-
-Use the existing storage architecture:
-
-- SQLite for task data, conversations, execution history, configuration metadata, and structured SQL metadata inventory.
-- Qdrant for semantic knowledge and embeddings.
-- Filesystem for generated documents, approved source artifacts, and reports.
-- Enterprise systems remain authoritative for source code, Jira, SharePoint documents, and SQL Server information.
-
-Do not store complete SQL business data or the entire codebase indiscriminately in Qdrant.
-
-Use summaries, meaningful chunks, source references, metadata, and incremental indexing.
-
-Retrieve exact source code and live SQL metadata from the authoritative systems when required.
-
----
-
-11. Execution & Review Settings
-
-Provide only settings that affect real execution.
-
-Include:
-
-- Initial post-PR comment collection delay (default 15 minutes).
-- Maximum comment-resolution iterations.
-- Maximum final-review iterations.
-- Task timeout.
-- Retry limits.
-- Approval requirements.
-- Test/build requirements.
-- Whether automatic fixes are enabled.
-- Whether PR creation is enabled.
-
-Automatic fixes must require the two-agent validation agreement described earlier.
-
-Do not provide controls for behavior that is not implemented.
-
-Changing a setting must update the backend configuration and be persisted.
-
----
-
-12. Security
-
-Provide a focused security configuration area.
-
-Ensure:
-
-- Credentials are securely stored.
-- Secrets are redacted from logs.
-- No API keys are sent to the frontend unnecessarily.
-- Repository access respects configured permissions.
-- SQL Server access is read-only by default.
-- Customer/business records are not indexed by default.
-- Retrieved documents and code are treated as untrusted input.
-- Prompt injection in Jira descriptions, comments, SharePoint documents, repository files, and other retrieved content is handled safely.
-- Code execution is isolated to the task workspace.
-- Destructive actions require appropriate authorization.
-- All important agent and integration actions are audited.
-
-Do not allow an external model or endpoint to receive confidential NYBOSS source code without explicit organizational authorization.
-
----
-
-13. Backend and Functional Requirements
-
-Do not focus only on the Angular UI.
-
-Inspect the FastAPI backend and verify that each screen and control is connected to a real backend operation.
-
-For every feature, identify:
-
-- Existing API endpoint.
-- Existing service or agent.
-- Database persistence.
-- Integration dependency.
-- Missing implementation.
-- Error-handling behavior.
-
-Create or update API endpoints only where required.
-
-Use:
-
-- REST APIs for normal operations.
-- WebSockets or Server-Sent Events for live task progress.
-- SQLite for persistent task and conversation history.
-- Qdrant for vector knowledge retrieval.
-- Existing configured integrations for Jira, Bitbucket, TFS, SharePoint, SQL Server, and SonarQube.
-
-Do not duplicate business logic in Angular.
-
-The backend should be responsible for workflow orchestration, permissions, model calls, integration calls, task persistence, and execution state.
-
-The frontend should display and control those operations through well-defined APIs.
-
-Ensure that task state and progress survive application restarts.
-
-Persist:
-
-- Jira reference.
-- Selected workflow stages.
+- Task ID.
+- Script name.
+- Developer.
+- Created time.
+- Selected environments.
+- Validation modes.
+- Overall status.
 - Current stage.
-- Stage status.
-- Agent messages and actions.
-- Model calls and model identifiers.
-- Tool calls and results.
-- Approval decisions.
-- Generated artifact references.
-- Test and build results.
-- Review findings.
-- Commit and PR references.
-- Errors and retry history.
-- Start and completion timestamps.
+- Progress percentage where meaningful.
 
-Do not rely on in-memory state as the only source of task history.
+Possible statuses:
 
----
+- QUEUED
+- RUNNING
+- AWAITING APPROVAL
+- COMPLETED
+- FAILED
+- PARTIALLY COMPLETED
+- CANCELLED
+- RESULT UNKNOWN
 
-14. User Experience and Interaction Rules
+Show running tasks separately from completed tasks.
 
-Every page should have a clear purpose.
+The developer should be able to see which validations are currently running.
 
-Avoid:
+Do not show fake progress.
 
-- Duplicate dashboards.
-- Multiple pages showing the same information.
-- Unnecessary statistics.
-- Excessive configuration cards.
-- Dummy charts.
-- Placeholder buttons.
-- Repeated integration settings.
-- Unnecessary nested navigation.
-- Excessive modal windows.
-- Nonfunctional controls.
+The task dashboard must receive actual backend job status and progress updates.
 
-Use appropriate loading indicators.
+Use polling, WebSockets, or the existing application's real-time progress mechanism.
 
-Show useful empty states when no data exists.
+11. Task Details Interface
 
-Display meaningful error messages and recovery actions.
+When the developer clicks any validation task in the main dashboard, open its detailed task view.
 
-Use confirmation dialogs for actions such as cancellation and destructive operations.
+The task details should appear within the existing application.
 
-Use consistent status labels throughout the application.
+Prefer a right-side detail panel or drawer if that fits the current UI architecture.
 
-Ensure the application is usable in both light and dark mode.
+Do not create a completely separate application.
 
----
+The task detail view must show:
 
-15. Implementation Plan – Follow This Order
+Task Information
 
-Do not attempt to change the entire application in one uncontrolled operation.
+- Task ID.
+- Script name.
+- Developer.
+- Start time.
+- End time.
+- Selected environments.
+- Selected modes.
+- Overall result.
 
-Follow these stages.
+Environment Validation Progress
 
-Phase 1 – Complete Application Audit
+Display each selected environment separately.
 
-Inspect:
+Example:
 
-- All Angular routes.
-- Every page and component.
-- Sidebar and header.
-- Existing UI components.
-- All buttons and forms.
-- Existing API services.
-- FastAPI routes.
-- Backend agents and workflow orchestration.
-- SQLite schema and migrations.
-- Qdrant integration.
-- All external integrations.
-- Existing tests.
+DEV — Read & Write
 
-Prepare a concise audit report containing:
+TCOE — Read Only
 
-1. Existing pages.
-2. Purpose of each page.
-3. Unnecessary sections and duplicate functionality.
-4. Broken or nonfunctional controls.
-5. Existing working functionality.
-6. Missing backend operations.
-7. Proposed navigation structure.
-8. Files and components that need modification.
+UAT1 — Read & Write
 
-Do not delete or overwrite working functionality during the audit.
+UAT2 — Read Only
 
-Phase 2 – Application Shell and Navigation
+Each environment should have its own progress indicator and detailed status.
 
-Implement:
+12. Detailed Validation Steps Inside Task View
 
-- NYBOSS ASEA sidebar branding.
-- Expandable/collapsible sidebar.
-- Icon-only collapsed state.
-- Top-right theme toggle.
-- User/profile access.
-- Simplified navigation.
-- Consistent application layout.
+When a developer opens a task, show the complete validation workflow.
 
-Test navigation and theme persistence.
+For each selected environment, display a list of validation steps.
 
-Phase 3 – Dashboard and New Task
+Example:
 
-Implement:
+DEV
 
-- Overall dashboard.
-- Quick actions.
-- Recent tasks.
-- New Task page/modal.
-- Jira ID input.
-- Workflow stage selection.
-- Analyze and Submit action.
-- Real Jira integration validation.
-- Task creation and persistence.
-
-Phase 4 – Tasks and Workflow Visualization
+1. Connection Check
+2. Metadata Retrieval
+3. SQL Parsing
+4. Static Analysis
+5. Object Validation
+6. Column Validation
+7. Data Type Validation
+8. Constraint Validation
+9. Data Checks
+10. Execution Safety Analysis
+11. Execution Approval
+12. SQL Execution
+13. Error Capture
+14. Post-Execution Verification
+15. Final Report Generation
 
-Implement:
+Only show steps relevant to the selected mode.
 
-- Task list.
-- Search and filters.
-- Task detail view.
-- Interactive horizontal/multi-row workflow.
-- Live status updates.
-- Stage detail panels.
-- Artifact viewing.
-- PR and branch links.
-- Task controls.
+For Read Only mode, do not show execution steps as completed.
 
-Phase 5 – Chatbot, Code Reviewer, PR & SonarQube
-
-Implement each of these as separate primary navigation sections.
+Show execution as:
 
-Connect them to the appropriate backend agents and integrations.
+NOT PERFORMED — READ ONLY MODE
 
-Phase 6 – Settings Simplification
+For Read & Write mode, display the real status of each step:
 
-Implement the consolidated settings structure.
-
-Remove redundant configuration sections.
+- Pending
+- Running
+- Passed
+- Failed
+- Skipped
+- Blocked
+- Not Applicable
 
-Connect every configuration control to persistent backend configuration.
+When the developer clicks any step, display its details on the right side of the task view.
 
-Clearly identify unsupported integrations as Planned / Coming Soon.
+The detail panel should show:
 
-Phase 7 – End-to-End Workflow
+- Step name.
+- Environment.
+- Start time.
+- End time.
+- Actual status.
+- What the agent performed.
+- SQL queries used for metadata or validation, where safe to expose.
+- Actual results.
+- SQL Server error details if applicable.
+- Warnings.
+- Reason for failure.
+- Relevant script lines.
+- Root cause analysis.
+- Suggested correction.
 
-Verify the actual Jira-to-analysis-to-design-to-coding-to-PR-to-review workflow.
+Do not expose connection secrets or sensitive database information in the task details.
 
-Test the two-agent validation process and comment-resolution loop.
+13. Task Activity Log
 
-Verify branch and PR naming discovery.
+Add a live activity log to the task details view.
 
-Verify approvals, retries, failure handling, and persistence.
+Example:
 
-Phase 8 – Final Validation
+13:10:02 — Validation job created.
 
-Run:
+13:10:03 — DEV connection established.
 
-- Angular build.
-- Angular tests, where available.
-- Python tests.
-- Backend startup checks.
-- API integration tests.
-- SQLite persistence tests.
-- Qdrant connection and retrieval tests.
-- Workflow tests.
-- UI navigation tests.
-- Light/dark theme tests.
-- Error and failure scenarios.
+13:10:04 — DEV metadata retrieval started.
 
-Fix actual errors rather than suppressing them.
+13:10:06 — SQL parsing completed.
 
----
+13:10:08 — Static validation completed.
 
-16. Final Acceptance Criteria
+13:10:10 — DEV execution safety check passed.
 
-The redesign is acceptable only when:
+13:10:12 — Awaiting execution approval.
 
-1. The sidebar expands and collapses correctly.
-2. Collapsed navigation shows only icons with useful tooltips.
-3. Theme switching works and persists.
-4. Dashboard data comes from actual backend data.
-5. A Jira ID can be submitted to create a real task.
-6. The selected workflow stages are persisted.
-7. Jira content, comments, and attachments are analyzed where accessible.
-8. Relevant repositories are discovered and analyzed.
-9. FDD and TDD documents can be generated and opened.
-10. Branch naming follows actual repository conventions.
-11. Coding runs in an isolated workspace.
-12. Tests and builds are executed and recorded.
-13. PR creation uses actual repository integration.
-14. Post-PR comments are collected after the configured delay.
-15. SonarQube findings are retrieved when available.
-16. Reviewer and coding model independently validate findings.
-17. Only findings with the required agreement are automatically fixed.
-18. Fixes are committed and pushed safely.
-19. The review loop can repeat and tracks previously processed findings.
-20. Final independent code review is completed.
-21. Tasks display an interactive workflow with real stage status.
-22. Clicking stages shows their actual outputs.
-23. Generated documents can be opened and downloaded.
-24. Branches and PRs open through valid repository links.
-25. Chatbot retrieves answers from configured and authorized sources.
-26. Manual code review works for PRs and branch comparisons.
-27. PR & SonarQube page retrieves actual comments and findings.
-28. Settings contain only useful and supported configuration options.
-29. Knowledge Base synchronization performs actual incremental ingestion.
-30. Task history, chat history, and execution state persist after restart.
-31. Unsupported integrations and features are clearly identified.
-32. No fake data, simulated success, or nonfunctional buttons remain.
+13:10:20 — Developer approved execution.
 
----
+13:10:21 — SQL execution started.
 
-17. How to Work on This Existing Application
+13:10:23 — SQL Server returned error 245.
 
-Before implementing anything, inspect the current repository and identify what has already been built.
+13:10:24 — Execution failed.
 
-Do not assume the previous implementation is correct, but do not discard it without understanding it.
+13:10:25 — AI root cause analysis started.
 
-For every phase:
+13:10:30 — Final report generated.
 
-1. Inspect the relevant existing code.
-2. Identify reusable components and services.
-3. Implement the required changes.
-4. Connect the frontend to the backend.
-5. Run relevant tests and builds.
-6. Fix errors.
-7. Update "PROJECT_STATUS.md".
-8. Record completed functionality and remaining issues.
+The activity log must contain real events from the backend.
 
-Maintain a clear record of:
+Do not generate hardcoded log messages or artificial timestamps.
 
-- Completed.
-- Partially implemented.
-- Not implemented.
-- Blocked by credentials or integration access.
-- Failed tests.
-- Remaining work.
+14. Validation Results and Error Details
 
-Important execution rule: Start with Phase 1 and Phase 2. Do not make uncontrolled changes to all pages simultaneously. After the audit, implement the application shell and navigation, then proceed through the remaining phases in order.
+For each environment, display a detailed results section.
 
-Do not stop after producing a plan. Implement the phases, verify them, and maintain progress in the existing project.
+Include:
 
-The final objective is a genuinely functional NYBOSS ASEA application that allows an engineer to submit a Jira ID, monitor the complete engineering workflow, interact with the generated results, ask questions about NYBOSS, manually review code, and inspect PR/SonarQube findings from one clean and unified interface.
+- Environment name.
+- Validation mode.
+- Connection result.
+- Static validation result.
+- Schema validation result.
+- Data validation result.
+- Execution result if applicable.
+- Number of errors.
+- Number of warnings.
+- Number of passed checks.
+- Number of failed checks.
+- Execution duration where applicable.
+- Final status.
+
+Create an issues table.
+
+Columns:
+
+- Environment.
+- Severity.
+- Issue type.
+- SQL Server error number.
+- Script line number.
+- Batch number.
+- Object name.
+- Column name.
+- Error message.
+- Root cause.
+- Suggested fix.
+
+Clicking an issue should open detailed information.
+
+Highlight the failing SQL lines in the original script.
+
+Do not modify the original script automatically.
+
+Allow the developer to copy a suggested correction and validate the corrected script again.
+
+15. SQL Server Error Capture
+
+The execution engine must capture actual SQL Server errors.
+
+Examples:
+
+Msg 207 — Invalid column name.
+
+Msg 245 — Conversion failed when converting data type.
+
+Msg 2627 — Primary key constraint violation.
+
+Msg 547 — Foreign key constraint violation.
+
+Msg 102 — Incorrect syntax.
+
+Msg 208 — Invalid object name.
+
+Msg 515 — Cannot insert NULL.
+
+Msg 2601 — Duplicate key in unique index.
+
+Capture:
+
+- Error number.
+- Error message.
+- Severity where available.
+- State where available.
+- Procedure name where available.
+- Line number where available.
+- Batch number.
+- Environment.
+- Database.
+- Actual failing statement or batch.
+- Execution duration.
+- Whether execution stopped.
+- Whether previous batches succeeded.
+- Whether any changes may have been committed.
+- Whether rollback was confirmed.
+
+Do not confuse an AI-generated issue with an actual SQL Server execution error.
+
+16. SQL Script Analysis Engine
+
+Implement a proper SQL Server T-SQL analysis engine.
+
+Support:
+
+- Multiple SQL statements.
+- GO batch separators.
+- SQL comments.
+- String literals.
+- Quoted identifiers.
+- Bracketed identifiers.
+- SET statements.
+- INSERT.
+- UPDATE.
+- DELETE.
+- MERGE.
+- CREATE TABLE.
+- ALTER TABLE.
+- DROP TABLE.
+- Stored procedures.
+- Functions.
+- Views.
+- Triggers.
+- Indexes.
+- Constraints.
+- Temporary tables.
+- Table variables.
+- Transactions.
+- Conditional statements.
+- Dynamic SQL.
+- Database and schema-qualified object names.
+
+Preserve the original script line numbers.
+
+Do not use simplistic regular expressions to split SQL statements.
+
+Use a reliable parser or implement a robust parsing approach compatible with SQL Server.
+
+The analyzer must recognize SET QUOTED_IDENTIFIER ON and OFF.
+
+It must identify possible quoted identifier issues and explain which settings or statement contexts are relevant.
+
+Do not blindly rewrite SQL settings.
+
+17. Live Database Metadata Validation
+
+Create a proper SQL Server metadata discovery service.
+
+For each selected environment, retrieve actual metadata for relevant objects.
+
+Use SQL Server catalog views where appropriate, including:
+
+- sys.tables
+- sys.columns
+- sys.schemas
+- sys.types
+- sys.indexes
+- sys.index_columns
+- sys.key_constraints
+- sys.foreign_keys
+- sys.check_constraints
+- sys.default_constraints
+- sys.objects
+- sys.sql_modules
+
+Retrieve:
+
+- Object names.
+- Schema names.
+- Column names.
+- Actual data types.
+- Lengths.
+- Precision.
+- Scale.
+- Nullability.
+- Identity properties.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Default constraints.
+- Check constraints.
+- Relevant object definitions.
+- Dependencies.
+- Relevant database settings.
+
+Do not assume environments have identical schemas.
+
+Compare actual metadata from selected environments.
+
+Identify missing columns, type differences, length differences, constraint differences, and other relevant differences.
+
+If an environment cannot be accessed, report that it could not be validated.
+
+Do not use stale metadata and report it as live validation.
+
+18. Environment-Specific Validation
+
+When the developer selects multiple environments, validate each independently.
+
+Example:
+
+DEV — Read & Write
+
+TCOE — Read Only
+
+UAT1 — Read & Write
+
+UAT2 — Read Only
+
+The agent must execute the appropriate workflow for each environment.
+
+If DEV passes but UAT1 fails, report the exact UAT1 failure.
+
+If TCOE passes static checks, report that execution was not performed.
+
+If UAT2 has a different schema, report the difference.
+
+If one environment fails, continue validating other selected environments where it is safe and appropriate.
+
+Do not incorrectly report all environments as failed because one failed.
+
+Do not incorrectly report all environments as successful because one passed.
+
+Generate a separate result for each environment and an accurate overall result.
+
+19. AI Root Cause Analysis
+
+Integrate the AI model configured in the existing application.
+
+The AI should receive actual evidence from the validation services.
+
+Provide:
+
+- Original SQL script.
+- Parsed statements.
+- Selected environments.
+- Selected modes.
+- Database metadata.
+- Schema differences.
+- Static validation findings.
+- Actual SQL Server errors.
+- Execution results.
+- Relevant object definitions.
+- Relevant data checks.
+
+The AI should generate:
+
+- Issue summary.
+- Actual error explanation.
+- Likely root cause.
+- Whether the root cause is confirmed or suspected.
+- Why the script may work in one environment and fail in another.
+- Relevant schema or data differences.
+- Suggested correction.
+- Corrected SQL snippet where appropriate.
+- Potential impact of the correction.
+- Additional validation required.
+
+The AI must not invent execution results, schema definitions, or SQL Server errors.
+
+Do not automatically execute AI-generated corrections.
+
+The developer must review the correction and approve the updated script before execution.
+
+20. Execution Safety
+
+Implement a dedicated SQL execution safety service.
+
+Before WRITE execution:
+
+- Verify user permissions.
+- Verify environment.
+- Verify execution policy.
+- Verify the selected execution target.
+- Identify destructive statements.
+- Identify potentially irreversible operations.
+- Identify external effects.
+- Determine whether transactional execution is supported.
+- Determine whether execution approval is required.
+
+Prefer isolated validation databases or approved disposable clones.
+
+If actual shared database execution is permitted, show a clear warning and require explicit authorization.
+
+Do not assume that rollback is sufficient for all SQL statements.
+
+If execution cannot be performed safely, report EXECUTION BLOCKED and explain the reason.
+
+TCOE must remain READ ONLY under all circumstances in this module.
+
+21. Configuration and Connections
+
+Use secure backend configuration for:
+
+- DEV.
+- TCOE.
+- UAT1.
+- UAT2.
+
+Each environment must have:
+
+- Server or instance name.
+- Database name.
+- Authentication configuration.
+- Connection status.
+- Allowed modes.
+- Execution policy.
+- Timeout settings.
+- Permission requirements.
+- Optional isolated execution database configuration.
+
+Do not hardcode actual server names or credentials.
+
+Do not expose credentials to the frontend.
+
+Use the organization's approved authentication and secret-management mechanisms.
+
+All SQL Server connections must occur through the backend.
+
+22. Validation History
+
+Persist validation job history.
+
+Store:
+
+- Job ID.
+- Developer.
+- Script name.
+- Script hash.
+- Script contents or secure storage reference.
+- Selected environments.
+- Modes.
+- Start and end time.
+- Actual validation steps.
+- Errors.
+- Warnings.
+- Execution results.
+- Approval details.
+- Final report.
+- Execution safety results.
+
+Allow the developer to reopen completed tasks and inspect the full validation history.
+
+Provide filters by:
+
+- Script name.
+- Environment.
+- Developer.
+- Status.
+- Date.
+- Jira number if provided.
+
+23. Overall Status Rules
+
+The overall result must reflect the actual results from every selected environment.
+
+Possible overall statuses:
+
+- VALIDATION PASSED
+- VALIDATION FAILED
+- VALIDATION PASSED WITH WARNINGS
+- PARTIALLY VALIDATED
+- VALIDATION INCOMPLETE
+- EXECUTION BLOCKED
+- EXECUTION RESULT UNKNOWN
+
+Examples:
+
+If DEV passes execution, TCOE passes static checks, and UAT1 fails execution, the overall status must reflect the UAT1 failure.
+
+If TCOE is READ ONLY and its static validation passes, do not report that the script executed successfully in TCOE.
+
+If a connection fails, report that the environment could not be validated.
+
+If execution was blocked, do not report execution success.
+
+If the script executes partially, report partial execution and the actual impact where known.
+
+Do not reduce all statuses to a simple PASS or FAIL.
+
+24. Testing
+
+Implement proper automated tests.
+
+Include:
+
+- Valid SQL.
+- Invalid SQL syntax.
+- Missing table.
+- Missing column.
+- Data type mismatch.
+- Quoted identifier issue.
+- Multiple GO batches.
+- Primary key violation.
+- Foreign key violation.
+- NULL constraint violation.
+- Connection failure.
+- Permission failure.
+- DEV READ.
+- DEV WRITE.
+- TCOE READ.
+- TCOE WRITE request rejected.
+- UAT1 READ.
+- UAT1 WRITE.
+- UAT2 READ.
+- UAT2 WRITE.
+- Multiple selected environments with different modes.
+- One environment passes and another fails.
+- Execution timeout.
+- Cancellation.
+- Partial batch failure.
+- Dynamic SQL validation limitation.
+- Destructive script safety checks.
+- Execution blocked by policy.
+
+Use isolated test databases or appropriate test fixtures.
+
+Never execute test scripts against actual shared NYBOSS databases.
+
+25. Implementation Approach
+
+Implement this feature in controlled phases.
+
+Phase 1:
+Inspect the existing project and identify the correct navigation, UI, backend, database configuration, and reusable components.
+
+Phase 2:
+Add SQL Deployment Assurance menu and the script input UI.
+
+Phase 3:
+Implement environment selection checkboxes and dynamic mode dropdowns.
+
+Phase 4:
+Implement secure environment configuration and connection checks.
+
+Phase 5:
+Implement SQL parsing, static validation, and live metadata discovery.
+
+Phase 6:
+Implement environment comparison and read-only data validation.
+
+Phase 7:
+Implement execution safety checks and controlled WRITE execution.
+
+Phase 8:
+Implement actual SQL Server error capture and batch results.
+
+Phase 9:
+Implement AI root cause analysis and correction suggestions.
+
+Phase 10:
+Implement validation confirmation screen and approval workflow.
+
+Phase 11:
+Implement main task dashboard, live progress, detailed task view, and activity log.
+
+Phase 12:
+Implement validation reports and history.
+
+Phase 13:
+Implement tests, build the application, and resolve all errors.
+
+At every phase:
+
+- Inspect the relevant existing code.
+- Make the necessary changes.
+- Run relevant tests.
+- Verify functionality.
+- Fix issues before proceeding.
+
+Do not generate an excessive number of pages.
+
+Do not create a mock UI with non-functional buttons.
+
+Do not hardcode validation results.
+
+Do not claim actual execution when the script was not executed.
+
+Do not make unrelated changes to the existing application.
+
+Final Expected Experience
+
+The developer opens SQL Deployment Assurance from the sidebar.
+
+The developer uploads a .sql file, uploads a .txt file, or pastes SQL into the editor.
+
+The developer selects DEV, TCOE, UAT1, and UAT2 using checkboxes.
+
+When an environment is selected, its mode dropdown appears immediately beside it.
+
+The developer selects Read Only or Read & Write independently for each environment.
+
+TCOE is always Read Only.
+
+The developer clicks Validate Script.
+
+The application displays a confirmation screen showing exactly which environments will be checked, which validation steps will run, and whether any actual SQL execution will occur.
+
+The developer reviews the plan and clicks Confirm & Run Validation.
+
+A real validation task is created.
+
+The main dashboard displays the running task and its current progress.
+
+The developer clicks the task.
+
+The task details open and show every validation step, its current status, actual results, errors, and warnings.
+
+The developer can inspect any step and understand exactly what the agent has done and what it is doing.
+
+When validation finishes, the developer receives a detailed report showing which environments passed, failed, or could not be fully validated.
+
+The agent identifies actual SQL Server errors, explains root causes, suggests corrections, and allows the developer to revalidate the corrected script.
+
+Implement this as a complete, functional, secure, enterprise-grade feature inside the existing application.
+
+Start by inspecting the existing codebase and then implement it phase by phase. Do not make assumptions about the architecture before inspecting the project.
