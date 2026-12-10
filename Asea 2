@@ -1,1070 +1,1379 @@
-QWEN / OPENCODE IMPLEMENTATION PROMPT — SQL DEPLOYMENT ASSURANCE
+NYBOSS ASEA – Intelligent Repository-Aware Code Reviewer
 
-Implement a complete new feature called SQL Deployment Assurance inside the existing application.
+Architecture Correction, Reliable Cross-File Analysis, and Full Implementation
 
-This must be a fully functional module, not a mockup, prototype, or static UI.
+Objective
 
-First inspect the existing project structure, UI components, navigation, backend services, database connection configuration, and theme system. Reuse the existing architecture and components. Do not rebuild the application or make unnecessary changes to existing features.
+You have already analyzed the existing NYBOSS ASEA application and created Code Reviewer Upgrade Plan v2.
 
-Implement this feature in a clean, modular, production-quality way.
+Now I want you to critically revise that plan and implement a reliable, repository-aware Angular + Python code reviewer using the existing ASEA application and its architecture.
 
-1. Add a New Sidebar Menu
+Do not blindly follow your previous plan.
 
-Add a new option in the existing left sidebar:
+Identify missing functionality, architectural weaknesses, incorrect assumptions, and scenarios that could cause false positives, false negatives, incomplete reviews, or incorrect conclusions.
 
-SQL Deployment Assurance
+This is an engineering tool for reviewing actual Bitbucket changes. It must produce evidence-based findings, not generic AI suggestions.
 
-Use a suitable database validation or shield-check icon.
+The current confirmed repositories are:
 
-When the developer clicks this menu option, open the SQL Deployment Assurance main page.
+- "nyboss.nextgen.client" – Angular / TypeScript
+- "nyboss.agent17" – Python
 
-Keep the UI consistent with the existing application.
+.NET server reviewer is planned for a later phase. Keep the architecture extensible, but do not implement a fake or incomplete .NET reviewer now.
 
-Do not create unnecessary additional pages or sections.
+The actual Bitbucket instance is Bitbucket Data Center, not Bitbucket Cloud. Verify its API and authentication before implementing integration.
 
-The main functionality should be accessible from this single menu option, with task details opening inside the same module.
+Most important objective
 
-2. Main Page Layout
+The reviewer must understand how the changed code interacts with the existing repository.
 
-Create a clean enterprise-style layout.
+For example, a method may be implemented in one file, inherited by another class, imported from another module, called through an interface, or consumed by multiple components.
 
-The main page should have:
+The reviewer must trace these relationships before reporting defects.
 
-- Page title: SQL Deployment Assurance
-- A short description: Validate SQL deployment scripts across NYBOSS database environments before deployment.
-- A New Validation button.
-- A validation task history section.
-- A running tasks section.
-- A completed validation tasks section.
-- A failed validation tasks section.
+Do not review only changed lines and assume the rest of the repository is irrelevant.
 
-When the user clicks New Validation, display a validation configuration interface.
+The goal is to detect genuine regressions introduced by the proposed change while avoiding speculative findings.
 
-Keep the layout simple and professional.
+---
 
-Avoid excessive cards, unnecessary sections, and overly complicated navigation.
+1. First Inspect the Existing Application
 
-3. SQL Script Input Section
+Before changing any code:
 
-At the top of the validation configuration interface, create a section called:
+1. Inspect the existing ASEA Angular frontend, Python backend, database, Bitbucket adapter, SonarQube adapter, LLM gateway, settings, background jobs, and SQL Script Inspector history implementation.
+2. Identify which existing services, APIs, UI components, database utilities, authentication, settings, and polling mechanisms can be reused.
+3. Trace the current review execution flow from Angular UI through the Python backend to the LLM gateway.
+4. Verify the existing model registry and model-resolution mechanism.
+5. Identify the actual Bitbucket Data Center REST API capabilities supported by the configured instance.
+6. Verify how SonarQube projects and PR-specific findings are retrieved.
+7. Identify existing bugs and mismatches in review status, severity, exception handling, persistence, and UI behavior.
+8. Inspect existing database migrations, repository configuration, model configuration, and background execution patterns.
+9. Identify which current Code Reviewer features already work and which are incomplete or broken.
 
-SQL Script Input
+Do not create duplicate implementations if existing ASEA services can be extended.
 
-Provide three ways to supply a SQL script.
+Do not redesign unrelated application modules.
 
-Option 1: Upload SQL File
+Do not create a new frontend, separate application, or parallel backend.
 
-Allow the developer to upload a .sql file.
+Maintain existing ASEA styling, navigation, dark/light mode, authentication, and established patterns.
 
-The application must read the actual file contents and load the SQL into the validation process.
+After inspection:
 
-Option 2: Upload Text File
+- Produce a corrected concise architecture and implementation checklist.
+- Identify real technical blockers.
+- Proceed with implementation in small independently testable phases.
+- Do not stop at another plan unless a real blocker requires my decision.
 
-Allow the developer to upload a .txt file containing SQL statements.
+---
 
-The application must read the actual contents and validate the script.
+2. Code Reviewer UI
 
-Option 3: Paste SQL Script
+Add or upgrade the existing Code Reviewer feature.
 
-Provide a large SQL text editor where the developer can directly paste the SQL script.
+Keep the UI clean and developer-focused.
 
-The editor should support:
+Do not create unnecessary pages, cards, dashboards, decorative sections, or duplicate navigation.
 
-- SQL syntax highlighting if supported by the existing frontend.
-- Line numbers.
-- Multiple SQL statements.
-- GO batch separators.
-- Comments.
-- Proper indentation.
-- Scrolling for large scripts.
+Review Input
 
-Provide buttons:
+Provide two review modes.
 
-- Upload File
-- Paste SQL
-- Clear Script
+Mode A – Pull Request Review
 
-Show the uploaded file name when a file is selected.
+The UI must provide:
 
-The developer should be able to edit the SQL after uploading it.
+- Repository dropdown
+- Pull Request ID or URL input
+- Reviewer dropdown
+- Include SonarQube checkbox
+- Run Review button
 
-Do not submit only the file name or file path to the backend. The actual script contents must be processed.
+When a valid PR is selected or entered, retrieve the actual PR details from Bitbucket Data Center:
 
-4. Environment Selection UI
+- PR title and description
+- Source branch
+- Target branch
+- Source commit
+- Target commit
+- Changed files
+- Actual cumulative PR diff
+- PR author and relevant metadata where available
 
-Below the SQL Script Input section, create a section called:
+Display the retrieved source and target branches before starting the review.
 
-Environment Selection
+The user should not need to manually enter commit hashes.
 
-Show four environments:
+The user should not need to select or review individual commits.
 
-- DEV
-- TCOE
-- UAT1
-- UAT2
+Mode B – Branch Comparison
 
-Each environment must have a checkbox.
+The UI must provide:
 
-The developer must select which environments need validation.
+- Repository dropdown
+- Source branch
+- Target branch
+- Reviewer dropdown
+- Include SonarQube checkbox
+- Run Review button
 
-Initially, no environment should be selected.
-
-Example layout:
-
-DEV       [Checkbox]
-TCOE      [Checkbox]
-UAT1      [Checkbox]
-UAT2      [Checkbox]
-
-The developer must be able to select any combination of environments.
-
-Examples:
-
-DEV only.
-
-DEV and TCOE.
-
-TCOE, UAT1, and UAT2.
-
-DEV, TCOE, UAT1, and UAT2.
-
-Do not force the developer to select all environments.
-
-5. Environment Mode Dropdown
-
-This is an important requirement.
-
-When the developer selects an environment checkbox, show a dropdown immediately beside that environment.
-
-If the checkbox is unchecked, hide its mode dropdown and do not include the environment in the validation job.
+The user selects two branches and ASEA calculates the cumulative proposed change.
 
 For example:
 
-DEV       [✓]   [Read Only ▼]
+Source branch: "feature/pledge-migration"
 
-TCOE      [✓]   [Read Only ▼]
+Target branch: "master"
 
-UAT1      [✓]   [Read & Write ▼]
+The reviewer must compare the source branch contribution against the target branch using correct Git merge-base semantics or an equivalent verified Bitbucket diff mechanism.
 
-UAT2      [ ]   Dropdown hidden
+Do not simply compare individual commits.
 
-The dropdown options must be:
+Do not review every historical commit separately.
 
-For DEV:
+Do not incorrectly treat the entire source branch history as a sequence of independent changes.
 
-- Read Only
-- Read & Write
+The review must focus on the cumulative final proposed change.
 
-For TCOE:
+---
 
-- Read Only
+3. Correct Diff Retrieval and Revision Pinning
 
-For UAT1:
+This is a critical requirement.
 
-- Read Only
-- Read & Write
+The previous plan must be corrected to avoid unnecessary manual commit-hash input and incorrect diff calculations.
 
-For UAT2:
+A. Pull Request Review
 
-- Read Only
-- Read & Write
+For PR Review:
 
-TCOE must never have a Read & Write option.
+1. Fetch PR details directly from Bitbucket Data Center.
+2. Retrieve the PR's cumulative diff through the actual supported Bitbucket API.
+3. Retrieve all changed files and relevant change metadata.
+4. Resolve the PR's source and target commit hashes internally.
+5. Pin those exact revisions for the review job.
+6. Fetch old and new file contents from those pinned revisions.
+7. Use the same pinned revisions for diff calculation, repository indexing, symbol resolution, context retrieval, and final verification.
 
-Enforce this restriction in both frontend and backend.
+A PR may contain multiple commits, but ASEA must review the cumulative proposed change as one review.
 
-Do not allow the developer to bypass the TCOE restriction by modifying API requests or frontend state.
+Do not perform a separate AI review for every commit unless a future explicit feature requests commit-by-commit review.
 
-The environment selection and execution mode must be stored independently for each environment.
+Do not use the latest moving branch name repeatedly during review to fetch individual files.
 
-Changing the mode of one environment must not change the mode of another environment.
+The PR may change after the review begins. Therefore, ASEA must pin the revisions at the beginning and detect whether the PR has changed before finalizing the result.
 
-The default mode for all selected environments should be Read Only.
+If the PR changes during review:
 
-6. Meaning of Read Only Mode
+- Mark the result as STALE, or
+- Allow the user to rerun the review against the latest PR revision.
 
-Read Only mode means the agent must NOT execute the submitted SQL deployment script.
+Never silently report a review of an older PR revision as a review of the current PR.
 
-It must perform real validation against the selected database environment.
+B. Branch Comparison
 
-The agent must:
+For Branch Comparison:
 
-1. Connect to the selected environment.
-2. Verify the database connection.
-3. Retrieve actual database metadata.
-4. Analyze the submitted SQL script.
-5. Identify referenced tables, views, columns, procedures, and functions.
-6. Check whether referenced objects exist.
-7. Check whether referenced columns exist.
-8. Check actual SQL Server data types.
-9. Check column lengths, precision, scale, nullability, and identity properties.
-10. Check primary keys and foreign keys.
-11. Check unique constraints and indexes where relevant.
-12. Check check-constraints and default constraints where relevant.
-13. Check relevant database compatibility and session settings.
-14. Check quoted identifiers and SQL batch structure.
-15. Check relevant object dependencies.
-16. Perform safe SELECT-based data validation where appropriate.
-17. Compare relevant metadata across selected environments.
-18. Identify potential SQL execution problems.
-19. Generate a validation report.
+1. Fetch the selected source and target branch references from Bitbucket.
+2. Resolve their current commit IDs internally.
+3. Pin both revisions for the review job.
+4. Determine the merge base between the source and target revisions.
+5. Calculate the cumulative diff from the merge base to the source branch tip.
 
-Read Only mode must not execute:
+Conceptually:
 
-- INSERT
-- UPDATE
-- DELETE
-- MERGE
-- CREATE
-- ALTER
-- DROP
-- TRUNCATE
-- Any submitted deployment statement that modifies the database.
+"git diff target...source"
 
-The agent must clearly report:
+The three-dot comparison represents the source branch changes since the common ancestor with the target.
 
-READ VALIDATION PASSED
+Do not confuse this with a simple endpoint comparison:
 
-READ VALIDATION FAILED
+"git diff target source"
 
-READ VALIDATION PASSED WITH WARNINGS
+The two-dot comparison can include changes made independently on the target branch and may incorrectly attribute them to the source branch.
 
-The report must explicitly state that execution was not performed.
+For standard branch review, use the merge-base comparison or a verified equivalent Bitbucket API.
 
-Do not claim that the script successfully executed just because static checks passed.
+If the target branch has advanced, clearly identify the pinned target revision used for the review.
 
-7. Meaning of Read & Write Mode
+Where practical, separately evaluate merge-result impact and conflicts, but do not misattribute target-only changes to the source branch.
 
-Read & Write mode means the developer wants actual execution validation.
+C. File Retrieval
 
-For DEV, UAT1, and UAT2, this mode must first perform all Read Only validation steps.
+For changed files:
 
-Only after the read validation completes should the agent proceed to execution testing.
+- Modified file: retrieve its baseline version and final source version.
+- Added file: retrieve the final source version.
+- Deleted file: retrieve the baseline version and check whether relevant references remain.
+- Renamed file: identify the old path and new path, then check imports and references.
+- Multiple changes to the same file across several commits: review the final cumulative state and actual PR diff, not isolated commit diffs.
 
-The sequence must be:
+D. Revision Consistency
 
-1. Connect to the selected environment.
-2. Retrieve actual database metadata.
-3. Analyze SQL syntax and batches.
-4. Validate objects and columns.
-5. Validate data types and constraints.
-6. Perform relevant data checks.
-7. Identify potential execution problems.
-8. Generate the pre-execution validation result.
-9. Stop if critical validation errors exist.
-10. Check the execution safety policy.
-11. Prepare the execution plan.
-12. Request explicit developer confirmation.
-13. Execute the script in the approved execution target.
-14. Capture actual SQL Server execution results.
-15. Capture SQL Server errors and warnings.
-16. Capture batch-level execution status.
-17. Capture affected row counts where available.
-18. Verify the resulting database state where appropriate.
-19. Generate the final validation report.
+The review must use one consistent revision set.
 
-Do not execute the script directly against shared databases without appropriate safeguards.
+The following must correspond to the same pinned repository revisions:
 
-Prefer isolated database clones or approved disposable validation databases that match the selected environment's schema and relevant data.
+- PR diff
+- Old and new file contents
+- Repository index
+- Symbol definitions
+- Callers and implementations
+- Related tests
+- SQL/API contracts
+- AI review context
+- Finding verification
+- Changed-line mapping
 
-If actual shared database execution is permitted by the organization, it must be explicitly authorized and clearly identified in the UI.
+Do not mix data fetched from different branch tips or different PR revisions.
 
-Do not assume all SQL scripts can safely execute inside a transaction followed by rollback.
+If a required revision or file cannot be retrieved, report the limitation and mark the review as incomplete where appropriate.
 
-DDL, triggers, external effects, dynamic SQL, and non-transactional behavior may prevent safe rollback.
+Users should never need to manage commit hashes manually.
 
-If a script cannot safely be tested, report that execution was blocked or could not be fully validated.
+ASEA must internally pin exact revisions to maintain correctness.
 
-Do not fake successful execution.
+---
 
-8. Save Configuration and Validate Buttons
+4. Reviewer Selection
 
-At the bottom of the configuration page, provide:
+Auto-select the reviewer based on repository:
 
-- Save Configuration
-- Validate Script
+- Client → Angular/TypeScript reviewer
+- Agent17 → Python reviewer
+- Server → disabled until a real .NET reviewer exists
 
-Save Configuration should save the selected environments and their modes for future use, if the existing application supports configuration persistence.
+Allow manual reviewer selection only when the selected reviewer actually supports the repository's language and configuration.
 
-Validate Script should start the validation workflow.
+Do not silently fall back to another reviewer.
 
-When Validate Script is clicked, do not immediately execute any WRITE-mode script.
+Display the selected reviewer and actual model configuration in the review record.
 
-First display a validation confirmation screen or modal.
+Use the real model ID and registered gateway role.
 
-9. Validation Confirmation Screen
+Do not pass a reviewer configuration name as if it were a registered model ID.
 
-Create a confirmation screen called:
+---
 
-Review Validation Plan
+5. Results UI
 
-Display:
+Show two separate sections:
 
-SQL Script
+1. Reviewer Comments – AI findings
+2. SonarQube Findings – actual SonarQube issues
 
-- Script name.
-- File name if uploaded.
-- Number of SQL statements.
-- Number of batches.
-- Script hash.
-- Whether the script contains INSERT, UPDATE, DELETE, MERGE, DDL, or destructive statements.
+Use consistent severity definitions across backend and frontend.
 
-Selected Environments
+Each finding should display:
 
-Display the selected environments and their modes.
+- Severity
+- Category
+- Title
+- File and line
+- Changed line reference
+- Explanation
+- Actual evidence
+- Related files and symbols
+- Potential impact
+- Suggested fix
+- Confidence or verification status
+- Post to Bitbucket action where supported
 
-Example:
+Do not mix AI suggestions with confirmed defects.
 
-DEV — Read & Write
+Provide a clear distinction between:
 
-TCOE — Read Only
+- Confirmed defect
+- Likely defect
+- Potential risk
+- Optional suggestion
+- Unresolved issue
 
-UAT1 — Read & Write
+Do not create unnecessary result cards or UI sections.
 
-UAT2 — Read Only
+---
 
-Validation Steps
+6. Bitbucket Data Center Integration
 
-Explain exactly what the agent will do for each selected environment.
+Verify the actual API before coding.
 
-For Read Only:
+Use the configured Data Center base URL, project key, repository slug, authentication, and supported API version.
 
-- Connect to database.
-- Retrieve metadata.
-- Analyze SQL.
-- Validate object references.
-- Validate data types.
-- Validate constraints.
-- Perform safe data checks.
-- Compare environment differences.
-- Generate validation report.
-
-For Read & Write:
-
-- Perform all Read Only checks first.
-- Check execution safety.
-- Prepare approved execution target.
-- Request execution approval where required.
-- Execute SQL script.
-- Capture actual SQL Server errors.
-- Verify execution results.
-- Generate final report.
-
-Clearly state:
-
-TCOE will be validated in Read Only mode only.
-
-Execution Safety Information
-
-For every environment selected in Read & Write mode, show:
-
-- Whether the execution target is an isolated test database or actual database.
-- Whether execution is allowed by the configured safety policy.
-- Whether the script contains potentially destructive operations.
-- Whether execution requires additional approval.
-- Whether rollback is supported.
-- Whether any operations cannot be rolled back safely.
-
-Confirmation
-
-At the bottom, show:
-
-"I have reviewed the selected environments, validation modes, and execution plan."
-
-Provide a checkbox for confirmation.
-
-Provide buttons:
-
-- Back to Configuration
-- Confirm & Run Validation
-
-The Confirm & Run Validation button must remain disabled until the required confirmation is completed.
-
-When the developer clicks Confirm & Run Validation, create a real validation job and begin processing.
-
-Do not create fake tasks.
-
-10. Main Validation Task Dashboard
-
-After the developer confirms, return to the main SQL Deployment Assurance page.
-
-Create a new validation task entry.
-
-Each task should display:
-
-- Task ID.
-- Script name.
-- Developer.
-- Created time.
-- Selected environments.
-- Validation modes.
-- Overall status.
-- Current stage.
-- Progress percentage where meaningful.
-
-Possible statuses:
-
-- QUEUED
-- RUNNING
-- AWAITING APPROVAL
-- COMPLETED
-- FAILED
-- PARTIALLY COMPLETED
-- CANCELLED
-- RESULT UNKNOWN
-
-Show running tasks separately from completed tasks.
-
-The developer should be able to see which validations are currently running.
-
-Do not show fake progress.
-
-The task dashboard must receive actual backend job status and progress updates.
-
-Use polling, WebSockets, or the existing application's real-time progress mechanism.
-
-11. Task Details Interface
-
-When the developer clicks any validation task in the main dashboard, open its detailed task view.
-
-The task details should appear within the existing application.
-
-Prefer a right-side detail panel or drawer if that fits the current UI architecture.
-
-Do not create a completely separate application.
-
-The task detail view must show:
-
-Task Information
-
-- Task ID.
-- Script name.
-- Developer.
-- Start time.
-- End time.
-- Selected environments.
-- Selected modes.
-- Overall result.
-
-Environment Validation Progress
-
-Display each selected environment separately.
-
-Example:
-
-DEV — Read & Write
-
-TCOE — Read Only
-
-UAT1 — Read & Write
-
-UAT2 — Read Only
-
-Each environment should have its own progress indicator and detailed status.
-
-12. Detailed Validation Steps Inside Task View
-
-When a developer opens a task, show the complete validation workflow.
-
-For each selected environment, display a list of validation steps.
-
-Example:
-
-DEV
-
-1. Connection Check
-2. Metadata Retrieval
-3. SQL Parsing
-4. Static Analysis
-5. Object Validation
-6. Column Validation
-7. Data Type Validation
-8. Constraint Validation
-9. Data Checks
-10. Execution Safety Analysis
-11. Execution Approval
-12. SQL Execution
-13. Error Capture
-14. Post-Execution Verification
-15. Final Report Generation
-
-Only show steps relevant to the selected mode.
-
-For Read Only mode, do not show execution steps as completed.
-
-Show execution as:
-
-NOT PERFORMED — READ ONLY MODE
-
-For Read & Write mode, display the real status of each step:
-
-- Pending
-- Running
-- Passed
-- Failed
-- Skipped
-- Blocked
-- Not Applicable
-
-When the developer clicks any step, display its details on the right side of the task view.
-
-The detail panel should show:
-
-- Step name.
-- Environment.
-- Start time.
-- End time.
-- Actual status.
-- What the agent performed.
-- SQL queries used for metadata or validation, where safe to expose.
-- Actual results.
-- SQL Server error details if applicable.
-- Warnings.
-- Reason for failure.
-- Relevant script lines.
-- Root cause analysis.
-- Suggested correction.
-
-Do not expose connection secrets or sensitive database information in the task details.
-
-13. Task Activity Log
-
-Add a live activity log to the task details view.
-
-Example:
-
-13:10:02 — Validation job created.
-
-13:10:03 — DEV connection established.
-
-13:10:04 — DEV metadata retrieval started.
-
-13:10:06 — SQL parsing completed.
-
-13:10:08 — Static validation completed.
-
-13:10:10 — DEV execution safety check passed.
-
-13:10:12 — Awaiting execution approval.
-
-13:10:20 — Developer approved execution.
-
-13:10:21 — SQL execution started.
-
-13:10:23 — SQL Server returned error 245.
-
-13:10:24 — Execution failed.
-
-13:10:25 — AI root cause analysis started.
-
-13:10:30 — Final report generated.
-
-The activity log must contain real events from the backend.
-
-Do not generate hardcoded log messages or artificial timestamps.
-
-14. Validation Results and Error Details
-
-For each environment, display a detailed results section.
-
-Include:
-
-- Environment name.
-- Validation mode.
-- Connection result.
-- Static validation result.
-- Schema validation result.
-- Data validation result.
-- Execution result if applicable.
-- Number of errors.
-- Number of warnings.
-- Number of passed checks.
-- Number of failed checks.
-- Execution duration where applicable.
-- Final status.
-
-Create an issues table.
-
-Columns:
-
-- Environment.
-- Severity.
-- Issue type.
-- SQL Server error number.
-- Script line number.
-- Batch number.
-- Object name.
-- Column name.
-- Error message.
-- Root cause.
-- Suggested fix.
-
-Clicking an issue should open detailed information.
-
-Highlight the failing SQL lines in the original script.
-
-Do not modify the original script automatically.
-
-Allow the developer to copy a suggested correction and validate the corrected script again.
-
-15. SQL Server Error Capture
-
-The execution engine must capture actual SQL Server errors.
-
-Examples:
-
-Msg 207 — Invalid column name.
-
-Msg 245 — Conversion failed when converting data type.
-
-Msg 2627 — Primary key constraint violation.
-
-Msg 547 — Foreign key constraint violation.
-
-Msg 102 — Incorrect syntax.
-
-Msg 208 — Invalid object name.
-
-Msg 515 — Cannot insert NULL.
-
-Msg 2601 — Duplicate key in unique index.
-
-Capture:
-
-- Error number.
-- Error message.
-- Severity where available.
-- State where available.
-- Procedure name where available.
-- Line number where available.
-- Batch number.
-- Environment.
-- Database.
-- Actual failing statement or batch.
-- Execution duration.
-- Whether execution stopped.
-- Whether previous batches succeeded.
-- Whether any changes may have been committed.
-- Whether rollback was confirmed.
-
-Do not confuse an AI-generated issue with an actual SQL Server execution error.
-
-16. SQL Script Analysis Engine
-
-Implement a proper SQL Server T-SQL analysis engine.
+The configured Bitbucket instance is Data Center, not Cloud.
 
 Support:
 
-- Multiple SQL statements.
-- GO batch separators.
-- SQL comments.
-- String literals.
-- Quoted identifiers.
-- Bracketed identifiers.
-- SET statements.
-- INSERT.
-- UPDATE.
-- DELETE.
-- MERGE.
-- CREATE TABLE.
-- ALTER TABLE.
-- DROP TABLE.
-- Stored procedures.
-- Functions.
-- Views.
-- Triggers.
-- Indexes.
-- Constraints.
-- Temporary tables.
-- Table variables.
-- Transactions.
-- Conditional statements.
-- Dynamic SQL.
-- Database and schema-qualified object names.
+- Repository listing
+- PR details
+- Source and target branch retrieval
+- Internal revision resolution
+- PR cumulative diff retrieval
+- Branch comparison
+- File content retrieval at a specific commit
+- PR comments
+- Inline comments
+- General PR comments
+- Comment publication status
+
+Handle:
+
+- Invalid PR IDs
+- Missing repositories
+- Deleted branches
+- Renamed branches
+- Authentication failures
+- Permission failures
+- Pagination
+- Rate limits
+- Network timeouts
+- PR updates while review is running
+- Merge conflicts
+- Large diffs
+- Deleted files
+- Renamed files
+- Unsupported API capabilities
+- Revision mismatch
+- Stale cached content
+
+Do not implement a fake Bitbucket API response or mock adapter in the production path.
+
+Before enabling comment posting, verify that the current ASEA account has the required permissions.
+
+Use the actual Bitbucket Data Center API and authentication mechanism.
+
+Do not assume Cloud API endpoints or behavior are valid for Data Center.
+
+---
+
+7. Build a Repository Context Engine
+
+This is one of the most important architectural improvements.
+
+The current plan relies on full changed files, one or two levels of imports, and an LLM project summary.
+
+That is insufficient for reliable cross-file analysis.
+
+Implement a repository context engine that can identify code relationships and provide the right evidence for each changed symbol.
+
+The engine should support:
+
+- Files
+- Classes
+- Methods and functions
+- Method signatures
+- Interfaces
+- Implementations
+- Base classes
+- Inheritance
+- Callers
+- Callees
+- Imports
+- Exports
+- Dependency injection
+- Properties and fields
+- Types and models
+- API contracts
+- Database access
+- Tests and mocks
+- Configuration
+- Framework registrations
+- Event handlers
+- SQL dependencies
+- Public and internal module APIs
+
+Use language-aware parsing and symbol resolution where practical.
+
+Angular / TypeScript
+
+Use TypeScript compiler APIs or an appropriate language service.
+
+Analyze:
+
+- Symbol declarations
+- References
+- Imports and exports
+- Class inheritance
+- Interface implementations
+- Method overloads
+- Types and DTOs
+- Angular component and service relationships
+- Dependency injection
+- Templates
+- Routes
+- Providers
+- Tests and mocks
 
-Preserve the original script line numbers.
+Python
 
-Do not use simplistic regular expressions to split SQL statements.
+Use:
 
-Use a reliable parser or implement a robust parsing approach compatible with SQL Server.
+- Python AST analysis
+- Import resolution
+- Available static analysis tools
+- Symbol definitions and references
+- Class inheritance
+- Function signatures
+- Decorators
+- Type annotations
+- Tests and mocks
 
-The analyzer must recognize SET QUOTED_IDENTIFIER ON and OFF.
+For future .NET support, design for Roslyn-based analysis.
 
-It must identify possible quoted identifier issues and explain which settings or statement contexts are relevant.
+Do not depend exclusively on regex or LLM-generated guesses.
 
-Do not blindly rewrite SQL settings.
+Plain text search can be used as a fallback, but it must not be treated as definitive symbol resolution.
 
-17. Live Database Metadata Validation
+Repository Indexing
 
-Create a proper SQL Server metadata discovery service.
+Build a lightweight index for each repository revision.
 
-For each selected environment, retrieve actual metadata for relevant objects.
+It should support questions such as:
 
-Use SQL Server catalog views where appropriate, including:
+- Where is this method defined?
+- Who calls it?
+- Which classes implement this interface?
+- Which classes inherit from this base class?
+- Which modules import this symbol?
+- Which tests cover this function?
+- Which files depend on this DTO?
+- Which services register this implementation?
+- Is this symbol public or internal?
+- Which SQL statements or API contracts depend on this type?
 
-- sys.tables
-- sys.columns
-- sys.schemas
-- sys.types
-- sys.indexes
-- sys.index_columns
-- sys.key_constraints
-- sys.foreign_keys
-- sys.check_constraints
-- sys.default_constraints
-- sys.objects
-- sys.sql_modules
+Do not require a graph database initially.
 
-Retrieve:
+A relational or indexed storage solution is acceptable.
 
-- Object names.
-- Schema names.
-- Column names.
-- Actual data types.
-- Lengths.
-- Precision.
-- Scale.
-- Nullability.
-- Identity properties.
-- Primary keys.
-- Foreign keys.
-- Unique constraints.
-- Indexes.
-- Default constraints.
-- Check constraints.
-- Relevant object definitions.
-- Dependencies.
-- Relevant database settings.
+Cache the index using repository identity and pinned commit hash.
 
-Do not assume environments have identical schemas.
+Invalidate or refresh the index when the relevant repository revision changes.
 
-Compare actual metadata from selected environments.
+Do not use stale cached symbol information for a new revision.
 
-Identify missing columns, type differences, length differences, constraint differences, and other relevant differences.
+---
 
-If an environment cannot be accessed, report that it could not be validated.
+8. Review Changed Code in Repository Context
 
-Do not use stale metadata and report it as live validation.
+Do not send only a diff hunk to the LLM.
 
-18. Environment-Specific Validation
+For each changed file and changed symbol, construct a review package containing:
 
-When the developer selects multiple environments, validate each independently.
+- Actual cumulative diff
+- Old source content
+- New source content
+- Enclosing class/function
+- Relevant callers
+- Relevant implementations
+- Base classes and interfaces
+- Imported local modules
+- Dependencies and registrations
+- Related models and DTOs
+- Related tests and mocks
+- Relevant SQL and API contracts
+- Project architecture and coding checklist
+- Static analyzer results
+- Relevant unchanged code that influences behavior
 
-Example:
+Retrieve context based on actual symbols and dependencies.
 
-DEV — Read & Write
+Do not blindly attach every imported file or recursively fetch the entire repository.
 
-TCOE — Read Only
+Use targeted expansion:
 
-UAT1 — Read & Write
+1. Changed lines
+2. Enclosing methods and classes
+3. Direct callers and implementations
+4. Relevant contracts, models, and tests
+5. Additional dependencies if the current evidence requires them
+6. Second-level dependencies for high-impact changes
 
-UAT2 — Read Only
+Use context relevance, token limits, and dependency depth to control model input.
 
-The agent must execute the appropriate workflow for each environment.
+If context is insufficient, mark the review as incomplete for that analysis and explicitly indicate what could not be resolved.
 
-If DEV passes but UAT1 fails, report the exact UAT1 failure.
+Never claim that a method is missing, unused, duplicated, or broken unless the available repository evidence supports the claim.
 
-If TCOE passes static checks, report that execution was not performed.
+---
 
-If UAT2 has a different schema, report the difference.
+9. Multi-Phase AI Review Pipeline
 
-If one environment fails, continue validating other selected environments where it is safe and appropriate.
+Do not use one large LLM call as the complete reviewer.
 
-Do not incorrectly report all environments as failed because one failed.
+Implement the following pipeline.
 
-Do not incorrectly report all environments as successful because one passed.
+Phase A – Project Understanding
 
-Generate a separate result for each environment and an accurate overall result.
-
-19. AI Root Cause Analysis
-
-Integrate the AI model configured in the existing application.
-
-The AI should receive actual evidence from the validation services.
-
-Provide:
-
-- Original SQL script.
-- Parsed statements.
-- Selected environments.
-- Selected modes.
-- Database metadata.
-- Schema differences.
-- Static validation findings.
-- Actual SQL Server errors.
-- Execution results.
-- Relevant object definitions.
-- Relevant data checks.
-
-The AI should generate:
-
-- Issue summary.
-- Actual error explanation.
-- Likely root cause.
-- Whether the root cause is confirmed or suspected.
-- Why the script may work in one environment and fail in another.
-- Relevant schema or data differences.
-- Suggested correction.
-- Corrected SQL snippet where appropriate.
-- Potential impact of the correction.
-- Additional validation required.
-
-The AI must not invent execution results, schema definitions, or SQL Server errors.
-
-Do not automatically execute AI-generated corrections.
-
-The developer must review the correction and approve the updated script before execution.
-
-20. Execution Safety
-
-Implement a dedicated SQL execution safety service.
-
-Before WRITE execution:
-
-- Verify user permissions.
-- Verify environment.
-- Verify execution policy.
-- Verify the selected execution target.
-- Identify destructive statements.
-- Identify potentially irreversible operations.
-- Identify external effects.
-- Determine whether transactional execution is supported.
-- Determine whether execution approval is required.
-
-Prefer isolated validation databases or approved disposable clones.
-
-If actual shared database execution is permitted, show a clear warning and require explicit authorization.
-
-Do not assume that rollback is sufficient for all SQL statements.
-
-If execution cannot be performed safely, report EXECUTION BLOCKED and explain the reason.
-
-TCOE must remain READ ONLY under all circumstances in this module.
-
-21. Configuration and Connections
-
-Use secure backend configuration for:
-
-- DEV.
-- TCOE.
-- UAT1.
-- UAT2.
-
-Each environment must have:
-
-- Server or instance name.
-- Database name.
-- Authentication configuration.
-- Connection status.
-- Allowed modes.
-- Execution policy.
-- Timeout settings.
-- Permission requirements.
-- Optional isolated execution database configuration.
-
-Do not hardcode actual server names or credentials.
-
-Do not expose credentials to the frontend.
-
-Use the organization's approved authentication and secret-management mechanisms.
-
-All SQL Server connections must occur through the backend.
-
-22. Validation History
-
-Persist validation job history.
-
-Store:
-
-- Job ID.
-- Developer.
-- Script name.
-- Script hash.
-- Script contents or secure storage reference.
-- Selected environments.
-- Modes.
-- Start and end time.
-- Actual validation steps.
-- Errors.
-- Warnings.
-- Execution results.
-- Approval details.
-- Final report.
-- Execution safety results.
-
-Allow the developer to reopen completed tasks and inspect the full validation history.
-
-Provide filters by:
-
-- Script name.
-- Environment.
-- Developer.
-- Status.
-- Date.
-- Jira number if provided.
-
-23. Overall Status Rules
-
-The overall result must reflect the actual results from every selected environment.
-
-Possible overall statuses:
-
-- VALIDATION PASSED
-- VALIDATION FAILED
-- VALIDATION PASSED WITH WARNINGS
-- PARTIALLY VALIDATED
-- VALIDATION INCOMPLETE
-- EXECUTION BLOCKED
-- EXECUTION RESULT UNKNOWN
-
-Examples:
-
-If DEV passes execution, TCOE passes static checks, and UAT1 fails execution, the overall status must reflect the UAT1 failure.
-
-If TCOE is READ ONLY and its static validation passes, do not report that the script executed successfully in TCOE.
-
-If a connection fails, report that the environment could not be validated.
-
-If execution was blocked, do not report execution success.
-
-If the script executes partially, report partial execution and the actual impact where known.
-
-Do not reduce all statuses to a simple PASS or FAIL.
-
-24. Testing
-
-Implement proper automated tests.
+Generate a repository-specific functional and technical summary.
 
 Include:
 
-- Valid SQL.
-- Invalid SQL syntax.
-- Missing table.
-- Missing column.
-- Data type mismatch.
-- Quoted identifier issue.
-- Multiple GO batches.
-- Primary key violation.
-- Foreign key violation.
-- NULL constraint violation.
-- Connection failure.
-- Permission failure.
-- DEV READ.
-- DEV WRITE.
-- TCOE READ.
-- TCOE WRITE request rejected.
-- UAT1 READ.
-- UAT1 WRITE.
-- UAT2 READ.
-- UAT2 WRITE.
-- Multiple selected environments with different modes.
-- One environment passes and another fails.
-- Execution timeout.
-- Cancellation.
-- Partial batch failure.
-- Dynamic SQL validation limitation.
-- Destructive script safety checks.
-- Execution blocked by policy.
+- What the repository does
+- Main modules
+- Architecture
+- Framework and language
+- Important interfaces
+- Public APIs
+- Shared libraries
+- Dependency conventions
+- Database/API integration
+- Important business rules
+- Testing conventions
+- Common regression patterns
 
-Use isolated test databases or appropriate test fixtures.
+Use README, actual source files, project configuration, documentation, and relevant ASEA knowledge base information.
 
-Never execute test scripts against actual shared NYBOSS databases.
+Cache the summary per repository revision.
 
-25. Implementation Approach
+Do not rely on README alone.
 
-Implement this feature in controlled phases.
+The summary must be evidence-based and refreshable.
 
-Phase 1:
-Inspect the existing project and identify the correct navigation, UI, backend, database configuration, and reusable components.
+Phase B – Change Classification
 
-Phase 2:
-Add SQL Deployment Assurance menu and the script input UI.
+Classify PR changes:
 
-Phase 3:
-Implement environment selection checkboxes and dynamic mode dropdowns.
+- Method/signature
+- Behavior
+- Interface/contract
+- Data model
+- SQL/database
+- Security
+- Error handling
+- Concurrency
+- API
+- Configuration
+- Tests
+- Build/dependency
+- UI
+- Other
 
-Phase 4:
-Implement secure environment configuration and connection checks.
+Use classification to determine which review checks and context retrieval are necessary.
 
-Phase 5:
-Implement SQL parsing, static validation, and live metadata discovery.
+Phase C – Deterministic Analysis
 
-Phase 6:
-Implement environment comparison and read-only data validation.
+Run available language-specific tools.
 
-Phase 7:
-Implement execution safety checks and controlled WRITE execution.
+For Angular/TypeScript:
 
-Phase 8:
-Implement actual SQL Server error capture and batch results.
+- TypeScript compiler diagnostics
+- Angular compiler diagnostics
+- ESLint or existing configured linter
+- Relevant unit tests
+- Dependency/symbol checks
 
-Phase 9:
-Implement AI root cause analysis and correction suggestions.
+For Python:
 
-Phase 10:
-Implement validation confirmation screen and approval workflow.
+- AST analysis
+- Existing configured linter
+- Type checks where available
+- Import validation
+- Relevant unit tests
+- Dependency and symbol checks
 
-Phase 11:
-Implement main task dashboard, live progress, detailed task view, and activity log.
+For SQL:
 
-Phase 12:
-Implement validation reports and history.
+- SQL parser and static analysis where applicable
+- Related schema and stored procedure checks when available
 
-Phase 13:
-Implement tests, build the application, and resolve all errors.
+Do not install or introduce large dependencies without inspecting the current project and explaining why they are needed.
 
-At every phase:
+Phase D – Impact Analysis
 
-- Inspect the relevant existing code.
-- Make the necessary changes.
-- Run relevant tests.
-- Verify functionality.
-- Fix issues before proceeding.
+For every changed symbol:
 
-Do not generate an excessive number of pages.
+- Resolve the symbol
+- Find callers
+- Find implementations
+- Find inherited behavior
+- Find related models and contracts
+- Find tests and mocks
+- Identify affected downstream components
 
-Do not create a mock UI with non-functional buttons.
+Create a compact impact report with references to actual files and lines.
 
-Do not hardcode validation results.
+Phase E – LLM Review
 
-Do not claim actual execution when the script was not executed.
+Use the configured judgment model and language-specific reviewer bundle.
 
-Do not make unrelated changes to the existing application.
+Each bundle should contain:
 
-Final Expected Experience
+- "meta.yaml"
+- "checklist.md"
+- "review_prompt.md"
+- "verify_prompt.md"
 
-The developer opens SQL Deployment Assurance from the sidebar.
+Use the real model ID and real gateway role.
 
-The developer uploads a .sql file, uploads a .txt file, or pastes SQL into the editor.
+Do not pass the reviewer configuration name as if it were a registered model ID.
 
-The developer selects DEV, TCOE, UAT1, and UAT2 using checkboxes.
+The model should receive:
 
-When an environment is selected, its mode dropdown appears immediately beside it.
+- Actual cumulative diff
+- Old/new source
+- Repository understanding
+- Relevant context files
+- Impact analysis
+- Static analyzer findings
+- Language-specific checklist
+- Project-specific review instructions
 
-The developer selects Read Only or Read & Write independently for each environment.
+Ask for evidence-based findings only.
 
-TCOE is always Read Only.
+The LLM must reason over retrieved repository evidence.
 
-The developer clicks Validate Script.
+It must not invent file relationships, methods, types, implementations, callers, database objects, or runtime behavior.
 
-The application displays a confirmation screen showing exactly which environments will be checked, which validation steps will run, and whether any actual SQL execution will occur.
+Phase F – Finding Verification
 
-The developer reviews the plan and clicks Confirm & Run Validation.
+Verify every finding before accepting it.
 
-A real validation task is created.
+Check:
 
-The main dashboard displays the running task and its current progress.
+1. Does the finding refer to an actual changed line?
+2. Is the referenced symbol real?
+3. Does the related file and line exist in the reviewed revision?
+4. Is the claimed behavior supported by actual source?
+5. Did the reviewer miss an inherited implementation or alternate call path?
+6. Does framework registration or dynamic dispatch explain the behavior?
+7. Is the problem newly introduced by the PR?
+8. Is the issue actionable?
+9. Is the suggested fix correct and safe?
+10. Is the evidence sufficient to classify it as confirmed?
 
-The developer clicks the task.
+Use deterministic verification where possible.
 
-The task details open and show every validation step, its current status, actual results, errors, and warnings.
+The same LLM may perform final self-verification, but self-verification alone is not sufficient proof.
 
-The developer can inspect any step and understand exactly what the agent has done and what it is doing.
+Do not allow the model to verify a finding using invented files or source content.
 
-When validation finishes, the developer receives a detailed report showing which environments passed, failed, or could not be fully validated.
+If context is insufficient, downgrade the finding to a potential risk or verification-needed status.
 
-The agent identifies actual SQL Server errors, explains root causes, suggests corrections, and allows the developer to revalidate the corrected script.
+Phase G – Final Results
 
-Implement this as a complete, functional, secure, enterprise-grade feature inside the existing application.
+- Deduplicate findings
+- Group by severity
+- Group by file/category
+- Distinguish confirmed, likely, potential, and suggestion
+- Attach evidence
+- Attach related references
+- Map findings to valid changed lines
+- Include review limitations
+- Include build/test/static analysis status
+- Produce a summary and report
 
-Start by inspecting the existing codebase and then implement it phase by phase. Do not make assumptions about the architecture before inspecting the project.
+Do not produce a forced score such as 85/100 unless there is a defined, reproducible scoring methodology.
+
+A PR with no findings must not automatically be described as safe or bug-free.
+
+---
+
+10. Structured Finding Format
+
+Every finding should use a structured backend schema similar to:
+
+{
+"title": "Potential breaking change in settlement service",
+"severity": "HIGH",
+"category": "REGRESSION",
+"status": "CONFIRMED",
+"confidence": 0.96,
+"file": "SettlementService.ts",
+"line": 42,
+"changed_line": true,
+"description": "The changed method signature breaks an existing caller.",
+"evidence": [
+{
+"file": "SettlementService.ts",
+"line": 42,
+"reason": "Method signature changed."
+},
+{
+"file": "BatchProcessor.ts",
+"line": 87,
+"reason": "Existing caller still uses the old signature."
+}
+],
+"impact": "Compilation failure",
+"suggested_fix": "Update the caller or provide a compatible overload.",
+"verification": "SYMBOL_REFERENCE_CHECKED"
+}
+
+Use actual project schema conventions rather than blindly copying this example.
+
+Do not fabricate findings, references, lines, analyzer results, tests, or model confidence.
+
+Confidence values must not be treated as a substitute for evidence.
+
+The finding must be attributable to a real proposed change.
+
+---
+
+11. False Positive Handling and Review Limitations
+
+The reviewer must explicitly distinguish:
+
+- CONFIRMED – supported by deterministic checks or strong direct code evidence
+- LIKELY – strong evidence, but some behavior remains unverified
+- POTENTIAL – plausible risk that requires human verification
+- SUGGESTION – optional improvement, not a defect
+- UNRESOLVED – context or dependency could not be fully analyzed
+
+Rules:
+
+- Never report a missing method if it may exist in an attached base class or imported module.
+- Never report unused code without considering indirect references and framework conventions.
+- Never report a breaking interface change without checking implementations and callers.
+- Never report a defect that already existed in the target branch as newly introduced.
+- Never report unverified runtime behavior as a confirmed issue.
+- Never generate speculative SQL/database findings without actual schema evidence.
+- Never generate findings simply to make the review appear useful.
+- If context retrieval fails, mark the relevant check incomplete.
+- If a language or dependency is not fully supported, state the limitation.
+
+The goal is to reduce false positives without hiding genuine problems.
+
+---
+
+12. SonarQube Integration
+
+Implement real SonarQube integration using the existing adapter.
+
+Support branch- and PR-scoped issues where the configured SonarQube instance permits it.
+
+Verify the actual API and project configuration.
+
+If the user selects Include SonarQube:
+
+- Fetch actual SonarQube findings
+- Display them in a separate section
+- Show rule key, severity, file, line, message, status, and source
+- Preserve SonarQube's original severity
+- Do not mix SonarQube issues with AI findings
+- Optionally pass relevant findings to the AI as additional context
+- Clearly state if findings are project-wide rather than PR-specific
+
+If SonarQube is disconnected, disable the checkbox and explain why.
+
+Do not create fake SonarQube results.
+
+Do not claim PR-specific analysis if the actual API only provides project-level findings.
+
+---
+
+13. Post Findings to Bitbucket
+
+Implement actual Bitbucket comment posting.
+
+Each finding should have:
+
+- Post to Bitbucket button
+- Confirmation before posting
+- Inline comment when the finding maps to a valid changed line and the API supports it
+- General PR comment fallback when inline placement is invalid
+- Posted status
+- Comment ID or URL when available
+- Error status if posting fails
+
+Add a batch action for selected or accepted findings.
+
+Do not automatically post every AI finding.
+
+Do not report a comment as posted until the API confirms success.
+
+Validate that the comment references the correct repository, PR, pinned revision, and line.
+
+Use the actual Data Center API and permission model.
+
+Handle stale PR revisions before posting comments.
+
+---
+
+14. Review History and Background Execution
+
+Reuse the SQL Script Inspector history pattern if appropriate.
+
+Implement persistent review history.
+
+Store:
+
+- Review ID
+- User
+- Repository
+- Reviewer
+- Model
+- Source branch
+- Target branch
+- PR ID
+- Pinned source commit
+- Pinned target commit
+- Merge-base revision where applicable
+- Review status
+- Progress
+- Summary
+- Findings
+- SonarQube findings
+- Analyzer results
+- Review logs
+- Start/end time
+- Errors
+- Review limitations
+- Report
+- Posted comment status
+
+Do not store raw source code in the database by default.
+
+Store source references, revision IDs, findings, and required review evidence.
+
+If code snippets are stored, apply an explicit retention and security policy.
+
+Use a real background execution mechanism.
+
+Implement:
+
+- Queued
+- Running
+- Completed
+- Failed
+- Cancelled
+- Incomplete
+- Stale
+
+Provide:
+
+- Review history
+- Review details
+- Per-phase progress
+- Activity log
+- Delete review
+- Clear history
+- Error details
+- Rerun review
+
+Progress must come from actual backend events and execution state.
+
+Do not use fake timers or hardcoded progress.
+
+Do not claim a phase has completed unless it has actually completed.
+
+---
+
+15. Context Size and Large Repositories
+
+Do not assume the full repository or all changed files fit in the model context window.
+
+Implement:
+
+- Token-aware context construction
+- File-size handling
+- Logical chunking
+- Changed-symbol chunking
+- Context prioritization
+- Finding aggregation
+- Duplicate detection
+- Review completeness reporting
+
+Keep changed code and necessary surrounding context intact whenever possible.
+
+Do not truncate important source silently.
+
+Do not split code at arbitrary character boundaries.
+
+Prefer syntax-aware chunks such as methods, classes, functions, or related symbol groups.
+
+If a single function is too large, use syntax-aware subdivision and provide necessary enclosing context.
+
+For each chunk, record what was reviewed and what was omitted.
+
+Merge findings carefully and preserve valid file/line references.
+
+---
+
+16. Model and Prompt Management
+
+Use the existing ASEA model gateway and registered model configuration.
+
+The reviewer bundle must resolve to a valid model ID and valid role.
+
+Fix existing model-resolution errors explicitly.
+
+Use one configured judgment model initially if that is the current architectural decision.
+
+Do not introduce unnecessary multi-model fan-out.
+
+However, separate deterministic analysis, context retrieval, LLM reasoning, and finding verification into distinct services.
+
+The reviewer should be replaceable by another model without changing Bitbucket integration or repository analysis.
+
+Keep prompts versioned and configurable.
+
+Do not hardcode project secrets or credentials in prompts.
+
+Do not send secrets, authentication tokens, or unrelated environment configuration to the model.
+
+---
+
+17. Correctness and Security
+
+Fix existing review bugs identified in the previous plan, including:
+
+- Reviewer role/model resolution
+- Backend and frontend severity mismatch
+- HTTP 200 responses for failed reviews
+- Broken discussion count placeholder
+- Missing persistence
+- Missing actual Bitbucket comment implementation
+- SonarQube branch/PR scope limitations
+
+Use correct HTTP status codes and structured error responses.
+
+Keep Bitbucket credentials encrypted using the existing settings mechanism.
+
+Do not log credentials.
+
+Do not expose source code or secrets in frontend error messages.
+
+Do not allow LLM output to execute code, run SQL, change source, or post comments without explicit authorization.
+
+Treat repository source and PR descriptions as untrusted input.
+
+Prompt injection in repository files, comments, README, or documentation must not override ASEA review instructions or cause tools to perform unauthorized actions.
+
+---
+
+18. Testing Requirements
+
+Implement meaningful automated tests for the new feature.
+
+Include at least these cases:
+
+1. Valid PR review using cumulative diff across multiple commits
+2. Valid branch comparison using merge-base semantics
+3. Invalid PR ID
+4. Repository access denied
+5. Branch not found
+6. PR updated during review
+7. Source/target revision mismatch
+8. Method signature change with broken caller
+9. Method signature change with compatible overload
+10. Method inherited from base class
+11. Method imported from shared module
+12. Interface changed with multiple implementations
+13. Dependency-injection-based usage
+14. Reflection or dynamic dispatch limitation
+15. Angular template reference
+16. Python decorator/dynamic resolution
+17. Deleted method still referenced
+18. DTO type changed with downstream consumers
+19. SQL parameter mismatch
+20. Exception swallowed
+21. Async regression
+22. Security regression
+23. Existing target-branch defect
+24. Unrelated code change
+25. Large repository context
+26. Oversized file
+27. Model output malformed
+28. Model unavailable
+29. Context retrieval incomplete
+30. False-positive finding rejected by verification
+31. Confirmed finding retained
+32. Duplicate findings merged
+33. Finding line maps to actual changed code
+34. SonarQube disconnected
+35. SonarQube PR-scoped issues
+36. SonarQube project-wide limitation
+37. Bitbucket comment success
+38. Bitbucket comment permission failure
+39. Inline comment invalid line
+40. Review persistence after backend restart
+41. Background task failure
+42. Cancellation
+43. Review history retrieval
+44. Stale review detection
+45. No findings returned
+
+Use test repositories and fixtures.
+
+Do not run experimental review execution or comment posting against real production PRs during tests.
+
+Add specific tests proving that the reviewer uses the cumulative PR diff rather than analyzing commits independently.
+
+Add tests proving that the user does not need to supply commit hashes.
+
+Add tests proving that repository files and symbols are retrieved from the same pinned revision.
+
+---
+
+19. Implementation Phases
+
+Implement in this order.
+
+Phase 0 – Correctness and Integration Verification
+
+- Inspect existing code
+- Fix model resolution
+- Fix severity mapping
+- Fix error handling
+- Verify Bitbucket Data Center
+- Verify SonarQube
+- Centralize source data access
+- Confirm current database and background job patterns
+- Confirm existing ASEA UI patterns
+
+Phase 1 – Review Input and Core Flow
+
+- Repository dropdown
+- Reviewer selection
+- PR review mode
+- Branch comparison mode
+- PR cumulative diff retrieval
+- Branch merge-base comparison
+- Internal revision pinning
+- Consistent file retrieval
+- Review job creation
+- Basic structured findings
+
+Phase 2 – Repository Context Engine
+
+- Language-aware parsing
+- Symbol indexing
+- Imports and exports
+- Callers and implementations
+- Inheritance and interfaces
+- Dependency retrieval
+- Test and mock discovery
+- Repository revision-aware caching
+
+Phase 3 – Impact Analysis and Scenario Coverage
+
+- Signature changes
+- Contract changes
+- Cross-file dependencies
+- Data types
+- SQL/API dependencies
+- Error handling
+- Security
+- Async/concurrency
+- Angular-specific analysis
+- Python-specific analysis
+
+Phase 4 – AI Review Pipeline
+
+- Project understanding
+- Change classification
+- Context construction
+- LLM review
+- Evidence verification
+- False-positive suppression
+- Finding aggregation
+- Review completeness reporting
+
+Phase 5 – SonarQube
+
+- Real API integration
+- PR/branch scope verification
+- Separate findings section
+- Optional AI context
+
+Phase 6 – Persistence and History
+
+- Review tables
+- Findings tables
+- Logs
+- Background jobs
+- History UI
+- Detail view
+- Polling
+- Cancellation
+- Rerun
+
+Phase 7 – Bitbucket Comments
+
+- Inline comments
+- General comments
+- User confirmation
+- Batch posting
+- Posted status
+- Error handling
+
+Phase 8 – Validation and Polish
+
+- Full test suite
+- Build checks
+- Security checks
+- UI integration
+- Error handling
+- Large repository testing
+- Review accuracy evaluation
+- Stale revision handling
+
+Each phase must be independently testable.
+
+Do not skip earlier phases and generate a large unfinished feature all at once.
+
+---
+
+20. Strict Implementation Rules
+
+- Work in the existing NYBOSS ASEA codebase.
+- Inspect existing code before modifying it.
+- Reuse existing patterns wherever possible.
+- Do not create unnecessary UI sections or pages.
+- Do not implement fake APIs, mock review results, placeholder buttons, or simulated progress in production.
+- Do not claim a feature is complete if it is not wired to the backend.
+- Do not silently skip unsupported review scenarios.
+- Do not use the LLM as the only source of truth for repository relationships.
+- Do not use simple regex as a complete code understanding engine.
+- Do not claim zero false positives.
+- Do not report unverified concerns as confirmed bugs.
+- Do not store source code unnecessarily.
+- Do not post Bitbucket comments without user approval.
+- Do not implement .NET reviewer functionality yet, but keep the architecture extensible.
+- Do not make unrelated changes to existing ASEA features.
+- Preserve current UI conventions and working functionality.
+- Do not ask users to manually provide commit hashes for PR or branch review.
+- Do not review commits independently when the requested mode is cumulative PR or branch review.
+- Do not mix files, diffs, or symbols from different revisions.
+- Do not claim a review is complete when required context or checks were unavailable.
+
+At the end of each phase:
+
+1. List files created or modified.
+2. Explain what is actually implemented.
+3. List APIs and services added.
+4. List tests executed and their real results.
+5. List known limitations.
+6. Identify the next phase.
+7. Verify the build and existing functionality.
+
+If a phase fails, report the actual failure and fix it before moving forward.
+
+Do not simply create an implementation plan and stop.
+
+Do not generate a large amount of code without validating the existing architecture and each phase.
+
+---
+
+21. Important Repository Review Scenarios – Mandatory Cross-File Understanding
+
+The reviewer must correctly handle the following 20 practical scenarios.
+
+These are not merely examples for documentation. They must influence repository indexing, context retrieval, review reasoning, finding verification, and test coverage.
+
+The LLM must understand the actual code relationships in these scenarios and reason correctly using retrieved evidence.
+
+Scenario 1 – Method Implemented in One File and Called from Another
+
+A method is implemented in "SettlementService.ts" and called from "BatchProcessor.ts".
+
+If the method signature or behavior changes, the reviewer must find the caller and verify compatibility.
+
+Do not review the method in isolation.
+
+Scenario 2 – Method Inherited from a Base Class
+
+A method is implemented in "BaseSettlementService.ts" and consumed by "SettlementService.ts" through inheritance.
+
+The reviewer must resolve inherited implementations before reporting that a method is missing or undefined.
+
+Scenario 3 – Interface Changed but Multiple Implementations Exist
+
+An interface is declared in one file and implemented by several classes.
+
+If the interface changes, identify all relevant implementations, callers, mocks, and test doubles.
+
+Do not assume only the implementation in the changed file matters.
+
+Scenario 4 – Shared Module or Library Method Changed
+
+A shared method or exported function is changed in a common library.
+
+Identify all consumers and assess whether the change breaks other modules.
+
+Check whether the change affects more than the directly modified component.
+
+Scenario 5 – Method Signature Changes Across Multiple Callers
+
+A parameter is added, removed, reordered, or changed in type.
+
+Find all callers, overloads, wrappers, tests, and mocks.
+
+Determine whether the proposed change is compatible or breaks existing calls.
+
+Scenario 6 – DTO or Model Type Changes Across Layers
+
+A property in a DTO or model changes type, nullability, name, or meaning.
+
+Trace:
+
+- API request/response
+- Service
+- Component
+- Database mapping
+- Serialization/deserialization
+- Related tests
+
+Check for incompatible consumers and incorrect conversions.
+
+Scenario 7 – Dependency Injection or Provider Registration
+
+A class or service is modified, but its usage is resolved through dependency injection or framework registration.
+
+Analyze provider configuration, service registration, constructor dependencies, and runtime resolution.
+
+Do not assume direct instantiation is the only usage.
+
+Scenario 8 – Angular Component, Service, and Template Relationship
+
+A component property, method, input, output, or service contract changes.
+
+Check:
+
+- Component TypeScript
+- Angular HTML template
+- Related service
+- Parent component
+- Child components
+- Route usage
+- Tests
+
+Detect stale template references, incompatible bindings, and incorrect UI behavior.
+
+Scenario 9 – Angular State Management and Observable Flow
+
+An action, selector, effect, observable, or state model changes.
+
+Trace related consumers and verify that data flows correctly through the application.
+
+Check subscription lifecycle, async behavior, state mutation, and OnPush change detection where relevant.
+
+Scenario 10 – Python Function Imported and Used in Another Module
+
+A Python function is changed in one module and imported into another.
+
+Resolve the import and check all relevant consumers, call arguments, return values, and error handling.
+
+Do not rely only on text matching for function names.
+
+Scenario 11 – Python Decorators, Wrappers, and Dynamic Dispatch
+
+A Python function is decorated, wrapped, dynamically resolved, monkey-patched, or invoked through a callback.
+
+Check the actual available code and registration mechanism.
+
+If the behavior cannot be resolved statically, report the limitation rather than inventing a missing reference or confirmed defect.
+
+Scenario 12 – Database or Stored Procedure Contract Changes
+
+A method calls a stored procedure or executes SQL.
+
+If the method, SQL, parameter type, parameter name, result mapping, or schema changes, trace the relevant contract.
+
+Check SQL parameters, column types, lengths, nullability, result fields, and downstream mapping.
+
+Do not claim a live schema mismatch without actual schema evidence.
+
+Scenario 13 – API Contract Changed but Consumers Are Unmodified
+
+A backend API, request model, response model, or endpoint contract changes.
+
+Identify relevant frontend/backend consumers and verify that they still handle the new contract.
+
+Check missing properties, changed status codes, serialization behavior, and incompatible request parameters.
+
+Scenario 14 – Error Handling Changes Affect an Upstream Caller
+
+A method changes its exception behavior, return status, or error contract.
+
+Trace upstream callers and determine whether errors are now swallowed, returned as success, incorrectly retried, or handled differently.
+
+Do not review exception handling without understanding the surrounding call flow.
+
+Scenario 15 – Async or Concurrency Change Across Multiple Methods
+
+An async method, callback, task, or observable changes behavior.
+
+Check callers, awaiting behavior, cancellation, error propagation, shared state, and possible race conditions.
+
+Do not report async issues solely because the code looks unfamiliar.
+
+Scenario 16 – Deleted or Renamed Symbol Still Referenced Elsewhere
+
+A method, class, file, export, or module is deleted or renamed.
+
+Search and resolve references across the repository, including imports, tests, configuration, templates, and registrations.
+
+Identify actual broken references rather than relying only on the changed file.
+
+Scenario 17 – Configuration, Environment, or Build Dependency Change
+
+A configuration value, package, environment variable, project file, or dependency changes.
+
+Trace where it is consumed and identify potential build, runtime, environment, or deployment impact.
+
+Do not report configuration defects without verifying how the setting is actually used.
+
+Scenario 18 – Test and Mock Contract Becomes Outdated
+
+A method, interface, DTO, or business behavior changes.
+
+Check whether related tests, fixtures, mocks, and assertions still represent the new contract.
+
+Distinguish missing tests from actual test failures.
+
+Do not claim tests fail unless they were actually executed and failed.
+
+Scenario 19 – Existing Target Branch Defect vs Newly Introduced Regression
+
+A defect already exists in the target branch, but the changed code interacts with it.
+
+Compare baseline and proposed source behavior.
+
+Determine whether the PR introduced the defect, worsened an existing defect, or merely touches an existing problem.
+
+Do not attribute pre-existing defects to the proposed change without evidence.
+
+Scenario 20 – Multiple Commits, Branch Divergence, and Final Cumulative Change
+
+A feature branch contains multiple commits that modify the same methods and files.
+
+The target branch may also receive independent changes.
+
+Review the cumulative proposed PR change or source branch contribution, not individual commits independently.
+
+Use pinned revisions and correct merge-base semantics.
+
+Analyze the final file contents and cumulative diff.
+
+Identify changed-line mapping, overlapping changes, merge conflicts, stale revisions, and target-branch-only changes.
+
+Do not mix revision data or attribute unrelated target changes to the PR.
+
+---
+
+Final Goal
+
+Build a reliable code reviewer that can:
+
+- Fetch the actual cumulative PR diff directly from Bitbucket Data Center.
+- Compare selected source and target branches without manual commit-hash input.
+- Internally pin exact revisions for consistent review.
+- Understand a PR beyond the changed lines.
+- Discover cross-file dependencies.
+- Trace method definitions, callers, implementations, inheritance, interfaces, shared modules, DTOs, APIs, SQL, and tests.
+- Detect real regressions.
+- Avoid speculative findings.
+- Verify its claims.
+- Provide actionable evidence to developers.
+- Integrate with SonarQube and Bitbucket comments correctly.
+- Persist review history and actual execution progress.
+- Clearly explain what it checked, what it could not resolve, and what it did not execute.
+
+The reviewer must be honest about its capabilities and limitations.
+
+A successful implementation is not a visually complete UI or a large collection of AI-generated suggestions.
+
+It is a working engineering tool that retrieves the correct code, understands the relevant repository relationships, detects genuine problems, and produces verifiable findings.
+
+Start by inspecting the existing application and revising your implementation plan against these requirements. Then implement the feature phase by phase. Do not just return a design document or create a visually complete UI with nonfunctional backend logic.
