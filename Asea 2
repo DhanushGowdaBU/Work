@@ -1,230 +1,216 @@
-NYBOSS ASEA – Python Repository Analysis for Code Reviewer Enhancement
+NYBOSS ASEA – Target Requirements for a General-Purpose Python Code Reviewer
 
-I want you to inspect the existing Python repository ("nyboss.agent17") and understand how the project is structured and how its code works.
+We need to develop the Python reviewer as a reliable, repository-aware code review engine within NYBOSS ASEA.
 
-This is an analysis-only task.
+Important: Agent17 was used as an example repository to understand the current Python analysis capabilities and identify gaps. It is NOT the only target repository, and the Python reviewer must not be designed specifically around Agent17's architecture, frameworks, workflow or coding patterns.
 
-Do not implement anything or modify any files yet. I will review your findings first and then decide what improvements are required for the Python code reviewer.
+The reviewer must support different Python repositories, package structures, frameworks, dependencies and application architectures.
 
-1. Understand the actual Python project
+1. Repository discovery
 
-Inspect the complete relevant repository structure.
+When a Python repository is selected, discover its actual structure before reviewing changes.
 
 Identify:
 
-- Main application entry points.
-- Python packages and modules.
-- Important folders and their responsibilities.
-- Main classes and functions.
-- API routes and their corresponding service/business logic.
-- Database-related code.
-- External integrations.
-- Configuration and environment handling.
-- Background tasks, scheduled jobs or asynchronous processing, if present.
+- Python source directories, packages and modules.
+- Project entrypoints and application execution flow.
+- Python version and project configuration.
+- Dependencies and installed frameworks.
+- API routes, services, business logic and data-access layers where present.
+- Configuration and environment-dependent behaviour.
+- Tests, fixtures and test configuration.
+- Available linting, security and type-checking tools.
 
-Explain how the application is organised and how its major components connect.
+Do not assume that every Python project uses the same framework or architecture.
 
-Do not assume the project follows a particular architecture. Identify the architecture from the actual code.
+Support normal packages, multiple source roots, monorepos, relative imports, absolute imports and namespace packages where applicable.
 
-2. Understand Python code relationships
+2. Repository-wide Python analysis
 
-Investigate how the project connects functions, classes and modules.
+Build a repository-aware analysis/indexing capability.
 
-Check whether the existing code can identify:
+It should understand:
 
-- Where a function is defined.
-- Where a function is called, including calls from other modules.
-- Where a class is instantiated and used.
-- Parent classes and inherited methods.
-- Method overriding.
-- Abstract classes and their implementations.
-- Interfaces or protocols, if used.
-- Shared utility functions and their consumers.
-- Imports and dependencies between modules.
-- Circular imports, if present.
-- Decorators and wrapped functions.
-- Dynamic dispatch and runtime method resolution, where used.
-- Dependency injection or provider registration, if present.
+- Functions, methods and their definitions.
+- Function and method callers.
+- Classes and object instantiation.
+- Inheritance and overridden methods.
+- Abstract classes and Protocols.
+- Imports, package exports and re-exports.
+- Function signatures, parameters, annotations and defaults.
+- Decorators and wrappers.
+- Module-level variables and shared state.
+- Async functions, await expressions and relevant call relationships.
+- Data models and their fields.
+- Relevant references between modules.
 
-Give actual examples from this repository with file paths and function/class names.
+Use module-qualified symbols and actual relationship resolution wherever possible.
 
-Do not report a relationship as verified if you have only inferred it from a naming convention or text search.
+Do not treat every matching function or variable name as a confirmed relationship. Distinguish confirmed relationships from possible matches and unresolved references.
 
-3. Understand Python-specific execution behaviour
+3. Import and dependency resolution
 
-Check which of the following features are actually used in the repository:
+This is a high-priority requirement.
 
-- Async functions and "await".
-- Background tasks and concurrency.
+Correctly resolve:
+
+- Absolute imports.
+- Relative imports, including their import levels.
+- From-import statements.
+- Package imports and init.py exports.
+- Namespace packages where applicable.
+- Internal modules and external dependencies.
+- Circular and ambiguous imports.
+
+Resolve imports against the actual repository layout and source roots.
+
+Do not construct file paths by simply replacing dots with slashes. Handle package and module resolution properly.
+
+4. Python execution and behaviour analysis
+
+Understand Python-specific execution patterns, including:
+
+- async/await and asynchronous call chains.
+- Blocking synchronous operations inside asynchronous functions.
 - Exception handling and propagation.
-- Context managers.
+- Context managers and resource cleanup.
 - Generators and iterators.
 - Decorators and wrappers.
-- Dynamic imports or reflection.
-- Pydantic models or other data-validation models.
-- Type hints and typing protocols.
-- Global state and shared mutable objects.
-- Configuration loading and environment variables.
-- Resource handling and cleanup.
+- Dependency injection and registration patterns where identifiable.
+- Dynamic imports, reflection and runtime registration where statically identifiable.
+- Global state and environment-dependent configuration.
 
-For each feature that exists, explain how it works and whether changes to it could affect other parts of the application.
+Support framework-specific analysis through optional adapters when the repository actually uses those frameworks.
 
-Do not spend time recommending support for Python features that are not relevant to this repository.
+Examples include FastAPI, Flask, Django, Pydantic, SQLAlchemy and task-processing frameworks. These are examples, not mandatory dependencies.
 
-4. Understand application and data flow
+5. Data and contract analysis
 
-Trace important execution paths through the actual project.
+Where applicable, understand:
 
-For example, if the project has API routes, identify how a request travels through:
+- Pydantic models and validators.
+- Dataclasses and typed models.
+- API request and response contracts.
+- Database models and queries.
+- Serialization and deserialization.
+- External service clients.
+- Message and event schemas.
 
-API route → service/function → business logic → database or external integration → response.
+When a model, field, method signature or API contract changes, identify the relevant consumers and dependent code.
 
-Use the actual architecture if it differs from this example.
+6. Test and regression analysis
 
-Also identify:
+Discover relevant tests for changed code.
 
-- How data is passed between modules.
-- Where request and response models are defined.
-- Where validation happens.
-- Where database queries or transactions happen.
-- Where external APIs or services are called.
-- How exceptions are handled across these layers.
-- Whether shared data models or function signatures are used by multiple modules.
+Understand:
 
-Provide a few representative end-to-end execution flows with actual file paths and function names.
+- Unit and integration tests.
+- Source-to-test relationships.
+- Fixtures and setup.
+- Mocks, patches and stubs.
+- Test utilities and shared configuration.
+- Tests affected by changed signatures, fields, behaviour or contracts.
 
-5. Understand tests and their relationships with source code
+Do not assume that the absence of a discovered test means that no test exists. Report uncertainty where test association is incomplete.
 
-Inspect the testing structure.
+7. Deterministic analysis
 
-Identify:
+Use appropriate deterministic checks in addition to AI review.
 
-- Testing framework.
-- Unit tests and integration tests.
-- Test-to-source relationships.
-- Fixtures and shared test utilities.
-- Mocks and patches.
-- Mocked external services.
-- Tests covering important functions and classes.
-- Areas with little or no test coverage, where identifiable.
+Consider:
 
-Explain how a source-code change could make existing tests or mocks outdated.
+- Syntax and parsing errors.
+- Undefined names.
+- Unused imports.
+- Suspicious exception handling.
+- Mutable default arguments.
+- Shadowed built-ins.
+- Relevant security issues.
+- Dependency vulnerabilities.
+- Type compatibility when a suitable type checker is configured.
 
-Do not assume that a test exists simply because a similarly named test file is present. Verify the actual coverage relationship.
+Prefer established tools where appropriate instead of writing unreliable custom rules.
 
-6. Inspect the existing Code Reviewer integration
+Detect which tools are available in the selected repository. Report which checks ran, which were skipped and why.
 
-This is particularly important.
+Do not make every tool a mandatory dependency.
 
-Trace how the Python repository is currently reviewed by NYBOSS ASEA.
+8. Change impact and context selection
 
-Identify:
+When reviewing a change, do not send only the diff and changed files to the AI model.
 
-- How the repository is fetched.
-- How changed Python files are identified.
-- How full file content is retrieved.
-- How imports and related files are discovered.
-- How functions, classes and their relationships are currently analysed.
-- How the context package is constructed.
-- How static findings are generated.
-- How the final context and diff are sent to the LLM.
-- Which Python-specific checks already exist.
-- Whether the current analysis is structural, syntax-based or semantic.
-- What limitations exist in the current implementation.
+Use the repository index to identify and retrieve relevant unchanged files, including:
 
-Clearly distinguish the Python repository being reviewed from the Python backend code that implements the reviewer itself, if both are present in the same repository.
+- Actual callers of changed functions and methods.
+- Implementations and overridden methods.
+- Parent classes and interfaces.
+- Shared utilities.
+- Imported modules and re-exports.
+- Related data models and API contracts.
+- Relevant tests, fixtures and mocks.
+- Configuration and framework registration where relevant.
 
-7. Identify existing analysis tools and dependencies
+Select context based on the actual change and its impact.
 
-Inspect "requirements.txt", configuration files and actual usage.
+Use token-aware context selection. Do not rely on a small fixed number of files or truncate important code without informing the review process.
 
-Identify existing tools for:
+Keep the index and all retrieved source content tied to the exact repository revision being reviewed.
 
-- Python parsing and AST analysis.
-- Type checking.
-- Linting.
-- Security analysis.
-- Testing and coverage.
-- Dependency analysis.
-- Code navigation or symbol resolution.
+9. AI review and finding verification
 
-Check whether tools such as AST, Ruff, mypy, Pyright, Bandit or other similar tools are actually installed or used.
+The AI reviewer must receive:
 
-Do not assume these tools are required or recommend adding all of them.
+- The actual change diff.
+- Relevant old and new source code.
+- Resolved cross-file relationships.
+- Impact analysis.
+- Related tests and contracts.
+- Deterministic findings.
+- Known limitations or unresolved relationships.
 
-Explain what the current tools already provide and what capabilities are missing.
+It should investigate correctness, regression risks, business logic, error handling, security, data handling, concurrency, API compatibility and test gaps where relevant.
 
-8. Identify what the Python reviewer currently misses
+Before displaying a finding, verify that the cited code and relationship actually support the issue.
 
-Based on the actual implementation, identify practical review scenarios that the current Python reviewer may fail to detect.
+Each finding should include:
 
-Examples to investigate:
+- Severity and category.
+- File and line number.
+- Changed-line reference where applicable.
+- Description of the problem.
+- Evidence from actual code.
+- Impact and affected functionality.
+- Suggested fix.
+- Confidence or verification status.
 
-- A function's signature changes, but callers in other modules are not updated.
-- A shared utility function changes and affects multiple consumers.
-- A base-class method changes and affects inherited classes.
-- An abstract method changes but an implementation is not updated.
-- A decorator changes the behaviour of a function.
-- An exception-handling change affects upstream callers.
-- An asynchronous function changes but its callers still use it incorrectly.
-- A Pydantic model or DTO changes but its consumers are not updated.
-- A database query or data-access function changes but the calling service is affected.
-- An API request or response contract changes.
-- A mock or fixture no longer reflects the actual implementation.
-- A module import or shared dependency changes and breaks other modules.
+Clearly distinguish confirmed defects, likely issues, possible risks and suggestions.
 
-These are examples, not assumptions. Identify which scenarios are relevant to this repository and whether the current reviewer can already detect them.
+10. Architecture and implementation requirements
 
-9. Provide the findings in this format
+Keep the Python analysis engine separate from the Angular/TypeScript analysis engine.
 
-A. Python repository overview
+Reuse ASEA's common review orchestration, context selection framework, model gateway, finding format, history and reporting wherever appropriate.
 
-Explain the actual project structure, major modules and responsibilities.
+Do not duplicate common functionality unnecessarily.
 
-B. Important execution flows
+Use a modular design so additional Python framework adapters and analysis capabilities can be added later.
 
-Show representative end-to-end flows with file paths and function names.
+Do not execute arbitrary code from a reviewed repository simply to understand it. Any optional test or tool execution must use an appropriate controlled environment and follow the existing security model.
 
-C. Existing code-analysis capabilities
+11. Implementation approach
 
-Explain what the current reviewer can already identify.
+Implement incrementally:
 
-D. Python-specific analysis coverage
+1. Inspect the current Python analysis engine and identify what can be reused.
+2. Fix import resolution and repository-wide context discovery.
+3. Improve symbol and relationship analysis.
+4. Add test association and regression analysis.
+5. Add reliable deterministic checks and optional tool integrations.
+6. Improve AI context preparation and finding verification.
+7. Add tests for different Python package layouts and coding patterns.
 
-Explain how well the current implementation handles function calls, classes, inheritance, decorators, async behaviour, imports, data models and tests.
+Do not rewrite the existing reviewer unnecessarily. Preserve working functionality and make changes only where required.
 
-E. Existing tools and dependencies
+Use Agent17 as one representative test case, but also create or use small test fixtures representing different Python project layouts and patterns. Verify that the engine is not dependent on Agent17-specific names or architecture.
 
-List the relevant tools and what they currently do.
-
-F. Identified limitations
-
-List actual limitations with supporting file paths and code references.
-
-G. Potential improvements
-
-Suggest improvements based on the actual project, but do not implement them.
-
-H. Recommended priority
-
-Classify improvements as:
-
-- Essential.
-- Useful.
-- Not necessary for the current repository.
-
-Explain why each recommendation is appropriate.
-
-10. Important restrictions
-
-- Do not modify any source files.
-- Do not install new dependencies.
-- Do not change the reviewer prompts.
-- Do not redesign the reviewer.
-- Do not assume the Python repository needs the same analysis architecture as Angular.
-- Do not recommend complex tooling without showing why the repository needs it.
-- Do not claim complete cross-file analysis without evidence.
-- Use actual file paths, function names, class names and code references.
-- If something cannot be verified, explicitly say so.
-
-Expected result: I want a clear technical understanding of the existing Python repository, how the current reviewer analyses it, what it can already detect, and what improvements are genuinely necessary. I will review this report before authorising any implementation.
+After each phase, report the actual files changed, tests executed, results, limitations and remaining work. Do not mark a feature complete just because its code has been added; demonstrate that it works through tests.
