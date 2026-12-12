@@ -1,450 +1,230 @@
-NYBOSS ASEA – Code Reviewer: Repository Context Upgrade, Reviewer Model Selection, and Architecture Cleanup
+NYBOSS ASEA – Python Repository Analysis for Code Reviewer Enhancement
 
-Objective
+I want you to inspect the existing Python repository ("nyboss.agent17") and understand how the project is structured and how its code works.
 
-Inspect the existing NYBOSS ASEA Code Reviewer implementation and address the remaining documented limitations and flagged architectural decisions.
+This is an analysis-only task.
 
-The goal is to make the reviewer genuinely repository-aware, configurable, and maintainable without breaking existing working features or unnecessarily rewriting the application.
+Do not implement anything or modify any files yet. I will review your findings first and then decide what improvements are required for the Python code reviewer.
 
-Already fixed and must remain untouched:
+1. Understand the actual Python project
 
-- Branch comparison and cumulative branch diff retrieval.
-- Backend-to-frontend review progress reporting.
+Inspect the complete relevant repository structure.
 
-Do not reimplement, refactor, or modify these two areas as part of this task unless a new regression is discovered directly caused by the changes in this task. Preserve their existing working implementation.
+Identify:
 
-This is an implementation task, not just a planning or documentation task.
+- Main application entry points.
+- Python packages and modules.
+- Important folders and their responsibilities.
+- Main classes and functions.
+- API routes and their corresponding service/business logic.
+- Database-related code.
+- External integrations.
+- Configuration and environment handling.
+- Background tasks, scheduled jobs or asynchronous processing, if present.
 
-Strict implementation rules
+Explain how the application is organised and how its major components connect.
 
-- Inspect the existing codebase and actual execution flow before changing anything.
-- Preserve completed and working functionality.
-- Do not rewrite the entire Code Reviewer or its pipeline.
-- Do not introduce mock implementations, placeholder APIs, fake progress, or nonfunctional UI.
-- Do not claim a feature is implemented unless it is wired through the frontend, backend, and relevant integrations.
-- Do not delete code, tables, routes, or dependencies simply because they appear unused. Verify their actual purpose and impact first.
-- Implement changes incrementally, run relevant tests and builds, and report actual results.
-- If a feature cannot be completed because of an external limitation, explain the exact limitation and evidence instead of silently leaving it broken.
+Do not assume the project follows a particular architecture. Identify the architecture from the actual code.
 
----
+2. Understand Python code relationships
 
-1. Existing Diff and Context Pipeline – Preserve and Strengthen
+Investigate how the project connects functions, classes and modules.
 
-The existing pipeline in "pipeline.py" around lines 267–486 already does more than send the diff to the LLM.
+Check whether the existing code can identify:
 
-Current flow:
+- Where a function is defined.
+- Where a function is called, including calls from other modules.
+- Where a class is instantiated and used.
+- Parent classes and inherited methods.
+- Method overriding.
+- Abstract classes and their implementations.
+- Interfaces or protocols, if used.
+- Shared utility functions and their consumers.
+- Imports and dependencies between modules.
+- Circular imports, if present.
+- Decorators and wrapped functions.
+- Dynamic dispatch and runtime method resolution, where used.
+- Dependency injection or provider registration, if present.
 
-1. Fetch the PR or branch diff.
-2. Fetch the full content of every changed code file at the exact pinned commit/revision.
-3. Follow each changed file's imports to retrieve related files.
-4. Build an LLM context package containing:
-   - Diff and changed lines.
-   - Full changed-file content.
-   - Related imported files.
-   - Cross-file impact information, including symbol definitions, callers, and implementations.
-   - Project understanding, such as classes, functions, and file counts.
-   - Review checklist and static findings.
-5. Send the context package to the reviewer LLM.
+Give actual examples from this repository with file paths and function/class names.
 
-Current documented limits:
+Do not report a relationship as verified if you have only inferred it from a naming convention or text search.
 
-- Context discovery is primarily import-based.
-- Up to 12 files are included.
-- Each file is capped at approximately 6,000 characters.
-- Dependency injection relationships are not fully resolved.
-- External or separately defined base classes may be missed.
-- Interface implementations may not be fully traced.
-- Angular template bindings and component-to-template relationships are not comprehensively resolved.
-- TypeScript analysis is structural-only (B2), rather than full semantic symbol resolution.
-- There is no reusable revision-specific symbol index cache.
+3. Understand Python-specific execution behaviour
 
-Do not discard this existing pipeline. Strengthen it.
+Check which of the following features are actually used in the repository:
 
-1.1 Improve repository understanding beyond imports
+- Async functions and "await".
+- Background tasks and concurrency.
+- Exception handling and propagation.
+- Context managers.
+- Generators and iterators.
+- Decorators and wrappers.
+- Dynamic imports or reflection.
+- Pydantic models or other data-validation models.
+- Type hints and typing protocols.
+- Global state and shared mutable objects.
+- Configuration loading and environment variables.
+- Resource handling and cleanup.
 
-The reviewer must be able to identify actual code relationships, not just files referenced through imports.
+For each feature that exists, explain how it works and whether changes to it could affect other parts of the application.
 
-For TypeScript and Angular repositories, inspect and improve the existing analysis so it can discover, where technically possible:
+Do not spend time recommending support for Python features that are not relevant to this repository.
 
-- Classes, interfaces, types, enums, functions, and methods.
-- Symbol definitions and actual references across files.
-- Callers of changed methods and functions.
-- Implementations of changed interfaces and abstract methods.
-- Inheritance and base-class relationships.
-- Overridden methods and inherited behavior.
-- Constructor and dependency-injection relationships.
-- Angular components, services, providers, modules, and standalone component relationships.
-- Component-to-template bindings, including relevant template calls and event bindings.
-- Inputs, outputs, observable flows, and relevant state-management relationships.
-- DTOs, models, API contracts, and their consumers.
-- SQL or stored-procedure contracts referenced by changed application code.
-- Related unit tests, mocks, and integration tests.
-- Shared libraries and modules that have consumers elsewhere in the repository.
+4. Understand application and data flow
 
-Use the TypeScript compiler API, language-service capabilities, or another appropriate semantic-analysis mechanism if the existing tooling supports it.
+Trace important execution paths through the actual project.
 
-Do not pretend regex-based scanning or import traversal alone provides complete symbol resolution.
+For example, if the project has API routes, identify how a request travels through:
 
-If full semantic resolution is not possible for a particular construct, clearly identify the limitation.
+API route → service/function → business logic → database or external integration → response.
 
-1.2 Impact-based context selection
+Use the actual architecture if it differs from this example.
 
-Do not blindly include more files just to increase context size.
+Also identify:
 
-Instead:
+- How data is passed between modules.
+- Where request and response models are defined.
+- Where validation happens.
+- Where database queries or transactions happen.
+- Where external APIs or services are called.
+- How exceptions are handled across these layers.
+- Whether shared data models or function signatures are used by multiple modules.
 
-- Identify symbols affected by the diff.
-- Find their callers, implementations, inherited behavior, and consumers.
-- Include files relevant to the actual changed behavior.
-- Prioritize direct callers and implementations, then indirect dependencies, tests, and contracts.
-- Avoid unrelated files.
-- Preserve token-aware limits and model context constraints.
-- Report when relevant files or relationships were excluded due to limits.
-- Make context limits configurable where appropriate.
+Provide a few representative end-to-end execution flows with actual file paths and function names.
 
-The LLM must receive enough information to understand the changed code and its real application impact.
+5. Understand tests and their relationships with source code
 
-1.3 Revision-aware symbol index cache
+Inspect the testing structure.
 
-Implement a reusable symbol index if appropriate.
+Identify:
 
-The index should contain repository metadata and relationships such as:
+- Testing framework.
+- Unit tests and integration tests.
+- Test-to-source relationships.
+- Fixtures and shared test utilities.
+- Mocks and patches.
+- Mocked external services.
+- Tests covering important functions and classes.
+- Areas with little or no test coverage, where identifiable.
 
-- Symbol names and kinds.
-- Definitions and references.
-- Callers and implementations.
-- Inheritance and interface relationships.
-- Imports and exports.
-- Relevant Angular relationships.
-- File paths and revision information.
+Explain how a source-code change could make existing tests or mocks outdated.
 
-Use an exact repository and revision identity, such as repository identity plus pinned commit SHA, as the cache key.
+Do not assume that a test exists simply because a similarly named test file is present. Verify the actual coverage relationship.
 
-Requirements:
+6. Inspect the existing Code Reviewer integration
 
-- Reuse an index only when it matches the required repository revision.
-- Do not reuse stale relationships across revisions.
-- Support incremental updates where safe.
-- Fall back to a full rebuild if the cache is missing, corrupt, or invalid.
-- Report indexing status and failures honestly.
-- Avoid storing secrets or unnecessary complete source code in the index.
-- Keep the existing review pipeline functional if indexing fails, while clearly reporting reduced analysis coverage.
+This is particularly important.
 
-Implement actual caching rather than simply adding a cache class that is never used.
+Trace how the Python repository is currently reviewed by NYBOSS ASEA.
 
----
+Identify:
 
-2. B3 – Reviewer Model Independence and Model Selection
+- How the repository is fetched.
+- How changed Python files are identified.
+- How full file content is retrieved.
+- How imports and related files are discovered.
+- How functions, classes and their relationships are currently analysed.
+- How the context package is constructed.
+- How static findings are generated.
+- How the final context and diff are sent to the LLM.
+- Which Python-specific checks already exist.
+- Whether the current analysis is structural, syntax-based or semantic.
+- What limitations exist in the current implementation.
 
-Current configuration reportedly uses "qwen3.8-27b" for the code reviewer, as documented in "reviewers.yaml".
+Clearly distinguish the Python repository being reviewed from the Python backend code that implements the reviewer itself, if both are present in the same repository.
 
-This means the same model family may be used both to generate code and review that code.
+7. Identify existing analysis tools and dependencies
 
-This is a known concern because using the same model family for coding and reviewing may reduce reviewer independence.
+Inspect "requirements.txt", configuration files and actual usage.
 
-However, do not hardcode Gemma as the only reviewer or force one model regardless of the user's preference.
+Identify existing tools for:
 
-2.1 Required UI behavior
+- Python parsing and AST analysis.
+- Type checking.
+- Linting.
+- Security analysis.
+- Testing and coverage.
+- Dependency analysis.
+- Code navigation or symbol resolution.
 
-Add a proper reviewer-model selection dropdown to the existing Code Reviewer UI.
+Check whether tools such as AST, Ruff, mypy, Pyright, Bandit or other similar tools are actually installed or used.
 
-The dropdown must allow the user to select from the actual supported models available in the configured ASEA model gateway.
+Do not assume these tools are required or recommend adding all of them.
 
-For example, if these models are supported in the environment, the available choices may include:
+Explain what the current tools already provide and what capabilities are missing.
 
-- "qwen3-coder-next"
-- "qwen-latest"
-- "qwen3.8-27b"
-- "gemma-4-31b-ITG"
-- Other supported models discovered from the actual configuration or model gateway
+8. Identify what the Python reviewer currently misses
 
-Do not assume every listed model is available in every environment. Use the actual configured model list.
+Based on the actual implementation, identify practical review scenarios that the current Python reviewer may fail to detect.
 
-The user's selected model must determine which model performs the review.
+Examples to investigate:
 
-2.2 Backend requirements
+- A function's signature changes, but callers in other modules are not updated.
+- A shared utility function changes and affects multiple consumers.
+- A base-class method changes and affects inherited classes.
+- An abstract method changes but an implementation is not updated.
+- A decorator changes the behaviour of a function.
+- An exception-handling change affects upstream callers.
+- An asynchronous function changes but its callers still use it incorrectly.
+- A Pydantic model or DTO changes but its consumers are not updated.
+- A database query or data-access function changes but the calling service is affected.
+- An API request or response contract changes.
+- A mock or fixture no longer reflects the actual implementation.
+- A module import or shared dependency changes and breaks other modules.
 
-- Pass the selected reviewer model from the frontend through the actual review request.
-- Validate that the selected model is supported and available.
-- Use the selected model in the real LLM invocation.
-- Do not merely display a dropdown while continuing to use the hardcoded model.
-- Persist the selected model with the review history.
-- Display which model actually performed the review.
-- Keep model configuration centralized and avoid duplicating model names across frontend and backend.
-- Provide a sensible default from the existing configuration when the user has not selected a model.
-- Handle unsupported models or provider failures clearly.
+These are examples, not assumptions. Identify which scenarios are relevant to this repository and whether the current reviewer can already detect them.
 
-2.3 Reviewer independence
+9. Provide the findings in this format
 
-Keep the concept of reviewer independence available.
+A. Python repository overview
 
-If the user selects a model from a different family than the coding model, use that selection normally.
+Explain the actual project structure, major modules and responsibilities.
 
-If the user chooses the same model family, allow the review but optionally display a small informational warning that the reviewer may be less independent from the coding model.
+B. Important execution flows
 
-Do not prevent the user from selecting a model simply because it belongs to the same family.
+Show representative end-to-end flows with file paths and function names.
 
-Do not silently override the user's selected model with Gemma or Qwen.
+C. Existing code-analysis capabilities
 
-If the existing configuration supports separate coding and reviewer roles, preserve that architecture and make reviewer selection configurable without breaking coding-model configuration.
+Explain what the current reviewer can already identify.
 
----
+D. Python-specific analysis coverage
 
-3. B4 – Dead LLM Fallback Chain
+Explain how well the current implementation handles function calls, classes, inheritance, decorators, async behaviour, imports, data models and tests.
 
-The current code reportedly contains a fallback chain for chat/model invocation that is not wired into the actual execution path.
+E. Existing tools and dependencies
 
-Investigate it before changing anything.
+List the relevant tools and what they currently do.
 
-Determine:
+F. Identified limitations
 
-- Where the primary LLM call is made.
-- Whether fallback logic is actually invoked.
-- Whether fallback models are configured.
-- Whether fallback handles provider errors, timeouts, unavailable models, or malformed responses.
-- Whether fallback is used by code review, normal chat, or both.
-- Whether the current behavior is intentionally disabled.
+List actual limitations with supporting file paths and code references.
 
-Then choose and implement one of the following based on the actual architecture.
+G. Potential improvements
 
-Option A – Wire it correctly
+Suggest improvements based on the actual project, but do not implement them.
 
-If fallback behavior is useful and intended:
+H. Recommended priority
 
-- Connect it to the actual model invocation path.
-- Use configured fallback models.
-- Preserve the user's selected primary reviewer model.
-- Use fallback only for appropriate failure conditions.
-- Clearly record the actual model that generated the final review.
-- Ensure fallback results are not incorrectly attributed to the primary model.
-- Add timeout, error-handling, and test coverage.
-- Avoid silently switching models when the selected model is working.
+Classify improvements as:
 
-Option B – Remove it safely
+- Essential.
+- Useful.
+- Not necessary for the current repository.
 
-If it is obsolete or unnecessary:
+Explain why each recommendation is appropriate.
 
-- Remove dead fallback code.
-- Remove unused configuration and imports.
-- Update tests and documentation.
-- Ensure the primary model invocation still works correctly.
+10. Important restrictions
 
-Do not leave misleading dead fallback logic in place without an intentional reason.
+- Do not modify any source files.
+- Do not install new dependencies.
+- Do not change the reviewer prompts.
+- Do not redesign the reviewer.
+- Do not assume the Python repository needs the same analysis architecture as Angular.
+- Do not recommend complex tooling without showing why the repository needs it.
+- Do not claim complete cross-file analysis without evidence.
+- Use actual file paths, function names, class names and code references.
+- If something cannot be verified, explicitly say so.
 
-Report which option was selected and why.
-
----
-
-4. A1 / A5 / B5 – Orphaned API Routes, Unused Table, and Nonarqube Monitor
-
-The following items were flagged as potentially unused:
-
-- Approximately 11 orphaned API routes in "api/pr.py".
-- An unused "CodeReviewContext" table.
-- An argument-mapped Nonarqube monitor.
-
-Do not automatically delete them.
-
-They may be part of in-flight work, future functionality, an existing schema, or a partially connected feature.
-
-4.1 Required investigation
-
-For each item:
-
-1. Identify its purpose.
-2. Search all frontend, backend, configuration, tests, migrations, and integration references.
-3. Determine whether it is used through direct calls, indirect routing, dynamic dispatch, scheduled jobs, or external integrations.
-4. Identify whether it is part of a partially implemented or in-flight feature.
-5. Identify database migration or schema impact.
-6. Determine whether removing it would break compatibility or future work.
-7. Classify it as:
-   - Active and required.
-   - In-flight or intentionally reserved.
-   - Obsolete and safe to remove.
-   - Unclear and requiring further investigation.
-
-Only remove components that have been verified as obsolete and safe to remove.
-
-If an item is intentionally retained, document its purpose and status rather than leaving it unexplained.
-
-For the "CodeReviewContext" table, specifically verify whether it is used for context persistence, review history, indexing, caching, or any planned functionality before deciding whether it can be removed.
-
-For the Nonarqube monitor, verify its actual argument mapping and whether it belongs to a separate monitoring feature before changing it.
-
-Avoid unnecessary database schema changes.
-
----
-
-5. A4 – Unused Dependencies in requirements.txt
-
-The following dependencies were reportedly flagged as unused:
-
-- "langgraph"
-- "tenacity"
-- "rich"
-
-Investigate their actual usage across the Python backend, scripts, tools, tests, and any in-flight features.
-
-Do not remove dependencies solely because they are not imported by one particular file.
-
-If they are truly unused and not required by planned or existing functionality:
-
-- Remove them.
-- Update dependency documentation if necessary.
-- Verify installation and startup.
-- Run relevant backend tests.
-- Check for transitive or environment-specific usage.
-
-If they are intentionally retained for an upcoming feature, explain why and keep them only when justified.
-
----
-
-6. Reviewer Prompts and Checklists – Preserve Existing Quality
-
-The existing reviewer prompts and checklists have reportedly been verified as high quality.
-
-The following were already checked:
-
-- Prompt placeholders match.
-- Severity normalization works end-to-end.
-- Reviewer checklist structure is correct.
-
-Do not rewrite or replace the prompts and checklists unnecessarily.
-
-Preserve their existing quality and behavior.
-
-Only change them if the strengthened context engine or model-selection flow requires a specific, justified update.
-
-If prompt changes are necessary:
-
-- Keep the existing checklist coverage.
-- Preserve severity normalization.
-- Ensure structured findings remain compatible with the frontend and persistence.
-- Add regression tests for the changed behavior.
-
----
-
-7. Preserve Existing Reviewer Functionality
-
-Before implementation, inspect the existing reviewer and identify working features.
-
-Preserve:
-
-- PR Review mode.
-- Branch Comparison mode.
-- Existing review prompts and checklists.
-- Static analysis findings.
-- SonarQube integration, where currently supported.
-- Existing review result structure.
-- Finding severity and confidence normalization.
-- Review history and persistence.
-- Existing Bitbucket integration.
-- Explicit approval before posting review comments.
-- Existing repository selection and configuration.
-- Current frontend layout and established UI patterns.
-- Already-fixed branch comparison.
-- Already-fixed progress reporting.
-
-Do not redesign the whole ASEA application or add unnecessary pages, dashboards, cards, or sections.
-
-The model-selection dropdown should be integrated into the existing review screen naturally.
-
----
-
-8. Implementation and Testing Plan
-
-Implement in controlled phases.
-
-Phase 1 – Inspect and diagnose
-
-- Inspect the existing pipeline and actual code paths.
-- Confirm the current diff and context construction.
-- Confirm how TypeScript analysis works.
-- Confirm whether the existing cross-file impact analysis is genuinely semantic or primarily structural.
-- Confirm the current model configuration and actual LLM invocation.
-- Inspect fallback code.
-- Inspect orphaned routes, table, monitor, and dependencies.
-- Verify that branch comparison and progress reporting are already fixed and identify the relevant tests that protect them.
-
-Before making changes, provide a concise diagnosis with file paths and relevant function names.
-
-Phase 2 – Strengthen the context engine
-
-- Add semantic TypeScript analysis and cross-file symbol relationships.
-- Improve Angular template and dependency-injection awareness.
-- Add impact-based context selection.
-- Implement revision-aware symbol indexing and caching.
-- Preserve the existing diff and full-file context pipeline.
-
-Phase 3 – Add reviewer model selection
-
-- Discover actual supported models.
-- Add the model dropdown to the existing reviewer UI.
-- Wire the selection to the backend model invocation.
-- Persist and display the actual selected/executed model.
-- Preserve reviewer independence as a configurable choice.
-
-Phase 4 – Resolve flagged architecture issues
-
-- Wire or remove the fallback chain.
-- Investigate and safely resolve orphaned API routes.
-- Investigate the "CodeReviewContext" table.
-- Investigate the Nonarqube monitor.
-- Remove genuinely unused dependencies where safe.
-
-Phase 5 – Regression testing
-
-Test at minimum:
-
-1. Existing PR review still works.
-2. Existing branch review still works.
-3. Existing cumulative PR diff behavior remains intact.
-4. Existing branch comparison behavior remains intact.
-5. Existing progress reporting remains intact.
-6. A changed method's callers are discovered across files.
-7. Changed interface implementations are discovered.
-8. Inheritance and overridden methods are analyzed.
-9. Angular component-to-template relationships are discovered.
-10. Relevant tests and mocks are included in context.
-11. Context indexing is reused for the same revision.
-12. Context indexing is invalidated for a new revision.
-13. Context limits do not silently hide relevant files.
-14. User-selected reviewer model is actually used.
-15. Unsupported reviewer models fail clearly.
-16. Fallback behavior works if retained.
-17. Review history records the actual model and revision.
-18. Existing prompt placeholders and severity normalization remain correct.
-19. Existing SonarQube and Bitbucket comment approval flows remain intact.
-20. No regressions are introduced in the already-fixed branch comparison or progress reporting.
-
-Use automated tests and fixtures where appropriate, but do not claim that mocked integration tests prove live Bitbucket or model-provider integration works.
-
-Run relevant backend tests, frontend tests, and builds.
-
----
-
-9. Final Report
-
-After implementation, provide a clear report with:
-
-- What was inspected.
-- What was already working.
-- What was changed.
-- Exact files changed.
-- Actual features implemented.
-- Which reviewer model selection options are available.
-- How the selected model is passed to the real LLM.
-- How cross-file analysis now works.
-- Whether semantic TypeScript analysis was implemented and what coverage it provides.
-- How revision-aware indexing and caching work.
-- What happened to the fallback chain.
-- What happened to the orphaned routes, table, monitor, and dependencies.
-- Tests executed and their actual results.
-- Build results.
-- Remaining limitations or blocked integrations.
-
-Do not claim completion if tests or builds failed.
-
-Do not leave the core context-analysis limitations as merely documented when they can reasonably be fixed.
-
-Final goal: NYBOSS ASEA should have a real repository-aware code reviewer that uses accurate cumulative diffs, full changed-file context, semantic cross-file impact analysis, revision-aware indexing, configurable reviewer models, and safe architecture cleanup—while preserving all existing working features, including the already-fixed branch comparison and progress reporting.
+Expected result: I want a clear technical understanding of the existing Python repository, how the current reviewer analyses it, what it can already detect, and what improvements are genuinely necessary. I will review this report before authorising any implementation.
