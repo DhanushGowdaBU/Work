@@ -1,940 +1,585 @@
-NYBOSS ASEA – Unified Multi-Language Code Review Architecture and .NET 10 Reviewer Implementation
+NYBOSS ASEA – Comprehensive Testing, Regression Verification, and Code Reviewer Accuracy Audit
 
-Overall objective
+Objective
 
-We are extending NYBOSS ASEA to support three dedicated code reviewers:
+NYBOSS ASEA now contains three code reviewer engines:
 
-1. Angular / TypeScript reviewer
-2. Python reviewer
-3. .NET / C# reviewer
+1. Angular / TypeScript Reviewer
+2. Python Reviewer
+3. .NET / C# Reviewer
 
-The Angular and Python reviewers already exist. We now need to introduce a proper .NET reviewer for the "nyboss.nextgen.server" repository.
+The shared architecture and reviewer implementations have been developed. I now want you to perform a comprehensive testing and verification exercise covering all three reviewers.
 
-However, I do not want three independently developed reviewers with duplicated functionality, inconsistent behaviour, different finding formats, or separate implementations of common review operations.
+The objective is to establish whether these reviewers actually work correctly, understand code changes and their relationships, identify real regressions, retrieve relevant context from unchanged files, and produce reliable findings.
 
-I want a well-designed architecture in which all three reviewers share common review capabilities and infrastructure, while each language has its own specialized code analysis engine.
+Do not limit testing to existing unit tests or compilation. Test the actual reviewer behaviour using realistic code changes, repository relationships, regression scenarios, and end-to-end workflows.
 
-The target .NET platform is .NET 10. Design and implement the .NET reviewer for .NET 10, not .NET 8.
+You are responsible for creating or adapting test fixtures, executing the tests, evaluating the results, identifying defects, fixing verified issues, and rerunning affected tests.
 
-The current server repository was found to contain .NET 8 projects during discovery, but the organization plans to migrate to .NET 10 next week. The reviewer must be designed with .NET 10 as its target baseline from the beginning. Do not assume the current .NET 8 configuration is permanent.
-
-Your responsibility is to:
-
-1. Thoroughly inspect the existing ASEA architecture and both working reviewers.
-2. Identify common functionality and consolidate it into reusable components.
-3. Verify that the existing Angular and Python reviewers still work correctly after the common architecture changes.
-4. Implement the .NET 10 reviewer using the actual NYBOSS server architecture.
-5. Integrate it into the existing ASEA review workflow.
-6. Execute comprehensive tests covering all three reviewers and their shared functionality.
-7. Fix regressions and report the actual results.
-
-Do not stop after producing a plan or completing one section. Continue through the entire implementation and testing process unless a genuine blocker or an approval-requiring decision prevents you from proceeding.
+Do not stop after generating a test plan. Continue through the complete testing and correction process.
 
 ---
 
-PART 1 – Understand the existing implementation before changing anything
+PART 1 – Inspect the Testing Infrastructure
 
-1. Inspect the complete ASEA architecture
+1. Inspect the actual implementation
 
-Inspect the actual existing code before proposing changes.
+Before testing, inspect:
 
-Understand:
-
-- Frontend architecture and reviewer selection.
-- Backend API and review-job execution.
-- Reviewer registry and language selection.
-- Repository adapters.
+- Shared review orchestration.
+- Angular analysis engine.
+- Python analysis engine.
+- .NET analysis engine.
+- Repository indexing and context discovery.
 - Bitbucket Data Center integration.
-- Cumulative branch comparison and PR diff retrieval.
-- Repository revision pinning.
-- Repository indexing and context management.
-- AI model gateway and model selection.
-- Prompt management.
-- Finding generation and verification.
+- Diff retrieval and revision pinning.
+- Symbol and relationship discovery.
+- Context selection and expansion.
+- Deterministic analysis.
+- AI model invocation.
+- Finding verification and filtering.
 - SonarQube integration.
-- Review history and task status.
+- Review history and persistence.
 - Backend-to-frontend progress reporting.
-- Error handling and logging.
-- Database models and persistence.
-- Existing review configuration.
+- Reviewer registry and UI selection.
+- Existing unit, integration and regression tests.
 
-Inspect the actual implementation files, classes, methods and call paths.
+Identify what is genuinely implemented and what is only partially supported.
 
-Do not rely only on documentation or class names.
+Do not assume a feature works merely because it has a class, method, configuration entry, or test.
 
-Trace how a review currently travels from the UI to the final findings.
+2. Establish the test strategy
 
-2. Establish the existing reviewers' baseline
+Use multiple testing levels.
 
-Before modifying common functionality, test the existing Angular and Python reviewers.
+Unit tests
 
-Identify:
+Test individual parsers, symbol analyzers, relationship discovery, context builders, finding validators and common components.
 
-- What currently works.
-- What functionality is shared.
-- What functionality is language-specific.
-- What existing limitations are already documented.
-- What current regression tests exist.
-- What important behaviours are not covered by tests.
+Integration tests
 
-Capture the current behaviour as the baseline.
+Test communication between the repository adapter, language engine, context engine, model gateway, finding verification and persistence.
 
-Create or update regression tests where necessary before refactoring.
+End-to-end tests
 
-Test representative Angular and Python review workflows and record their actual results.
+Test actual review workflows from a review request through diff retrieval, analysis, model invocation, findings and UI presentation.
 
-Do not modify either reviewer merely to make the architecture look uniform.
+Reviewer accuracy tests
 
-The objective is to preserve working functionality, not unnecessarily rewrite it.
+Provide known code changes with known expected defects and expected relationships.
 
----
+Verify whether the reviewer detects the actual issue and whether its finding is technically correct.
 
-PART 2 – Create a common architecture for all three reviewers
+Regression tests
 
-3. Separate shared review infrastructure from language-specific analysis
+Verify that existing working functionality has not been broken by shared architecture changes or the addition of the .NET reviewer.
 
-The architecture must have two clear responsibilities.
+Use actual repository examples where practical and isolated synthetic repositories when a scenario is difficult to reproduce safely.
 
-A. Shared review capabilities
-
-These capabilities should be implemented once and reused by Angular, Python and .NET.
-
-Investigate the existing code and consolidate the following where appropriate:
-
-Review orchestration
-
-- Review job creation and execution.
-- Review lifecycle and task management.
-- Repository and branch selection.
-- PR Review and Branch Comparison workflows.
-- Pinned revision management.
-- Review cancellation and error handling.
-- Review history and status.
-
-Repository access
-
-- Bitbucket Data Center authentication.
-- Repository metadata.
-- Branch and PR information.
-- Cumulative diffs.
-- File content retrieval.
-- File tree discovery.
-- Commit and revision information.
-- Pagination and rate/error handling.
-
-Context management
-
-- Repository context coordination.
-- Revision-specific indexing.
-- Context selection and token budgeting.
-- Related-file retrieval coordination.
-- Context completeness tracking.
-- Cache management and invalidation.
-
-AI review
-
-- Model gateway.
-- Reviewer-model selection.
-- Prompt management and versioning.
-- Model invocation.
-- Structured response handling.
-- Finding verification.
-- False-positive filtering.
-- Finding aggregation.
-
-Common finding model
-
-All three reviewers should produce a consistent finding structure containing, where applicable:
-
-- Finding ID.
-- Language and repository.
-- Severity.
-- Category.
-- Confidence.
-- Finding status.
-- File path.
-- Line number and line range.
-- Whether the finding relates to changed code.
-- Description.
-- Evidence.
-- Technical impact.
-- Explanation of the regression.
-- Recommended correction.
-- Verification status.
-- Source revision.
-
-Other common capabilities
-
-- SonarQube findings integration.
-- Review logs.
-- Actual progress reporting.
-- Persistence.
-- Error reporting.
-- Security controls.
-- Prompt-injection protection.
-- Result presentation.
-
-Do not duplicate these capabilities inside each language engine.
-
-B. Dedicated language-specific engines
-
-Each language must retain the analysis it needs.
-
-Angular / TypeScript engine
-
-- TypeScript syntax and semantic analysis.
-- Angular component and template relationships.
-- Dependency injection.
-- RxJS and Angular-specific behaviour.
-- TypeScript type resolution.
-- Angular-specific regression checks.
-
-Python engine
-
-- Python AST and symbol analysis.
-- Package and import resolution.
-- Python execution patterns.
-- Decorators and dynamic behaviour.
-- Async and exception analysis.
-- Python-specific checks.
-
-.NET / C# engine
-
-- Roslyn-based C# analysis.
-- Symbol and type resolution.
-- Interface and inheritance relationships.
-- Dependency injection.
-- Async/await and exception analysis.
-- ASP.NET Core contracts.
-- Dapper and SQL dependencies.
-- .NET-specific compiler and regression checks.
-
-The language engines must communicate with the common review infrastructure through clearly defined interfaces.
-
-4. Avoid unnecessary architectural changes
-
-Do not create a large generic framework just for the sake of abstraction.
-
-Before extracting any functionality:
-
-1. Identify its current implementation.
-2. Identify all consumers.
-3. Determine whether it is genuinely language-independent.
-4. Identify any language-specific assumptions.
-5. Define the shared interface.
-6. Move or refactor the implementation carefully.
-7. Update all consumers.
-8. Add regression tests.
-
-Do not force different language capabilities into an artificial common interface.
-
-The shared architecture should coordinate analysis, not erase language-specific differences.
-
-For example, do not try to make Python AST analysis, TypeScript Compiler API analysis and Roslyn semantic analysis use the same internal symbol representation if that would lose important language information.
-
-Instead, define a common relationship and finding contract while allowing language-specific internal representations.
-
-5. Define a consistent reviewer execution flow
-
-All three reviewers should follow a consistent high-level workflow:
-
-1. Receive review request.
-2. Resolve repository, branch and pinned revisions.
-3. Retrieve the cumulative diff.
-4. Detect changed files and file types.
-5. Invoke the appropriate language engine.
-6. Build or retrieve repository context.
-7. Identify affected symbols and related code.
-8. Run language-specific deterministic checks.
-9. Construct relevant context for AI analysis.
-10. Invoke the selected reviewer model.
-11. Verify findings against source evidence.
-12. Filter false positives and classify confidence.
-13. Aggregate findings.
-14. Attach separate SonarQube results where enabled.
-15. Persist review results.
-16. Report actual progress and final status.
-
-The language engine can perform additional internal analysis where needed.
-
-Do not implement this workflow three times.
+Do not rely on one sample repository or one happy-path review.
 
 ---
 
-PART 3 – Verify existing reviewers after common architecture changes
+PART 2 – Shared Architecture Tests
 
-6. Regression testing is mandatory
+Perform at least the following 20 common test scenarios.
 
-After consolidating the shared functionality, verify that Angular and Python continue to work as they did before.
+A. Review workflow and repository integration
 
-Do not assume they work because the code compiles.
+1. Reviewer selection: Verify Angular, Python and .NET repositories invoke the correct analysis engine.
 
-Test actual review workflows.
+2. PR review: Review a PR containing several changed files and verify that all relevant changes are analyzed.
 
-For Angular, verify:
+3. Cumulative diff: A PR contains multiple commits changing the same file. Verify the reviewer analyzes the cumulative change rather than reviewing each commit independently.
 
-- PR Review.
-- Branch Comparison.
-- Changed-file identification.
-- Repository-wide context discovery.
-- TypeScript relationship analysis.
-- Angular component and template relationships.
-- Finding generation.
-- Finding verification.
-- Model selection.
-- SonarQube separation.
-- Review history and progress.
+4. Branch comparison: Compare source and target branches and verify the correct merge-base-based cumulative change is analyzed.
 
-For Python, verify:
+5. Pinned revisions: Verify diff, source files, context, index and findings all use the correct pinned revisions.
 
-- PR Review.
-- Branch Comparison.
-- Changed-file identification.
-- Repository-wide context discovery.
-- Import resolution.
-- Caller and implementor discovery.
-- Python-specific checks.
-- Finding generation.
-- Finding verification.
-- Model selection.
-- SonarQube separation.
-- Review history and progress.
+6. Stale review detection: Change the PR or branch while a review is running and verify that the review is marked stale or handled correctly.
 
-Compare results with the baseline established before refactoring.
+7. Added files: Verify newly added files are indexed and analyzed correctly.
 
-If a previously working feature has changed, identify why and correct the regression.
+8. Deleted files: Verify deleted files are handled without attempting to analyze unavailable source as current code.
 
-Do not weaken existing tests merely to make the new architecture pass.
+9. Renamed files: Verify rename detection preserves relevant relationships and does not incorrectly treat the file as unrelated.
 
-The common architecture is not complete until both existing reviewers continue to work correctly.
+10. Large repository: Verify bounded indexing, prioritization, cache behaviour and incomplete-index reporting.
+
+B. Context and relationship discovery
+
+11. Unchanged callers: Change a method and verify callers in unchanged files are discovered.
+
+12. Unchanged implementations: Change an interface or contract and verify relevant implementations in unchanged files are discovered.
+
+13. Shared models: Change a DTO or common model and verify downstream consumers are identified.
+
+14. Indirect relationships: Verify the reviewer can follow more than one relationship step when necessary.
+
+15. Same-name symbols: Create unrelated methods with the same name in different classes and verify they are not incorrectly reported as confirmed callers.
+
+16. Context selection: Verify the reviewer prioritizes relevant files over arbitrary nearby or first-indexed files.
+
+17. Context truncation: Test large files and context limits. Verify important evidence is not silently truncated.
+
+18. Index cache: Verify cached indexes are reused for the same pinned revision and invalidated for different revisions.
+
+C. AI and finding quality
+
+19. Finding verification: Verify generated findings against actual source evidence and changed lines.
+
+20. False-positive filtering: Introduce an existing defect unrelated to the change and verify it is not reported as a newly introduced regression.
+
+For every scenario, record the expected behaviour, actual result, pass/fail status and evidence.
 
 ---
 
-PART 4 – Implement the .NET 10 reviewer
+PART 3 – Angular / TypeScript Reviewer Tests
 
-7. Target repository
+Perform at least the following 30 scenarios.
 
-Initial target:
+Use representative Angular code with multiple components, services, templates, shared models, API clients and test files.
 
-- Bitbucket project: NYBOSS
-- Repository: "nyboss.nextgen.server"
-- Default branch: master
-- Application language: C#
-- Target framework: .NET 10
+A. TypeScript semantic and structural analysis
 
-The repository is a monorepo containing multiple independently hostable applications, shared infrastructure, gateways, proxies, libraries and tests.
+1. Function signature change: Change a function parameter or return type and verify all relevant callers are identified.
 
-Do not implement a reviewer that only understands one API project.
+2. Cross-file type incompatibility: Change a DTO property type and introduce an incompatible value in an unchanged consumer.
 
-The reviewer must be able to inspect the entire repository and identify the correct application/project relationships.
+3. Interface contract: Change an interface and verify affected implementations and consumers are discovered.
 
-Use ALDOP, Instrument and shared infrastructure as representative initial analysis cases, but support the full repository architecture.
+4. Inheritance and override: Change a base class method and verify derived classes and overridden methods are identified.
 
-8. .NET 10 compatibility
+5. Generic type change: Change a generic type or constraint and verify dependent usages are identified.
 
-Design the reviewer specifically for .NET 10.
+6. Overloaded methods: Change one overload and verify the reviewer distinguishes relevant call sites from unrelated overloads.
 
-Investigate the correct Roslyn/compiler tooling, SDK requirements, target framework handling and compatibility.
+7. Union and optional types: Introduce an incompatible union, optional-property or null-handling change and verify appropriate analysis.
 
-Important requirements:
+8. Import and export relationships: Change a symbol exported through an index/barrel file and verify indirect consumers are discovered.
 
-- Support .NET 10 project and solution analysis.
-- Support the C# language version used by the .NET 10 codebase.
-- Read actual TargetFramework and TargetFrameworks properties.
-- Handle multi-targeted projects where present.
-- Read Directory.Build.props and Directory.Build.targets.
-- Read central NuGet package management.
-- Respect project references and conditional compilation.
-- Handle generated files appropriately.
-- Avoid assuming every project has identical settings.
+9. Module resolution: Verify correct resolution of relative imports, aliases and tsconfig path mappings.
 
-The current master discovery showed .NET 8. Do not treat this as the permanent target.
+10. TypeScript compiler diagnostics: Where semantic analysis is implemented, verify actual compiler diagnostics are used correctly and distinguished from AI findings.
 
-If the migration branch or updated repository becomes available, inspect it and use the actual .NET 10 project configuration.
+B. Angular-specific analysis
 
-If the repository still contains .NET 8 during implementation, keep the reviewer architecture targeted at .NET 10 and make compatibility handling explicit. Do not silently downgrade the new reviewer to .NET 8.
+11. Component template binding: Rename or remove a component property referenced by its template and verify the reviewer detects the regression.
 
-Do not change the production server repository's target frameworks as part of this ASEA implementation.
+12. Event handler: Change a component event handler signature or behaviour and verify the template relationship is considered.
 
-9. Use Roslyn properly
+13. Dependency injection: Change a service constructor or injected dependency and verify affected components and registrations are identified.
 
-For C#, investigate and use the Roslyn compiler platform where appropriate.
+14. Provider registration: Remove or alter a required provider and verify the reviewer detects a possible runtime injection failure.
 
-Do not build a C# reviewer that relies only on regex, basic text matching or syntax-only parsing.
+15. Standalone component: Change a standalone component import or dependency and verify relevant template and consumer relationships.
 
-Use the available Roslyn capabilities to understand:
+16. NgModule relationship: Change a declaration, export or import and verify affected components are identified.
 
-- Syntax trees.
-- Compilation.
-- Semantic models.
-- Symbols.
-- Type information.
-- Method and constructor resolution.
-- Interface implementations.
-- Inheritance.
-- Overrides.
-- Generic type arguments and constraints.
-- Overload resolution.
-- Extension methods.
-- Namespace and project references.
-- Attribute usage.
-- Method invocations.
-- Cross-file references.
-- Diagnostics.
+17. Angular lifecycle: Introduce an incorrect lifecycle or initialization change and verify behavioural risks are identified where supported.
 
-Use the actual project configuration and references when constructing compilations.
+18. OnPush change detection: Introduce a state mutation or update pattern that may fail to trigger expected rendering and verify the reviewer identifies it when evidence supports the finding.
 
-If full compilation is not possible because dependencies or internal NuGet packages cannot be restored, provide an honest fallback using the best available source analysis.
+19. Reactive forms: Change a validator or form-control contract and verify related form bindings and validation behaviour are considered.
 
-Clearly distinguish:
+20. RxJS subscription: Introduce a subscription lifecycle or error-handling regression and verify the reviewer detects it.
 
-- Full semantic analysis.
-- Partial semantic analysis.
-- Syntax-only analysis.
-- Unresolved external dependencies.
+21. Observable transformation: Change an observable transformation or return type and verify consumers and async behaviour are considered.
 
-Never report a relationship as confirmed when it is only inferred from a matching name.
+22. Angular routing: Change a route, guard, resolver or lazy-loaded component relationship and verify affected navigation is identified.
 
-10. Repository-wide symbol and reference discovery
+23. Shared state/service: Change shared service behaviour and verify components depending on that state are identified.
 
-Use the existing shared repository indexing and caching architecture where appropriate.
+24. Component selector: Change a selector and verify references in templates or other component usage are discovered.
 
-The .NET engine should discover relevant relationships across the repository, including unchanged files.
+C. API, testing and finding accuracy
 
-It must identify:
+25. API request DTO: Change a request model property and verify the API service and consumers are identified.
 
-- Method callers.
-- Method implementations.
-- Interface implementations.
-- Base and derived classes.
-- Overrides.
-- Constructors and consumers.
-- Dependency injection registrations.
-- Extension methods.
-- Shared models.
-- DTO consumers.
-- API contracts.
-- Related unit tests.
-- Mock implementations.
-- Project references.
+26. API response DTO: Change a response property and verify dependent components and services are identified.
 
-Use symbol identity and semantic references wherever possible.
+27. Backend contract: Introduce a mismatch with an available backend API contract and verify the reviewer identifies a potential integration regression.
 
-Avoid relying on method names alone.
+28. Unit test association: Change a component or service and verify relevant tests and mocks are discovered.
 
-For large repositories:
+29. False positive: Create a same-name property or method in an unrelated component and verify it is not reported as a confirmed dependency.
 
-- Use bounded indexing.
-- Prioritize relevant projects and files.
-- Cache by repository and pinned revision.
-- Invalidate stale indexes correctly.
-- Report incomplete indexing.
-- Avoid silently claiming comprehensive impact analysis when indexing is partial.
+30. Actual regression: Introduce a realistic cross-file Angular regression requiring unchanged-file context and verify the reviewer produces a correct finding with evidence and a valid location.
 
-11. Understand the actual NYBOSS architecture
+For every scenario, verify whether the issue is detected by structural analysis, semantic analysis, deterministic checks or AI review.
 
-Use the discovery report as the starting point, but verify important relationships against the live repository.
-
-The reviewer must understand the following actual patterns.
-
-A. Application and project structure
-
-Support:
-
-- Apps/Core.
-- Apps/Business.
-- Infrastructure.
-- Gateway.
-- Proxy.
-- Libraries.
-- Tests.
-- Shared projects.
-
-Identify project boundaries and project references.
-
-Do not assume that one repository corresponds to one API.
-
-B. Controller → service → repository → database
-
-Understand real execution chains such as:
-
-Controller → Service Interface → Service Implementation → Repository Interface → Repository Implementation → RepositoryBase → Database Context.
-
-Discover relationships through actual symbols and DI registrations.
-
-When a controller changes, identify relevant services, repository implementations, database calls and tests.
-
-C. Dependency injection
-
-Understand:
-
-- Constructor injection.
-- Interface-to-implementation registration.
-- Transient, scoped and singleton lifetimes.
-- Extension-method registrations.
-- Startup registrations.
-- Shared service registrations.
-- Static service locator usage.
-
-A changed service implementation or interface must trigger impact analysis on its actual consumers.
-
-Do not assume constructor injection is the only dependency mechanism.
-
-D. Database and Dapper
-
-This codebase primarily uses Dapper and direct ADO.NET rather than Entity Framework Core.
-
-Understand:
-
-- RepositoryBase.
-- DbCommandRequest.
-- Database contexts.
-- Dapper queries.
-- Stored procedure calls.
-- Input/output parameters.
-- TVPs.
-- Multiple result sets.
-- Result mapping.
-- Transactions.
-- Bulk copy.
-- Connection management.
-- Impersonation.
-
-Identify dependencies between C# code and SQL objects.
-
-A change in a result model or parameter must trigger inspection of relevant query and stored-procedure contracts.
-
-E. ASP.NET Core and API contracts
-
-Understand:
-
-- Controllers.
-- Routes.
-- HTTP methods.
-- Route and query parameters.
-- Request and response DTOs.
-- Model binding.
-- Validation.
-- Authentication.
-- Authorization roles.
-- API versioning.
-- Response types.
-- Swagger attributes.
-- Middleware.
-- Filters.
-
-Identify potentially breaking API changes.
-
-F. Messaging and background processing
-
-Understand:
-
-- Kafka producers and consumers.
-- Message payloads.
-- Serialization.
-- Topic configuration.
-- Worker hosts.
-- Background services.
-- Message-processing infrastructure.
-
-Detect changes that could affect message contracts, processing behaviour or error handling.
-
-G. WCF and external integrations
-
-Understand:
-
-- WCF client base classes.
-- Dynamic client activation.
-- Endpoint configuration.
-- Typed HTTP clients.
-- Refit interfaces.
-- External API contracts.
-- Retry and timeout handling.
-
-Recognize when dependencies cannot be completely resolved because their implementations exist outside the repository.
-
-H. Configuration and binary dependencies
-
-Understand:
-
-- Environment-specific configuration.
-- External Configuration API.
-- Connection-string keys.
-- Authentication configuration.
-- Gateway URLs.
-- Kafka topics.
-- WCF endpoints.
-- Binary DLL references under Libraries/NYBOSS.
-
-Do not invent missing information from external systems or unavailable binary implementations.
-
-Clearly identify uncertainty.
+Do not claim full TypeScript semantic capability if the implementation is still structural or relationship-based.
 
 ---
 
-PART 5 – .NET-specific regression analysis
+PART 4 – Python Reviewer Tests
 
-12. C# and .NET checks
+Perform at least the following 30 scenarios.
 
-Implement reliable analysis for relevant scenarios, including:
+Use representative Python repositories with packages, subpackages, service modules, data models, API routes, tests and configuration.
 
-- Null reference risks.
-- Incorrect null handling.
-- Invalid type conversions.
-- Incorrect overload selection.
-- Interface contract violations.
-- Missing interface implementation updates.
-- Incorrect generic constraints.
-- Incorrect async/await usage.
-- Unawaited tasks where behaviour is problematic.
-- Exception swallowing.
-- Incorrect exception propagation.
-- Resource disposal problems.
-- Incorrect IDisposable/IAsyncDisposable usage.
-- Concurrency and shared-state problems.
-- LINQ deferred execution issues.
-- Collection modification problems.
-- Incorrect dependency injection lifetimes.
-- Missing DI registrations.
-- Incorrect service registration lifetimes.
-- Configuration key and binding issues.
-- Authentication and authorization regressions.
-- API contract changes.
-- Serialization and DTO compatibility.
-- Incorrect logging or sensitive-data exposure.
-- SQL parameter and mapping inconsistencies.
-- Transaction and connection handling problems.
-- Kafka message contract changes.
-- WCF and HTTP client configuration problems.
+A. Import and symbol analysis
 
-Do not create simplistic rules that flag every occurrence of a pattern.
+1. Absolute imports: Verify symbols are resolved across normal package imports.
 
-Use Roslyn diagnostics, semantic analysis, repository relationships and actual code evidence.
+2. Relative imports: Verify imports such as parent and sibling package imports resolve correctly.
 
-Separate deterministic findings from AI-suggested findings.
+3. Subpackage imports: Verify symbols imported through subpackages and init.py are discovered.
 
-13. Build and compiler integration
+4. Re-exports: Change a symbol exported through a package barrel or re-export and verify consumers are identified.
 
-Support the actual .NET 10 build workflow.
+5. Cross-file callers: Change a function and verify callers in unchanged files are discovered.
 
-Investigate:
+6. Class inheritance: Change a base class method and verify derived classes and overrides are identified.
 
-- .NET 10 SDK availability.
-- Internal NuGet feeds.
-- NuGet authentication.
-- Restore requirements.
-- Build configurations.
-- Solution and project builds.
-- Test execution.
-- Compiler diagnostics.
+7. Abstract classes and protocols: Change an abstract method or protocol contract and verify relevant implementations are discovered.
 
-When permitted and dependencies are available, use the actual .NET 10 compiler/build pipeline to validate relevant projects.
+8. Signature changes: Change parameters, defaults, annotations or return values and verify affected callers are identified.
 
-If full restore/build is unavailable:
+9. Keyword arguments: Change a parameter name and verify callers using keyword arguments are discovered.
 
-- Continue source-level analysis.
-- Report the exact reason.
-- Do not fabricate successful build results.
-- Do not silently substitute a different SDK.
+10. Generic and typed models: Change a generic type or typed model contract and verify relevant consumers are identified where supported.
 
-Do not run tests that could affect shared databases, Kafka, WCF endpoints or external systems without verifying their safety.
+B. Python execution behaviour
 
----
+11. Decorator behaviour: Change a decorator and verify wrapped functions and affected execution behaviour are considered.
 
-PART 6 – Cross-repository context
+12. Async function: Change an async method and verify relevant await chains and callers are identified.
 
-14. Optional related repositories
+13. Exception propagation: Introduce a change that swallows or incorrectly propagates an exception and verify the reviewer detects it.
 
-The following repositories may provide valuable additional context:
+14. Context manager: Change resource handling and verify potential disposal or cleanup problems are identified.
 
-- "nyboss.database": SQL Server projects, stored procedures and database objects.
-- "nyboss.nextgen.client": Angular consumers and API contracts.
-- "nyboss.nextgen.devops": CI/CD and deployment configuration.
+15. Generator behaviour: Change a generator's return/yield behaviour and verify consumers are considered.
 
-Inspect availability and access through existing ASEA integrations.
+16. Mutable default argument: Introduce a mutable default that causes shared-state behaviour and verify the issue is detected where the check is implemented.
 
-Do not assume that access is available.
+17. Dynamic import: Verify dynamic import relationships are identified where possible and uncertainty is reported where they cannot be resolved.
 
-Implement cross-repository context as an optional capability.
+18. Reflection or indirect invocation: Verify indirect method invocation is not incorrectly presented as a confirmed direct call.
 
-For example:
+19. Shared mutable state: Change a shared object or global state and verify relevant consumers are identified where supported.
 
-- A C# stored procedure call can be compared against the SQL source if the database repository is available.
-- A changed API DTO or endpoint can be compared against the Angular client if that repository is available.
-- Build and deployment changes can be compared against the relevant DevOps configuration.
+20. Configuration-dependent behaviour: Change a configuration key or default and verify relevant consumers are considered.
 
-Clearly identify the source repository and pinned revision for external context.
+C. Framework and contract analysis
 
-Do not mix unrelated repository revisions or claim complete contract verification when the related repository is unavailable.
+21. FastAPI route: Change a route handler or request/response contract and verify route relationships are discovered.
 
-Do not require live SQL Server access for the initial reviewer.
+22. Pydantic model: Change a model property or validation rule and verify affected consumers are identified.
+
+23. ORM model: Change a model field and verify related query and consumer code is considered.
+
+24. External API client: Change an API request/response contract and verify relevant callers and data mappings are identified.
+
+25. Background task: Change a task payload or execution contract and verify related producer and consumer relationships are considered.
+
+26. Dependency injection: Change a registered dependency or provider and verify consumers are identified where the repository uses DI patterns.
+
+D. Tests and review quality
+
+27. Test association: Change a source function and verify relevant tests and mocks are discovered.
+
+28. Missing test coverage: Introduce a real regression in a function with limited tests and verify the reviewer identifies the defect without inventing tests that do not exist.
+
+29. False positive: Create unrelated same-name functions or classes and verify they are not treated as confirmed dependencies.
+
+30. Actual regression: Introduce a realistic cross-file Python regression requiring unchanged-file context and verify the reviewer produces a correct finding with evidence and a valid location.
+
+For every scenario, verify the reviewer understands the actual Python relationships rather than relying solely on import lists or matching names.
+
+Do not assume every Python repository uses FastAPI, Pydantic, ORM or a particular dependency injection framework.
 
 ---
 
-PART 7 – AI review and finding verification
+PART 5 – .NET / C# Reviewer Tests
 
-15. Model integration
+Perform at least the following 30 scenarios.
 
-Reuse the existing model gateway and reviewer-model selection functionality.
+The target reviewer is designed for .NET 10 and the NYBOSS NextGen Server monorepo.
 
-Do not hardcode a model for .NET.
+Use actual repository examples where practical and isolated synthetic fixtures where necessary.
 
-Ensure the selected model is actually used when invoking the reviewer.
+A. C# semantic analysis
 
-The AI should receive:
+1. Method signature change: Change a method parameter or return type and verify callers across files and projects are identified.
 
-- Actual changed code.
-- Relevant old and new code.
-- Resolved symbols.
-- Callers and implementations.
-- Related DTOs and models.
-- DI registrations.
-- SQL and API context when available.
-- Related tests.
-- Compiler and static-analysis diagnostics.
-- Analysis completeness information.
+2. Overload resolution: Change an overload and verify the reviewer identifies affected call sites using the actual resolved overload where semantic analysis is available.
 
-Use language-specific prompts for C#, but retain the common finding contract.
+3. Interface change: Change an interface contract and verify implementations and consumers are identified.
 
-16. Verify every finding
+4. Inheritance: Change a base class method and verify derived classes and overrides are identified.
 
-A finding must be supported by evidence.
+5. Generic constraints: Change a generic type or constraint and verify affected usages are identified.
 
-The reviewer should:
+6. Extension method: Change an extension method and verify relevant invocation sites are discovered.
 
-- Identify the actual changed line.
-- Verify the relevant source.
-- Check whether the problem was introduced by the change.
-- Distinguish existing defects from new regressions.
-- Check relevant callers and consumers.
-- Avoid unsupported assumptions.
-- Distinguish confirmed defects from potential risks.
-- Provide a practical correction.
+7. Nullability: Introduce a real nullable reference or null-handling regression and verify compiler or reviewer analysis identifies it.
 
-Use clear statuses such as:
+8. Type conversion: Introduce an incompatible or unsafe conversion and verify appropriate analysis.
 
-- CONFIRMED.
-- LIKELY.
-- POTENTIAL.
-- SUGGESTION.
-- UNRESOLVED.
+9. Partial classes: Change one part of a partial class and verify the reviewer understands the combined type where supported.
 
-Do not present speculative AI findings as confirmed bugs.
+10. Project references: Change a shared project contract and verify consumers in dependent projects are identified.
 
----
+B. Dependency injection and execution behaviour
 
-PART 8 – UI and user experience
+11. Constructor injection: Change a service constructor and verify affected registrations and consumers are discovered.
 
-17. Integrate into the existing ASEA UI
+12. Interface registration: Remove or change an interface-to-implementation registration and verify a potential DI failure is identified.
 
-Do not redesign the application.
+13. Service lifetime: Introduce an incorrect scoped/singleton/transient dependency relationship and verify the reviewer identifies the potential runtime problem.
 
-Add .NET reviewer support using the existing reviewer-selection and task workflow.
+14. Static service locator: Change a service resolved through a static service locator and verify indirect dependency analysis is considered.
 
-Reuse existing:
+15. Async/await: Introduce an async regression and verify relevant callers and execution behaviour are analyzed.
 
-- Repository selection.
-- PR Review.
-- Branch Comparison.
-- Reviewer model selection.
-- SonarQube option.
-- Progress display.
-- Findings presentation.
-- Review history.
-- Task details.
+16. Unawaited task: Introduce an actual fire-and-forget or unawaited-task defect and verify it is identified where appropriate.
 
-The user should be able to select a .NET repository and execute a review using the same overall workflow as Angular and Python.
+17. Exception propagation: Change exception handling and verify a meaningful regression is detected.
 
-Keep language-specific information where it adds value, but do not create unnecessary new pages, dashboards or sections.
+18. Resource disposal: Introduce an incorrect IDisposable or IAsyncDisposable usage and verify the reviewer identifies the resource-handling problem.
 
----
+19. LINQ deferred execution: Introduce a meaningful deferred-execution or repeated-enumeration regression and verify analysis is accurate.
 
-PART 9 – Comprehensive testing
+20. Shared state/concurrency: Introduce an actual shared-state or concurrency problem and verify the reviewer identifies it where supported.
 
-18. Mandatory test scenarios
+C. NYBOSS architecture and integrations
 
-Create and execute tests for the following 30 scenarios.
+21. Controller → service → repository: Change a controller or service contract and verify the relevant service, repository and consumers are discovered.
 
-Use actual repository examples where practical and isolated synthetic test fixtures where needed.
+22. Dapper stored procedure: Change a stored-procedure name or command parameter and verify the reviewer identifies relevant repository calls and contracts.
 
-Shared architecture and existing reviewers
+23. DTO/result mapping: Change a DTO or Dapper result model and verify relevant mapping and consumers are identified.
 
-1. Angular PR review continues to work after common architecture changes.
-2. Angular branch comparison continues to work with cumulative changes across multiple commits.
-3. Python PR review continues to work after common architecture changes.
-4. Python branch comparison continues to work with cumulative changes across multiple commits.
-5. All three reviewers use the same finding contract, task lifecycle and common progress reporting.
-6. Model selection actually reaches the selected model for each reviewer.
-7. SonarQube findings remain separate from AI-generated findings.
-8. Revision-specific repository indexes are not reused incorrectly across different commits.
+24. API route and authorization: Change route, HTTP method, authorization roles or response contract and verify potential breaking changes are detected.
 
-.NET repository and project discovery
+25. Kafka contract: Change a message payload or serialization contract and verify relevant producers and consumers are discovered.
 
-9. Discover the complete .NET monorepo and identify its solution and projects.
-10. Correctly identify .NET 10 target frameworks and C# language settings.
-11. Handle multiple projects and project references.
-12. Handle central NuGet package management and shared build properties.
-13. Handle a project with unresolved external dependencies without inventing semantic results.
+26. WCF/Refit integration: Change an available client contract or endpoint configuration and verify relevant consumers are identified.
 
-C# symbol and relationship analysis
+D. Build, tests and review quality
 
-14. A changed method identifies callers in unchanged files.
-15. An interface change identifies all relevant implementations.
-16. A base-class change identifies affected derived classes and overrides.
-17. A generic type or constraint change identifies affected consumers.
-18. A changed constructor dependency identifies actual DI consumers and registrations.
-19. Extension-method changes identify affected call sites.
-20. Static service locator usage is considered in dependency discovery.
-21. Reflection-based invocation is identified as a limitation or supported relationship only when evidence exists.
+27. .NET 10 project configuration: Verify the reviewer identifies target framework, C# language version, project references, central package management and relevant build configuration correctly.
 
-NYBOSS application and integration analysis
+28. Compiler diagnostics: Introduce a compile-time error and verify actual .NET compiler diagnostics are reported accurately when the build is available.
 
-22. A controller change traces through the service and repository layers.
-23. A Dapper stored-procedure call identifies its command name and parameters.
-24. A DTO/result-model change identifies relevant result mappings and consumers.
-25. An API route, authorization or response-contract change identifies possible breaking changes.
-26. A Kafka message contract change identifies relevant producers and consumers.
-27. An async/await or exception-handling change detects a real behavioural regression.
-28. A WCF or Refit client contract change identifies affected consumers where source is available.
+29. Unit tests and mocks: Change a service or repository and verify relevant tests, fixtures and mocks are discovered.
 
-Finding quality and safety
+30. Actual cross-project regression: Introduce a realistic NYBOSS-style regression requiring unchanged-file context and verify the reviewer identifies the issue with correct evidence, file path and line reference.
 
-29. A pre-existing defect is not incorrectly reported as introduced by an unrelated change.
-30. A real cross-file regression is identified with correct evidence, file path and line reference, without reporting unrelated same-name methods as confirmed callers.
+For every scenario, distinguish actual Roslyn semantic analysis from structural matching or AI inference.
 
-For each test, record:
-
-- Scenario.
-- Expected result.
-- Actual result.
-- Pass/fail.
-- Evidence.
-- Any limitation.
-
-Do not mark a test as passed just because a test function ran. Verify that the expected behaviour was actually demonstrated.
-
-Add further tests when implementation reveals important scenarios not covered above.
+If a scenario cannot be reliably analyzed with the current implementation, document the limitation instead of inventing a successful result.
 
 ---
 
-PART 10 – Implementation and execution rules
+PART 6 – Finding Quality and Confidence
 
-19. Continue through the complete implementation
+1. Validate every reported finding
 
-Do not use a phase-based approval workflow that stops after every stage.
+For each reviewer, verify:
 
-Execute the following sequence as one continuous task:
+- The finding corresponds to an actual source issue.
+- The issue is related to the reviewed change.
+- The source file exists at the pinned revision.
+- The line reference is valid.
+- The explanation matches the code behaviour.
+- The impact is technically reasonable.
+- The recommended fix is relevant.
+- The reviewer did not confuse an unrelated same-name method with a caller.
+- The reviewer did not report an existing defect as a new regression.
+- The finding is supported by the context actually provided to the model.
 
-1. Inspect and baseline the existing application and reviewers.
-2. Design the common architecture.
-3. Implement the required shared functionality and carefully refactor duplicated code.
-4. Test and correct Angular and Python regressions.
-5. Implement the .NET 10 analysis engine.
-6. Integrate the .NET engine with the shared review architecture.
-7. Implement repository-specific C# and NYBOSS analysis.
-8. Integrate optional cross-repository context.
-9. Integrate the existing AI model gateway and finding verification.
-10. Integrate the existing ASEA UI.
-11. Execute all relevant automated and scenario tests.
-12. Fix discovered defects and rerun affected tests.
-13. Verify all three reviewers end to end.
-14. Provide the final implementation report.
+2. Verify false-positive filtering
 
-Do not stop after completing a numbered step. Continue to the next step automatically.
+Test examples where:
 
-Do not ask me to approve ordinary implementation decisions or request that I manually transfer technical reports between stages.
+- Similar names exist in unrelated modules.
+- A method is used only in test code.
+- A dependency is conditionally registered.
+- A symbol is imported but not used.
+- A pre-existing defect exists in an unchanged file.
+- A code change is safe despite looking suspicious structurally.
 
-If an actual blocker requires access, credentials, an external service or an architectural decision that cannot safely be assumed, explain the specific blocker and continue with all independent work.
+The reviewer should avoid reporting uncertain relationships as confirmed defects.
 
-20. Strict implementation rules
+3. Verify confidence and status
 
-- Inspect before changing.
-- Preserve existing working functionality.
-- Do not rewrite the Angular or Python engines unnecessarily.
-- Do not duplicate common infrastructure.
-- Do not force language-specific functionality into generic abstractions.
-- Use Roslyn for meaningful C# semantic analysis.
-- Target .NET 10.
-- Do not modify the production server repository's target framework.
-- Do not use .NET 8 as the permanent design baseline.
-- Do not hardcode repository-specific findings.
-- Do not use regex as a substitute for semantic analysis.
-- Do not invent callers or dependencies.
-- Do not claim complete repository indexing when indexing is bounded.
-- Do not claim successful builds or tests that were not executed.
-- Do not run destructive operations or tests against shared systems.
-- Do not expose credentials, tokens or secrets in logs or prompts.
-- Do not add unnecessary dependencies or services.
-- Do not redesign the UI.
-- Do not remove existing prompts, checklists, review history or integrations without evidence and a clear reason.
-- Preserve cumulative diff retrieval, revision pinning and backend-to-frontend progress reporting. These have already been fixed. Do not reimplement them; verify them for regressions only.
+Ensure that:
+
+- Confirmed issues have source evidence.
+- Likely issues have strong but incomplete evidence.
+- Potential issues are clearly marked as uncertain.
+- Suggestions are not reported as bugs.
+- Unresolved dependencies are documented honestly.
 
 ---
 
-PART 11 – Final verification and report
+PART 7 – End-to-End ASEA UI and Backend Testing
 
-21. Final report
+Perform at least the following 15 end-to-end scenarios.
 
-After implementation and testing, provide a concise but technically meaningful report containing:
+1. Select Angular reviewer and complete a real review workflow.
+2. Select Python reviewer and complete a real review workflow.
+3. Select .NET reviewer and complete a real review workflow.
+4. Verify repository selection and language detection are correct.
+5. Verify PR Review and Branch Comparison invoke the correct workflow.
+6. Verify cumulative diff retrieval remains correct.
+7. Verify pinned revision consistency across all engines.
+8. Verify selected reviewer model is actually invoked.
+9. Verify SonarQube can be enabled or disabled without mixing its findings with AI findings.
+10. Verify progress updates reflect actual backend work.
+11. Verify review cancellation behaves correctly.
+12. Verify failures are reported honestly and do not produce fabricated completed reviews.
+13. Verify findings are persisted and review history displays them correctly.
+14. Verify task details and logs correspond to the actual review execution.
+15. Verify the UI handles large findings lists, partial indexing and unresolved analysis without misleading the user.
+
+Do not redesign the UI unless a real defect prevents the workflow from working.
+
+---
+
+PART 8 – Test execution and correction process
+
+1. Execute the complete testing process
+
+Follow this sequence continuously:
+
+1. Inspect current tests and implementation.
+2. Establish the current working baseline.
+3. Create missing test fixtures.
+4. Execute common architecture tests.
+5. Execute Angular tests.
+6. Execute Python tests.
+7. Execute .NET tests.
+8. Execute end-to-end workflows.
+9. Identify failures and their root causes.
+10. Fix verified defects.
+11. Rerun failed tests.
+12. Rerun relevant regression tests.
+13. Execute the complete available test suite.
+14. Provide the final report.
+
+Do not stop after writing test cases or running the first batch of tests.
+
+Do not wait for my approval after each test group.
+
+2. Test environment safety
+
+- Do not run destructive operations.
+- Do not write to shared production or staging databases.
+- Do not publish Bitbucket comments.
+- Do not send real Kafka messages.
+- Do not call external production APIs.
+- Do not change shared configuration or deployment settings.
+- Use mocks, isolated fixtures or safe test environments where necessary.
+- Do not expose credentials or tokens in logs.
+
+For .NET, verify actual .NET 10 SDK availability and dependency restore requirements before build testing.
+
+If the repository is still on .NET 8 while migration is pending, do not claim .NET 10 build verification has succeeded. Test the reviewer logic separately and clearly report the limitation.
+
+3. Strict testing rules
+
+- Do not mark tests as passed without evidence.
+- Do not claim full semantic analysis if only structural analysis is available.
+- Do not claim complete repository indexing if the index is bounded.
+- Do not fabricate missing source relationships.
+- Do not weaken existing tests to make the implementation pass.
+- Do not silently skip failed tests.
+- Do not hide test failures.
+- Do not change expected results merely to match current reviewer behaviour.
+- Do not remove existing functionality just because it is difficult to test.
+- Do not introduce unnecessary dependencies.
+- Do not report a successful review when the backend failed or context retrieval was incomplete.
+
+---
+
+PART 9 – Final test report
+
+At the end, provide a structured report containing:
 
 A. Common architecture
 
-- What functionality is now shared.
-- Which duplicated implementations were consolidated.
-- How language-specific engines connect to the common architecture.
+- Shared functionality tested.
+- Common architecture defects found.
+- Common functionality working correctly.
 
-B. Existing reviewer verification
+B. Angular reviewer
 
-- Angular baseline versus final behaviour.
-- Python baseline versus final behaviour.
-- Regressions found and corrected.
+- Total scenarios executed.
+- Passed.
+- Failed.
+- Blocked.
+- Important defects found and fixed.
+- Remaining limitations.
+- Actual semantic-analysis capability.
 
-C. .NET 10 reviewer
+C. Python reviewer
 
-- Architecture and analysis technology.
-- Roslyn capabilities actually implemented.
-- Supported C# relationships.
-- NYBOSS-specific capabilities.
-- Database and API contract analysis.
-- Cross-repository capabilities.
+- Total scenarios executed.
+- Passed.
+- Failed.
+- Blocked.
+- Important defects found and fixed.
+- Remaining limitations.
+- Actual relationship and import-analysis capability.
 
-D. Testing
+D. .NET reviewer
 
-- All 30 test scenarios.
-- Actual pass/fail results.
-- Build and test commands executed.
-- Any tests that could not be run and why.
+- Total scenarios executed.
+- Passed.
+- Failed.
+- Blocked.
+- Important defects found and fixed.
+- Remaining limitations.
+- Actual Roslyn semantic-analysis capability.
+- Actual .NET 10 build verification status.
 
-E. Remaining limitations
+E. End-to-end ASEA
 
-- Incomplete semantic analysis.
-- External or binary dependencies.
-- Missing repository access.
-- Bounded indexing.
-- Unavailable database or external-system information.
-- Anything else that affects finding reliability.
+- Actual UI/backend workflows tested.
+- Reviewer selection.
+- Model invocation.
+- Progress.
+- Persistence.
+- Findings.
+- SonarQube.
+- History.
+- Cancellation and error handling.
 
-F. Changed files
+F. Test result summary
 
-List important files and modules changed, with their responsibilities.
+Provide a table with:
 
-G. Overall assessment
+- Test ID.
+- Reviewer or common component.
+- Scenario.
+- Expected result.
+- Actual result.
+- Status.
+- Evidence.
+- Failure root cause, if applicable.
 
-Explain whether:
+G. Final assessment
 
-- Angular still works.
-- Python still works.
-- .NET 10 reviewer works.
-- All three use common review infrastructure.
-- The reviewer can identify cross-file regressions with evidence.
-- Any important capability remains incomplete.
+Clearly state:
 
-Do not claim the implementation is complete merely because the code has been written. Base the conclusion on actual tests and verified behaviour.
+- Whether all three reviewers work.
+- Whether existing Angular and Python functionality has regressed.
+- Whether the .NET reviewer is properly integrated.
+- Whether cross-file impact analysis works.
+- Whether findings are evidence-backed.
+- Which important scenarios remain unsupported.
+- Whether any tests were not executed and why.
 
 Final instruction
 
-Start by inspecting the existing ASEA implementation and establishing the regression baseline.
+I want actual testing, not a theoretical testing plan.
 
-Then consolidate the common architecture, verify the existing reviewers, implement the .NET 10 reviewer, and complete the full testing process.
+Create and execute the necessary tests, verify reviewer behaviour, fix genuine defects, rerun regression tests, and report the actual results.
 
-I want a properly integrated three-language review system, not three separate reviewers that happen to share a UI. Continue through implementation and testing without stopping after each stage.
+Continue until the available testing and correction work is complete. Do not stop after the first test group or provide a plan asking me to approve the next stage.
+
+Be honest about what was tested, what passed, what failed, and what remains unverified.
