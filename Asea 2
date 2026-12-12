@@ -1,216 +1,272 @@
-NYBOSS ASEA – Target Requirements for a General-Purpose Python Code Reviewer
+NYBOSS ASEA – Complete Code Reviewer Audit, Gap Analysis, and Improvement
 
-We need to develop the Python reviewer as a reliable, repository-aware code review engine within NYBOSS ASEA.
+Objective
 
-Important: Agent17 was used as an example repository to understand the current Python analysis capabilities and identify gaps. It is NOT the only target repository, and the Python reviewer must not be designed specifically around Agent17's architecture, frameworks, workflow or coding patterns.
+I want to improve the code review engine in NYBOSS ASEA so that it can accurately understand code changes, their relationships with the rest of the repository, their actual behaviour, dependencies, types, and possible impacts.
 
-The reviewer must support different Python repositories, package structures, frameworks, dependencies and application architectures.
+The application has separate analysis engines for Angular/TypeScript and Python. I suspect both engines may have limitations similar to the ones already identified, such as incomplete semantic analysis, incorrect import resolution, ineffective context expansion, missing dependency relationships, and superficial code review.
 
-1. Repository discovery
+Do not assume these are the only problems. Perform a complete technical investigation of the existing implementation.
 
-When a Python repository is selected, discover its actual structure before reviewing changes.
+Your responsibility is to inspect, identify, verify, prioritize, and implement the necessary improvements. I should not have to manually collect a detailed audit report and send it to another model for you to proceed.
 
-Identify:
+1. Inspect the Existing Implementation
 
-- Python source directories, packages and modules.
-- Project entrypoints and application execution flow.
-- Python version and project configuration.
-- Dependencies and installed frameworks.
-- API routes, services, business logic and data-access layers where present.
-- Configuration and environment-dependent behaviour.
-- Tests, fixtures and test configuration.
-- Available linting, security and type-checking tools.
+Before changing anything, inspect the actual repository and trace the complete review pipeline:
 
-Do not assume that every Python project uses the same framework or architecture.
+- Diff retrieval and changed-file identification
+- File parsing and language detection
+- Repository indexing
+- Symbol and relationship discovery
+- Context expansion and selection
+- Deterministic code checks
+- AI reviewer context construction
+- Model invocation
+- Finding generation and verification
+- Finding filtering and aggregation
+- Final review result and UI presentation
 
-Support normal packages, multiple source roots, monorepos, relative imports, absolute imports and namespace packages where applicable.
+Identify the actual implementation files, classes, functions, data structures, and execution paths.
 
-2. Repository-wide Python analysis
+Do not assume a feature works just because a class, function, configuration option, or data structure exists.
 
-Build a repository-aware analysis/indexing capability.
+Verify whether it is actually invoked and whether its output affects the final review.
 
-It should understand:
+2. Angular / TypeScript Reviewer Audit
 
-- Functions, methods and their definitions.
-- Function and method callers.
-- Classes and object instantiation.
-- Inheritance and overridden methods.
-- Abstract classes and Protocols.
-- Imports, package exports and re-exports.
-- Function signatures, parameters, annotations and defaults.
-- Decorators and wrappers.
-- Module-level variables and shared state.
-- Async functions, await expressions and relevant call relationships.
-- Data models and their fields.
-- Relevant references between modules.
+Investigate whether the reviewer can properly understand real Angular and TypeScript codebases.
 
-Use module-qualified symbols and actual relationship resolution wherever possible.
+Check the following areas:
 
-Do not treat every matching function or variable name as a confirmed relationship. Distinguish confirmed relationships from possible matches and unresolved references.
+Type and semantic analysis
 
-3. Import and dependency resolution
+- AST-based structural analysis versus actual TypeScript semantic analysis
+- Symbol resolution across files
+- Actual type resolution and inferred types
+- Function and method parameter and return types
+- Interfaces, abstract classes, inheritance, generics, unions and intersections
+- Type compatibility and type propagation
+- Overloads and implementations
+- Module resolution and tsconfig handling
+- Whether TypeScript Compiler API capabilities are available or being used
+- Whether compiler diagnostics can identify real issues that structural analysis misses
 
-This is a high-priority requirement.
+Angular relationships
+
+- Components, services, directives, pipes
+- Standalone components and NgModules
+- Dependency injection and provider configuration
+- Constructor injection and modern injection patterns
+- Component-template relationships
+- Template bindings, event handlers, directives and pipes
+- Reactive forms and validation
+- RxJS subscriptions, observable chains and error handling
+- Angular routing and lazy-loaded modules
+- State management and shared services
+- Component lifecycle and change detection
+- OnPush-related behaviour
+- API services, DTOs and backend contracts
 
-Correctly resolve:
+Change impact
 
-- Absolute imports.
-- Relative imports, including their import levels.
-- From-import statements.
-- Package imports and init.py exports.
-- Namespace packages where applicable.
-- Internal modules and external dependencies.
-- Circular and ambiguous imports.
+Verify whether changing a method, interface, service, component, DTO, or shared utility correctly identifies:
 
-Resolve imports against the actual repository layout and source roots.
+- All relevant callers
+- Implementations and overrides
+- Inherited members
+- Interface contracts
+- Dependency injection consumers
+- Template references
+- Related tests and mocks
+- API or backend dependencies
 
-Do not construct file paths by simply replacing dots with slashes. Handle package and module resolution properly.
+Identify cases where the current reviewer could miss a real regression or produce a false positive.
 
-4. Python execution and behaviour analysis
+3. Python Reviewer Audit
 
-Understand Python-specific execution patterns, including:
+Investigate whether the Python engine can properly understand different Python repository structures and execution patterns.
 
-- async/await and asynchronous call chains.
-- Blocking synchronous operations inside asynchronous functions.
-- Exception handling and propagation.
-- Context managers and resource cleanup.
-- Generators and iterators.
-- Decorators and wrappers.
-- Dependency injection and registration patterns where identifiable.
-- Dynamic imports, reflection and runtime registration where statically identifiable.
-- Global state and environment-dependent configuration.
+Structural and semantic analysis
+
+- AST parsing and supported syntax versions
+- Absolute and relative import resolution
+- Package and subpackage discovery
+- "__init__.py" and re-export handling
+- Function and method definitions
+- Actual caller and reference discovery
+- Parameter types, return types, defaults and signatures
+- Inheritance, abstract classes and protocols
+- Decorators and wrapper functions
+- Async functions, await chains and event-loop behaviour
+- Generators, context managers and exception propagation
+- Dynamic imports, reflection and indirect invocation
+- Shared state, mutable objects and side effects
+
+Framework and application relationships
+
+Check how well the engine understands common Python patterns, when present in the repository:
+
+- FastAPI and other web frameworks
+- Pydantic models
+- ORM models and database interactions
+- API endpoints and request/response contracts
+- Background jobs, task queues and workflow engines
+- Dependency injection and application initialization
+- Configuration and environment-dependent behaviour
+- External service clients
+- Shared utilities and business logic
+
+Do not assume every Python repository uses these frameworks. The engine must adapt to the actual repository it is reviewing.
+
+Change impact
+
+Verify whether a change to a function, class, model, API, shared utility or configuration correctly identifies:
+
+- Callers and consumers
+- Implementations and subclasses
+- Imports and re-exports
+- API and data contracts
+- Related tests and mocks
+- Runtime behaviour and side effects
+- Relevant configuration and environment dependencies
 
-Support framework-specific analysis through optional adapters when the repository actually uses those frameworks.
+Identify cases where the current reviewer misses regressions or reports misleading findings.
 
-Examples include FastAPI, Flask, Django, Pydantic, SQLAlchemy and task-processing frameworks. These are examples, not mandatory dependencies.
+4. Repository Context and Dependency Discovery
 
-5. Data and contract analysis
+Audit the entire context-building system for both languages.
+
+Determine:
+
+- Is indexing limited to changed files or does it understand the repository?
+- Are symbols and dependencies indexed from the correct revision?
+- Does import resolution work correctly?
+- Can it find callers, implementations and indirect relationships?
+- Does context expansion actually retrieve useful related files?
+- Does expansion stop prematurely when one discovery step returns no results?
+- Are non-import relationships identified?
+- Are tests, templates, interfaces, DTOs, shared models and dependency injection relationships included?
+- Does it incorrectly match common names and unrelated symbols?
+- Are deleted and renamed files handled correctly?
+- Can large files or context limits silently remove important code?
+- Is context selected based on actual change impact or merely file proximity?
+- Are caches invalidated when the reviewed revision changes?
+- Are assets, generated code, configuration files and unsupported file types handled appropriately?
+
+For every major limitation, verify whether it is an actual defect, an architectural limitation, an intentional trade-off, or merely a theoretical concern.
+
+5. Verify the Review Quality
+
+Check whether the AI reviewer receives enough evidence to produce meaningful findings.
 
-Where applicable, understand:
-
-- Pydantic models and validators.
-- Dataclasses and typed models.
-- API request and response contracts.
-- Database models and queries.
-- Serialization and deserialization.
-- External service clients.
-- Message and event schemas.
-
-When a model, field, method signature or API contract changes, identify the relevant consumers and dependent code.
-
-6. Test and regression analysis
-
-Discover relevant tests for changed code.
-
-Understand:
-
-- Unit and integration tests.
-- Source-to-test relationships.
-- Fixtures and setup.
-- Mocks, patches and stubs.
-- Test utilities and shared configuration.
-- Tests affected by changed signatures, fields, behaviour or contracts.
-
-Do not assume that the absence of a discovered test means that no test exists. Report uncertainty where test association is incomplete.
-
-7. Deterministic analysis
-
-Use appropriate deterministic checks in addition to AI review.
-
-Consider:
-
-- Syntax and parsing errors.
-- Undefined names.
-- Unused imports.
-- Suspicious exception handling.
-- Mutable default arguments.
-- Shadowed built-ins.
-- Relevant security issues.
-- Dependency vulnerabilities.
-- Type compatibility when a suitable type checker is configured.
-
-Prefer established tools where appropriate instead of writing unreliable custom rules.
-
-Detect which tools are available in the selected repository. Report which checks ran, which were skipped and why.
-
-Do not make every tool a mandatory dependency.
-
-8. Change impact and context selection
-
-When reviewing a change, do not send only the diff and changed files to the AI model.
-
-Use the repository index to identify and retrieve relevant unchanged files, including:
-
-- Actual callers of changed functions and methods.
-- Implementations and overridden methods.
-- Parent classes and interfaces.
-- Shared utilities.
-- Imported modules and re-exports.
-- Related data models and API contracts.
-- Relevant tests, fixtures and mocks.
-- Configuration and framework registration where relevant.
-
-Select context based on the actual change and its impact.
-
-Use token-aware context selection. Do not rely on a small fixed number of files or truncate important code without informing the review process.
-
-Keep the index and all retrieved source content tied to the exact repository revision being reviewed.
-
-9. AI review and finding verification
-
-The AI reviewer must receive:
-
-- The actual change diff.
-- Relevant old and new source code.
-- Resolved cross-file relationships.
-- Impact analysis.
-- Related tests and contracts.
-- Deterministic findings.
-- Known limitations or unresolved relationships.
-
-It should investigate correctness, regression risks, business logic, error handling, security, data handling, concurrency, API compatibility and test gaps where relevant.
-
-Before displaying a finding, verify that the cited code and relationship actually support the issue.
-
-Each finding should include:
-
-- Severity and category.
-- File and line number.
-- Changed-line reference where applicable.
-- Description of the problem.
-- Evidence from actual code.
-- Impact and affected functionality.
-- Suggested fix.
-- Confidence or verification status.
-
-Clearly distinguish confirmed defects, likely issues, possible risks and suggestions.
-
-10. Architecture and implementation requirements
-
-Keep the Python analysis engine separate from the Angular/TypeScript analysis engine.
-
-Reuse ASEA's common review orchestration, context selection framework, model gateway, finding format, history and reporting wherever appropriate.
-
-Do not duplicate common functionality unnecessarily.
-
-Use a modular design so additional Python framework adapters and analysis capabilities can be added later.
-
-Do not execute arbitrary code from a reviewed repository simply to understand it. Any optional test or tool execution must use an appropriate controlled environment and follow the existing security model.
-
-11. Implementation approach
-
-Implement incrementally:
-
-1. Inspect the current Python analysis engine and identify what can be reused.
-2. Fix import resolution and repository-wide context discovery.
-3. Improve symbol and relationship analysis.
-4. Add test association and regression analysis.
-5. Add reliable deterministic checks and optional tool integrations.
-6. Improve AI context preparation and finding verification.
-7. Add tests for different Python package layouts and coding patterns.
-
-Do not rewrite the existing reviewer unnecessarily. Preserve working functionality and make changes only where required.
-
-Use Agent17 as one representative test case, but also create or use small test fixtures representing different Python project layouts and patterns. Verify that the engine is not dependent on Agent17-specific names or architecture.
-
-After each phase, report the actual files changed, tests executed, results, limitations and remaining work. Do not mark a feature complete just because its code has been added; demonstrate that it works through tests.
+Investigate:
+
+- Does it receive the actual changed code and relevant surrounding code?
+- Does it understand old and new behaviour?
+- Does it receive caller, implementation and contract context?
+- Can it distinguish confirmed defects from possible risks?
+- Does it verify findings against the actual source?
+- Does it produce correct file and line references?
+- Can it detect issues that are not directly visible in the diff?
+- Can it identify regressions caused by cross-file changes?
+- Does it incorrectly flag pre-existing problems as introduced by the change?
+- Does it suppress valid findings because context is missing?
+- Can repository content or comments manipulate the AI review instructions?
+- Are model prompts and findings structured consistently?
+
+6. Test the Actual Capabilities
+
+Do not rely only on code inspection.
+
+Create or use representative test scenarios for both engines, including:
+
+- A changed method with callers in multiple files
+- A changed interface with several implementations
+- A changed shared model or DTO with downstream consumers
+- A change that introduces a type incompatibility
+- A change that breaks a template binding
+- A change affecting dependency injection
+- A change affecting async behaviour or exception handling
+- A changed function imported through a package re-export
+- A changed function with related tests and mocks
+- A regression that requires reading an unchanged file to identify
+- A case that should not generate a finding
+- A pre-existing defect that should not be reported as introduced
+- A large repository where relevant context is not among the nearest files
+
+For every scenario, verify:
+
+1. Can the engine discover the relevant relationship?
+2. Does the correct context reach the reviewer?
+3. Can the review identify the actual issue?
+4. Is the finding supported by source evidence?
+5. Can the reviewer avoid false positives?
+
+Use existing tests where possible. Add focused regression tests for verified gaps.
+
+7. Identify the Right Technical Solution
+
+For each verified issue, determine the most practical solution.
+
+Consider options such as:
+
+- Improving existing AST analysis
+- Using the TypeScript Compiler API for real semantic analysis
+- Improving Python import and symbol resolution
+- Adding repository-wide symbol and dependency indexing
+- Improving relationship-based context expansion
+- Adding deterministic compiler, lint or static-analysis checks
+- Associating source files with tests and mocks
+- Improving AI context selection and finding verification
+
+Do not add tools, dependencies, services or complex architecture merely because they are theoretically useful.
+
+Prefer reliable, maintainable solutions that integrate with the existing ASEA design.
+
+Keep Angular/TypeScript and Python language-specific analysis separate where appropriate, while reusing common review orchestration, context management, model invocation, finding verification and history functionality.
+
+8. Implementation Instructions
+
+After completing the investigation:
+
+- Prioritize verified issues based on correctness, missed regressions, false positives, maintainability and practical impact.
+- Implement the essential improvements in manageable phases.
+- Start with the most important verified problems.
+- Add regression tests for every important fix.
+- Run relevant existing and new tests after each phase.
+- Continue to the next phase without waiting for me to manually transfer the audit report.
+- Do not stop after producing a plan unless there is a genuine blocker or a decision that requires my approval.
+- If an improvement requires a significant architectural decision, explain the options briefly and ask before proceeding.
+- If a tool or capability cannot be implemented in the current environment, explain the real limitation and provide the best practical alternative.
+
+9. Strict Rules
+
+- Do not assume Agent17 is the only Python repository the reviewer will analyze. It is a useful test case, not the entire target.
+- Do not assume the existing AST engines already provide semantic understanding.
+- Do not claim a capability works without verifying its actual execution path.
+- Do not implement fake checks, placeholder features, hardcoded repository-specific behaviour or superficial fixes.
+- Do not redesign the ASEA UI or add unnecessary pages.
+- Do not change unrelated functionality.
+- Do not reimplement branch comparison, cumulative branch diff retrieval, or backend-to-frontend review progress reporting. These have already been fixed. Preserve them and test for regressions only.
+- Do not remove existing working features, review prompts, checklists, history or integrations without proving they are obsolete and explaining the reason.
+- Do not add a new dependency without checking compatibility, licensing, deployment requirements and whether an existing capability can solve the problem.
+- Keep the reviewer extensible for additional languages and repositories.
+
+10. Final Result
+
+Perform the investigation and improvements yourself.
+
+At the end, provide me with a concise summary containing:
+
+1. The most important verified issues found in Angular/TypeScript.
+2. The most important verified issues found in Python.
+3. The improvements implemented.
+4. The tests actually run and their results.
+5. Any remaining important limitations.
+6. Any proposed improvement that you intentionally did not implement and why.
+7. The files or modules changed.
+8. Whether the reviewer is now materially better at understanding real code relationships, types, dependencies and change impact.
+
+Keep the detailed technical investigation in your working context or project documentation. I need the short actionable summary, not a massive report that requires me to copy everything into another model.
+
+Start by inspecting the existing implementation. Verify the issues before fixing them, then implement the highest-priority improvements and test them.
