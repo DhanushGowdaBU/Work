@@ -1,272 +1,327 @@
-NYBOSS ASEA – Complete Code Reviewer Audit, Gap Analysis, and Improvement
+NYBOSS ASEA – .NET Server Repository Discovery and Technical Assessment
 
 Objective
 
-I want to improve the code review engine in NYBOSS ASEA so that it can accurately understand code changes, their relationships with the rest of the repository, their actual behaviour, dependencies, types, and possible impacts.
+We are planning to introduce a dedicated .NET/C# code reviewer into NYBOSS ASEA.
 
-The application has separate analysis engines for Angular/TypeScript and Python. I suspect both engines may have limitations similar to the ones already identified, such as incomplete semantic analysis, incorrect import resolution, ineffective context expansion, missing dependency relationships, and superficial code review.
+Before designing or implementing it, I want you to thoroughly inspect the actual .NET server repository and understand its architecture, technologies, coding patterns, dependencies, build process, testing approach, and important code relationships.
 
-Do not assume these are the only problems. Perform a complete technical investigation of the existing implementation.
+The purpose of this task is to collect the technical information required to design a reliable .NET reviewer that understands real application behaviour and can identify regressions across the repository, not just review changed lines.
 
-Your responsibility is to inspect, identify, verify, prioritize, and implement the necessary improvements. I should not have to manually collect a detailed audit report and send it to another model for you to proceed.
+This is an investigation-only task. Do not implement the .NET reviewer or modify the existing application.
 
-1. Inspect the Existing Implementation
+1. Identify the Correct .NET Repository
 
-Before changing anything, inspect the actual repository and trace the complete review pipeline:
+First, inspect the existing ASEA configuration and repository information.
 
-- Diff retrieval and changed-file identification
-- File parsing and language detection
-- Repository indexing
-- Symbol and relationship discovery
-- Context expansion and selection
-- Deterministic code checks
-- AI reviewer context construction
-- Model invocation
-- Finding generation and verification
-- Finding filtering and aggregation
-- Final review result and UI presentation
+Identify:
 
-Identify the actual implementation files, classes, functions, data structures, and execution paths.
+- The exact .NET server repository configured or available for review.
+- Repository name and location.
+- Whether it is a single repository or contains multiple applications/services.
+- Whether the repository is currently accessible.
+- Whether the code is C#, another .NET language, or a mixture.
+- Whether the repository contains multiple solutions or projects.
 
-Do not assume a feature works just because a class, function, configuration option, or data structure exists.
+Do not assume the repository structure or project type.
 
-Verify whether it is actually invoked and whether its output affects the final review.
+If multiple possible .NET repositories exist, identify them separately and explain which one should be used as the initial target.
 
-2. Angular / TypeScript Reviewer Audit
+2. Understand the .NET Technology Stack
 
-Investigate whether the reviewer can properly understand real Angular and TypeScript codebases.
+Inspect the actual project and solution files.
 
-Check the following areas:
+Identify:
 
-Type and semantic analysis
+- .NET Framework or modern .NET version.
+- C# language version.
+- ASP.NET Core, ASP.NET MVC, Web API, WCF, Windows services, or other technologies.
+- Project types and target frameworks.
+- SDK-style versus older project formats.
+- NuGet dependencies and important third-party libraries.
+- Entity Framework, Dapper, ADO.NET, or direct SQL access.
+- Dependency injection implementation.
+- Logging and exception-handling libraries.
+- Authentication and authorization mechanisms.
+- Serialization and API communication libraries.
+- Background processing, scheduled jobs, messaging or other infrastructure.
+- Configuration and environment-specific settings.
 
-- AST-based structural analysis versus actual TypeScript semantic analysis
-- Symbol resolution across files
-- Actual type resolution and inferred types
-- Function and method parameter and return types
-- Interfaces, abstract classes, inheritance, generics, unions and intersections
-- Type compatibility and type propagation
-- Overloads and implementations
-- Module resolution and tsconfig handling
-- Whether TypeScript Compiler API capabilities are available or being used
-- Whether compiler diagnostics can identify real issues that structural analysis misses
+Identify the actual versions and locations wherever possible.
 
-Angular relationships
+Do not simply list dependencies. Explain which important architectural responsibilities they serve.
 
-- Components, services, directives, pipes
-- Standalone components and NgModules
-- Dependency injection and provider configuration
-- Constructor injection and modern injection patterns
-- Component-template relationships
-- Template bindings, event handlers, directives and pipes
-- Reactive forms and validation
-- RxJS subscriptions, observable chains and error handling
-- Angular routing and lazy-loaded modules
-- State management and shared services
-- Component lifecycle and change detection
-- OnPush-related behaviour
-- API services, DTOs and backend contracts
+3. Understand the Repository Architecture
 
-Change impact
+Map the actual application architecture.
 
-Verify whether changing a method, interface, service, component, DTO, or shared utility correctly identifies:
+Identify:
 
-- All relevant callers
-- Implementations and overrides
-- Inherited members
-- Interface contracts
-- Dependency injection consumers
-- Template references
-- Related tests and mocks
-- API or backend dependencies
+- Solution and project structure.
+- API controllers and endpoints.
+- Services and business logic.
+- Interfaces and implementations.
+- Repository and data-access layers.
+- Models, DTOs and entity classes.
+- Database access and stored procedure integrations.
+- External API clients and integrations.
+- Middleware and filters.
+- Dependency injection registration.
+- Configuration and shared utilities.
+- Background jobs and scheduled processing.
+- Shared libraries and cross-project references.
 
-Identify cases where the current reviewer could miss a real regression or produce a false positive.
+Explain how a typical request travels through the application.
 
-3. Python Reviewer Audit
+For example, trace an actual endpoint from:
 
-Investigate whether the Python engine can properly understand different Python repository structures and execution patterns.
+Controller → Service Interface → Service Implementation → Repository/Data Access → Database or External API → Response.
 
-Structural and semantic analysis
+Use the actual code. Do not assume this exact architecture exists.
 
-- AST parsing and supported syntax versions
-- Absolute and relative import resolution
-- Package and subpackage discovery
-- "__init__.py" and re-export handling
-- Function and method definitions
-- Actual caller and reference discovery
-- Parameter types, return types, defaults and signatures
-- Inheritance, abstract classes and protocols
-- Decorators and wrapper functions
-- Async functions, await chains and event-loop behaviour
-- Generators, context managers and exception propagation
-- Dynamic imports, reflection and indirect invocation
-- Shared state, mutable objects and side effects
+Identify any architectural patterns that are genuinely present.
 
-Framework and application relationships
+4. Understand C# Code Relationships
 
-Check how well the engine understands common Python patterns, when present in the repository:
+This is particularly important.
 
-- FastAPI and other web frameworks
-- Pydantic models
-- ORM models and database interactions
-- API endpoints and request/response contracts
-- Background jobs, task queues and workflow engines
-- Dependency injection and application initialization
-- Configuration and environment-dependent behaviour
-- External service clients
-- Shared utilities and business logic
+Investigate how the repository connects different pieces of code.
 
-Do not assume every Python repository uses these frameworks. The engine must adapt to the actual repository it is reviewing.
+Determine whether it is possible to identify:
 
-Change impact
+- Method callers across different files and projects.
+- Interface implementations.
+- Class inheritance and overridden methods.
+- Abstract classes and members.
+- Extension methods.
+- Generic classes and methods.
+- Constructor and property dependency injection.
+- Delegates, events and callbacks.
+- LINQ expressions and deferred execution.
+- Reflection and dynamically invoked methods.
+- Async/await and Task-based execution.
+- Exception propagation and handling.
+- Shared objects and mutable state.
+- Static methods and shared utilities.
+- Partial classes and generated code.
+- Attribute-based behaviour and custom attributes.
 
-Verify whether a change to a function, class, model, API, shared utility or configuration correctly identifies:
+Also inspect whether the code uses patterns that make static relationship discovery difficult.
 
-- Callers and consumers
-- Implementations and subclasses
-- Imports and re-exports
-- API and data contracts
-- Related tests and mocks
-- Runtime behaviour and side effects
-- Relevant configuration and environment dependencies
+Give concrete examples from the repository.
 
-Identify cases where the current reviewer misses regressions or reports misleading findings.
+5. Understand Database and SQL Relationships
 
-4. Repository Context and Dependency Discovery
-
-Audit the entire context-building system for both languages.
-
-Determine:
-
-- Is indexing limited to changed files or does it understand the repository?
-- Are symbols and dependencies indexed from the correct revision?
-- Does import resolution work correctly?
-- Can it find callers, implementations and indirect relationships?
-- Does context expansion actually retrieve useful related files?
-- Does expansion stop prematurely when one discovery step returns no results?
-- Are non-import relationships identified?
-- Are tests, templates, interfaces, DTOs, shared models and dependency injection relationships included?
-- Does it incorrectly match common names and unrelated symbols?
-- Are deleted and renamed files handled correctly?
-- Can large files or context limits silently remove important code?
-- Is context selected based on actual change impact or merely file proximity?
-- Are caches invalidated when the reviewed revision changes?
-- Are assets, generated code, configuration files and unsupported file types handled appropriately?
-
-For every major limitation, verify whether it is an actual defect, an architectural limitation, an intentional trade-off, or merely a theoretical concern.
-
-5. Verify the Review Quality
-
-Check whether the AI reviewer receives enough evidence to produce meaningful findings.
+Determine how the application interacts with its databases.
 
 Investigate:
 
-- Does it receive the actual changed code and relevant surrounding code?
-- Does it understand old and new behaviour?
-- Does it receive caller, implementation and contract context?
-- Can it distinguish confirmed defects from possible risks?
-- Does it verify findings against the actual source?
-- Does it produce correct file and line references?
-- Can it detect issues that are not directly visible in the diff?
-- Can it identify regressions caused by cross-file changes?
-- Does it incorrectly flag pre-existing problems as introduced by the change?
-- Does it suppress valid findings because context is missing?
-- Can repository content or comments manipulate the AI review instructions?
-- Are model prompts and findings structured consistently?
+- SQL Server or other database technologies.
+- Stored procedure invocation.
+- Direct SQL queries.
+- Entity Framework or other ORM usage.
+- Database connection and transaction management.
+- Models mapped to database entities.
+- Parameters passed to stored procedures.
+- Data readers and result mapping.
+- Database schema dependencies.
+- SQL scripts and migration files.
+- Transaction boundaries and rollback behaviour.
 
-6. Test the Actual Capabilities
+Determine whether a change in a C# method can be traced to its associated stored procedures, SQL statements, models and downstream consumers.
 
-Do not rely only on code inspection.
+Identify what can be detected statically and what would require additional database metadata or runtime information.
 
-Create or use representative test scenarios for both engines, including:
+6. Understand API and Cross-System Dependencies
 
-- A changed method with callers in multiple files
-- A changed interface with several implementations
-- A changed shared model or DTO with downstream consumers
-- A change that introduces a type incompatibility
-- A change that breaks a template binding
-- A change affecting dependency injection
-- A change affecting async behaviour or exception handling
-- A changed function imported through a package re-export
-- A changed function with related tests and mocks
-- A regression that requires reading an unchanged file to identify
-- A case that should not generate a finding
-- A pre-existing defect that should not be reported as introduced
-- A large repository where relevant context is not among the nearest files
+Inspect how this application communicates with other systems.
 
-For every scenario, verify:
+Identify:
 
-1. Can the engine discover the relevant relationship?
-2. Does the correct context reach the reviewer?
-3. Can the review identify the actual issue?
-4. Is the finding supported by source evidence?
-5. Can the reviewer avoid false positives?
+- Internal and external APIs.
+- HTTP clients and API wrappers.
+- WCF services, if present.
+- Message queues or messaging systems.
+- Authentication and token handling.
+- Request and response DTOs.
+- Serialization contracts.
+- Retry and timeout handling.
+- Configuration-dependent endpoints.
+- Shared contracts between frontend and backend.
 
-Use existing tests where possible. Add focused regression tests for verified gaps.
+Determine whether the repository contains dependencies on other repositories or services that are not available locally.
 
-7. Identify the Right Technical Solution
+Explain how a reviewer could identify a potential breaking contract change.
 
-For each verified issue, determine the most practical solution.
+7. Understand Existing Tests and Build Process
 
-Consider options such as:
+Inspect the actual testing and build infrastructure.
 
-- Improving existing AST analysis
-- Using the TypeScript Compiler API for real semantic analysis
-- Improving Python import and symbol resolution
-- Adding repository-wide symbol and dependency indexing
-- Improving relationship-based context expansion
-- Adding deterministic compiler, lint or static-analysis checks
-- Associating source files with tests and mocks
-- Improving AI context selection and finding verification
+Identify:
 
-Do not add tools, dependencies, services or complex architecture merely because they are theoretically useful.
+- Unit-testing frameworks.
+- Integration-testing frameworks.
+- Test project structure.
+- Mocking libraries.
+- Test fixtures and shared test utilities.
+- Test-to-source association.
+- Code coverage tools.
+- Static analysis and SonarQube integration.
+- Build commands and prerequisites.
+- Restore and compilation requirements.
+- Test execution commands.
+- Environment-dependent test requirements.
 
-Prefer reliable, maintainable solutions that integrate with the existing ASEA design.
+Determine whether tests can be executed safely in the available environment.
 
-Keep Angular/TypeScript and Python language-specific analysis separate where appropriate, while reusing common review orchestration, context management, model invocation, finding verification and history functionality.
+Do not run tests that could modify shared databases or external systems without first identifying their effects.
 
-8. Implementation Instructions
+Identify important gaps in the existing test coverage.
 
-After completing the investigation:
+8. Understand the Existing ASEA Reviewer Architecture
 
-- Prioritize verified issues based on correctness, missed regressions, false positives, maintainability and practical impact.
-- Implement the essential improvements in manageable phases.
-- Start with the most important verified problems.
-- Add regression tests for every important fix.
-- Run relevant existing and new tests after each phase.
-- Continue to the next phase without waiting for me to manually transfer the audit report.
-- Do not stop after producing a plan unless there is a genuine blocker or a decision that requires my approval.
-- If an improvement requires a significant architectural decision, explain the options briefly and ask before proceeding.
-- If a tool or capability cannot be implemented in the current environment, explain the real limitation and provide the best practical alternative.
+Inspect how the existing Angular/TypeScript and Python reviewers are integrated.
 
-9. Strict Rules
+Identify how a future .NET reviewer should fit into the existing architecture.
 
-- Do not assume Agent17 is the only Python repository the reviewer will analyze. It is a useful test case, not the entire target.
-- Do not assume the existing AST engines already provide semantic understanding.
-- Do not claim a capability works without verifying its actual execution path.
-- Do not implement fake checks, placeholder features, hardcoded repository-specific behaviour or superficial fixes.
-- Do not redesign the ASEA UI or add unnecessary pages.
-- Do not change unrelated functionality.
-- Do not reimplement branch comparison, cumulative branch diff retrieval, or backend-to-frontend review progress reporting. These have already been fixed. Preserve them and test for regressions only.
-- Do not remove existing working features, review prompts, checklists, history or integrations without proving they are obsolete and explaining the reason.
-- Do not add a new dependency without checking compatibility, licensing, deployment requirements and whether an existing capability can solve the problem.
-- Keep the reviewer extensible for additional languages and repositories.
+Investigate:
 
-10. Final Result
+- Language detection and repository selection.
+- Reviewer engine registration.
+- Common review orchestration.
+- Repository context and revision management.
+- Model gateway and reviewer-model selection.
+- Prompt management.
+- Finding structure and aggregation.
+- Review history and task progress.
+- Error handling and logging.
+- Frontend/backend integration.
 
-Perform the investigation and improvements yourself.
+Determine which components can be reused and which capabilities need a dedicated .NET implementation.
 
-At the end, provide me with a concise summary containing:
+Do not modify the existing Angular or Python reviewers.
 
-1. The most important verified issues found in Angular/TypeScript.
-2. The most important verified issues found in Python.
-3. The improvements implemented.
-4. The tests actually run and their results.
-5. Any remaining important limitations.
-6. Any proposed improvement that you intentionally did not implement and why.
-7. The files or modules changed.
-8. Whether the reviewer is now materially better at understanding real code relationships, types, dependencies and change impact.
+Do not reimplement already-working branch comparison, cumulative diff retrieval, or review progress reporting.
 
-Keep the detailed technical investigation in your working context or project documentation. I need the short actionable summary, not a massive report that requires me to copy everything into another model.
+9. Identify What a Reliable .NET Reviewer Would Need
 
-Start by inspecting the existing implementation. Verify the issues before fixing them, then implement the highest-priority improvements and test them.
+Based on the actual repository, determine what capabilities are necessary for a meaningful reviewer.
+
+Consider:
+
+- C# syntax and AST analysis.
+- Symbol and reference resolution.
+- Actual type and overload resolution.
+- Cross-file and cross-project relationship discovery.
+- Interface and inheritance analysis.
+- Dependency injection analysis.
+- API and DTO contract analysis.
+- SQL and stored procedure dependency analysis.
+- Async and exception-flow analysis.
+- Test and mock association.
+- Build and compiler diagnostics.
+- Roslyn compiler APIs and analyzers.
+- Other relevant .NET-specific static-analysis tools.
+
+For each capability, explain:
+
+1. Whether the repository actually needs it.
+2. Whether it can be achieved through existing ASEA functionality.
+3. Whether it needs a dedicated .NET analysis engine.
+4. Whether a compiler API or external tool is appropriate.
+5. Whether it can be implemented reliably in the current environment.
+
+Do not recommend tools just because they are popular. Base the recommendations on the actual codebase.
+
+10. Identify Difficult or Unsupported Patterns
+
+Look for areas where a static reviewer may struggle.
+
+Examples include:
+
+- Reflection and dynamic invocation.
+- Runtime dependency injection.
+- Generated code.
+- Configuration-dependent behaviour.
+- Stored procedures outside the repository.
+- External service contracts.
+- Complex LINQ expressions.
+- Async execution and concurrency.
+- Shared mutable state.
+- Multiple projects with different target frameworks.
+- Legacy .NET Framework and modern .NET interoperability.
+
+Explain which issues can be detected with confidence, which require additional context, and which cannot be reliably determined statically.
+
+11. Required Discovery Report
+
+Return a structured report with these sections:
+
+A. Repository identity
+
+- Exact repository and project/solution details.
+
+B. Technology stack
+
+- Frameworks, versions, libraries and tools.
+
+C. Architecture
+
+- Actual project structure and request execution flow.
+
+D. C# code relationships
+
+- Callers, implementations, inheritance, DI, generics and other relationships.
+
+E. Database and SQL
+
+- Database access patterns and dependencies.
+
+F. API and integrations
+
+- External systems and contract dependencies.
+
+G. Testing and build
+
+- Test frameworks, build commands and execution limitations.
+
+H. Existing ASEA integration
+
+- Reusable components and required .NET-specific components.
+
+I. Recommended .NET reviewer capabilities
+
+- Essential, useful and unnecessary capabilities for this repository.
+
+J. Known limitations
+
+- Static-analysis limitations and missing external information.
+
+K. Information still needed
+
+- Only ask questions that cannot be answered by inspecting the repository or existing configuration.
+
+For every important observation, provide evidence such as project files, source file paths, class names, method names or configuration locations.
+
+Clearly distinguish:
+
+- Verified facts.
+- Reasonable technical conclusions.
+- Recommendations.
+- Unknowns that require my input.
+
+Strict Instructions
+
+- This is discovery only. Do not implement anything.
+- Do not modify existing source files, configuration, dependencies or database objects.
+- Do not create a new reviewer engine.
+- Do not assume the .NET application uses a particular architecture or framework.
+- Do not invent project details.
+- Do not produce a generic C# reviewer design without examining the actual repository.
+- Avoid dumping the entire source code into the report.
+- Focus on information that will materially affect the future reviewer architecture.
+- If repository access is unavailable, clearly identify what could and could not be inspected.
+
+At the end, give me a concise technical summary and the specific information or decisions you need from me before we create the .NET reviewer.
+
+Stop after completing this discovery.
