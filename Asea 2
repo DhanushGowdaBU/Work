@@ -1,540 +1,689 @@
-NYBOSS ASEA – Database Knowledge Base and Chatbot Enhancement
+NYBOSS ASEA – Lightweight Database Knowledge Indexing with Incremental DB and Code Synchronization
 
 Objective
 
-We already have an existing NYBOSS ASEA application with a chatbot, Qdrant vector database, code indexing/retrieval functionality, and related settings and configuration.
+We need to implement a lightweight Database Knowledge Base in the existing NYBOSS ASEA application using the existing SQL Server integration, Qdrant vector database, repository indexing infrastructure, and existing application architecture.
 
-I want to enhance the existing chatbot by introducing a comprehensive Database Knowledge Base.
+I have already provided you with your previous discovery report and implementation proposal.
 
-The objective is to make the chatbot understand not only the server-side application code but also the SQL Server database structure, database objects, their purpose, and how the application code uses them.
+However, do not blindly implement that proposal.
 
-Before implementing anything, thoroughly inspect the existing NYBOSS ASEA project and understand its current architecture and implementation.
+Some architectural decisions need to be simplified and corrected. First inspect the actual current code again, validate the previous findings, and understand all existing functionality. Then implement the solution using the best approach described below.
 
-This task is DISCOVERY AND DESIGN ONLY.
+IMPORTANT: This task focuses on database knowledge discovery, indexing, meaningful object descriptions, code relationship identification, and incremental synchronization.
 
-Do not implement any changes yet.
-Do not modify existing files.
-Do not create new files.
-Do not connect to or write to Qdrant.
-Do not execute database indexing or refresh operations.
-Do not perform any database writes.
-Do not make assumptions about the existing architecture without examining the actual source code.
-
-After completing the analysis, provide a detailed implementation proposal and wait for my approval.
+Do not implement chatbot changes or an agentic chatbot as part of this task. We may introduce an advanced retrieval/agentic RAG approach in a future enhancement. Design the stored knowledge and available retrieval interfaces so they can support that future direction without requiring a complete redesign.
 
 ---
 
-1. First Understand the Existing NYBOSS ASEA Application
+PHASE 1 – REINSPECT AND VERIFY THE EXISTING IMPLEMENTATION
 
-Inspect the actual project and explain how the current application works.
+Before changing anything, inspect the current repository and verify the following components.
 
-I want you to examine:
+SQL Server integration
 
-- Overall application architecture
-- Frontend framework and existing page structure
-- Backend framework and architecture
-- Existing chatbot implementation
-- Chatbot request and response flow
-- LLM integration and model configuration
-- Existing Qdrant integration
-- Existing vector database settings page
-- Existing vector indexing and chunking logic
-- Existing embedding generation
-- Existing collections and payload structures in Qdrant
-- Existing retrieval and similarity search implementation
-- Existing RAG pipeline
-- Existing prompt construction and context handling
-- Existing source citation or code reference functionality
-- Existing SQL Server connection configuration and integration
-- Existing SQL MCP server or SQL-related tooling, if present
-- Existing repository scanning and source code analysis functionality
-- Existing refresh, reindexing, and duplicate prevention mechanisms
-- Existing logging, error handling, progress reporting, and task tracking
+Inspect:
 
-For every relevant component, identify the actual file, class, function, API, service, and configuration involved.
+- SQL Server connection management.
+- Environment and host configuration.
+- Read-only connection behavior.
+- Database discovery.
+- SQLServerDiscoveryService.
+- SQLServerService facade.
+- Existing metadata discovery.
+- Existing SQL definition retrieval.
+- Existing dependency discovery.
+- Existing schema snapshot and change detection.
 
-Do not just provide a generic architecture explanation.
+Understand exactly which SQL Server metadata can already be obtained.
 
-Trace the actual flow from the frontend chatbot input through backend processing, retrieval, LLM invocation, and final response.
+Do not duplicate existing functionality.
 
-Explain which existing components can be reused for the Database Knowledge Base.
+Qdrant integration
 
----
+Inspect:
 
-2. Database Knowledge Base – Core Requirement
+- Existing Qdrant collection configuration.
+- Existing collection names.
+- Vector dimensions.
+- Embedding provider and model.
+- Existing payload structure.
+- Point ID generation.
+- Upsert implementation.
+- Search implementation.
+- Delete/filter capabilities.
+- Existing SQL indexing.
+- Existing code indexing.
+- Existing duplicate prevention.
+- Existing reindex and refresh behavior.
 
-The first stage should discover and index database objects from the configured SQL Server databases.
+Pay particular attention to the existing asea knowledge collection and SQL indexing implementation.
 
-The system should index all relevant database objects, including:
+Determine whether the existing collection can support lightweight database object records with structured payload metadata.
 
-- Tables
-- Stored procedures
-- Views
-- Functions
-- Table-valued functions
-- Other relevant database objects where useful
+Do not create a separate collection simply because it seems cleaner.
 
-For tables, collect available technical metadata such as:
+Use the existing collection if it can satisfy the requirements without causing problems for existing code and SQL knowledge retrieval.
 
-- Server and database identity, where configured
-- Database name
-- Schema name
-- Table name
-- Object type
-- Column names
-- Column data types
-- Length, precision, and scale
-- Nullable information
-- Primary keys
-- Foreign keys
-- Index information, where useful
-- Relationships to other tables
-- Object definition or metadata needed for retrieval
-- Dependencies on other DB objects, where discoverable
+If a separate collection is genuinely necessary, explain the reason and implement it only if it provides a concrete advantage.
 
-For stored procedures, collect:
+Existing code indexing
 
-- Database name
-- Schema name
-- Procedure name
-- Parameters
-- Parameter data types
-- Procedure definition
-- Referenced tables
-- Referenced views
-- Referenced functions or other stored procedures
-- Whether it performs SELECT, INSERT, UPDATE, DELETE, or other operations
-- Dependencies
-- Relevant technical metadata
+Inspect:
 
-For views and functions, collect equivalent useful information based on the object type.
+- Repository discovery.
+- Git/TFS/Bitbucket integration.
+- Current revision and commit tracking.
+- File-level change detection, if available.
+- File hashing.
+- Code chunking.
+- Stable point identities.
+- Deleted file handling.
+- Incremental indexing.
+- Database reference extraction from source code.
+- Existing repository metadata.
 
-The database discovery process must be metadata-oriented.
+Understand how new and modified source files are currently detected.
 
-Do not extract actual business/customer/settlement data from production tables.
+Do not introduce a second independent code indexing pipeline.
 
-Do not execute stored procedures to discover their purpose.
+Settings UI
 
-Do not perform writes or modify database objects.
+Inspect the actual Vector DB Settings page and existing Knowledge Base cards.
 
-The process must use appropriate read-only permissions wherever possible.
+Identify the best place for a Database Knowledge indexing action.
 
----
+Reuse the existing UI and settings patterns.
 
-3. Create Meaningful Searchable Chunks in Qdrant
+Do not create unnecessary pages, tabs, or navigation sections.
 
-I want every relevant database object to be independently searchable in the existing Qdrant vector database.
+Deliverable from Phase 1
 
-Do not store all database information in one massive document or chunk.
+Before implementation, internally establish and document:
 
-Design a meaningful chunk per object, with a suitable structure.
+1. Verified existing components.
+2. Components that can be reused.
+3. Existing limitations.
+4. Exact files requiring changes.
+5. Any new files genuinely required.
+6. The final implementation architecture.
+7. Risks and compatibility considerations.
 
-Examples:
+Then proceed to implementation.
 
-- One chunk for a table
-- One chunk for a stored procedure
-- One chunk for a view
-- One chunk for a function
-
-The exact chunking design must be based on the existing ASEA chunking and Qdrant architecture.
-
-Every DB object chunk should include:
-
-Verified technical metadata
-
-- Unique object identity
-- Database
-- Schema
-- Object name
-- Object type
-- Column and parameter details as applicable
-- Dependencies and relationships
-- SQL definition or useful definition summary
-- Object location
-- Source database identification
-- Indexing timestamp or version information
-- Other metadata required for filtering and retrieval
-
-Code-derived information
-
-The system should also scan the existing server-side application repositories to understand how the database objects are used.
-
-For each database object, where evidence exists, identify:
-
-- Which repository uses it
-- Which application or module uses it
-- Which source file references it
-- Which class or method accesses it
-- Which repository or data access component calls it
-- Which service invokes that repository or data access component
-- Which controller or API flow reaches that service
-- Whether it is accessed through an SP, direct SQL, ORM, or another mechanism
-- Whether the code reads or writes the object
-- Which other database objects are used in the same business flow
-- How the data is mapped into application models or DTOs, when discoverable
-
-Do not assume all database access uses stored procedures.
-
-Support direct SQL, stored procedures, ORM-based access, and other actual patterns discovered in the source.
+Do not stop after producing another generic discovery report. Do not wait for another approval for routine implementation decisions. If a genuinely blocking issue is discovered, explain it rather than making an unsafe assumption.
 
 ---
 
-4. LLM-Based Purpose and Usage Enrichment
+PHASE 2 – DATABASE KNOWLEDGE DESIGN
 
-After collecting database metadata and scanning server-side code, the system should use the configured LLM to generate a concise, meaningful explanation for each database object.
+1. Discover all relevant database objects
 
-The description should ideally contain 2–3 useful lines explaining:
+Use the existing SQL Server connection and discovery infrastructure.
 
-1. Why the table, SP, or other DB object exists or what purpose it serves.
-2. How the application uses it.
-3. Which business or technical flow it appears to support, where evidence exists.
+For each configured target database, discover relevant:
 
-Example for a table:
+- Tables.
+- Stored procedures.
+- Views.
+- Functions.
+- Other useful database objects supported by the existing discovery implementation.
 
-"Stores instrument-related information used by the NYBOSS application. The server-side instrument processing flow accesses this table through the identified repository and stored procedure to retrieve instrument details."
+The system must identify objects using their actual database, schema, object type, and object name.
 
-Example for an SP:
+Do not assume the application uses only stored procedures. Database access may occur through direct SQL, ORM mappings, shared data access libraries, or other patterns.
 
-"Retrieves instrument details for a specified identifier. It is called by the InstrumentRepository and the resulting data is mapped into the application model for downstream service processing."
+Use existing SQL Server metadata discovery wherever possible.
 
-These examples are illustrative only.
+The database is the source of truth.
 
-The LLM must derive actual descriptions from the discovered SQL definitions, metadata, and source code.
+Qdrant is only a searchable derived knowledge index.
 
-It must not invent table purposes, business functionality, callers, or dependencies.
+2. Keep Qdrant records lightweight
 
-If the purpose cannot be established, the system should clearly indicate that the purpose is unknown or not confidently determined.
+This is a critical requirement.
 
-Keep verified technical metadata separate from LLM-generated explanations.
+I do not want Qdrant to contain the complete SQL Server schema, every column, all datatypes, indexes, constraints, row counts, and complete SQL definitions for every object.
 
-Keep actual source evidence and references available so that the chatbot can verify or retrieve the original information.
+The objective is to maintain enough information to identify an object, understand its purpose, and discover where it is referenced in the application.
 
-Design a way to track:
+For each database object, store a compact record containing only essential information:
 
-- Which source code was used to generate the description
-- Which SQL definition or metadata was used
-- Whether the description is verified, inferred, or uncertain
-- Which code revision or index version it belongs to
-- When the description was last generated
+- Database name.
+- Schema name.
+- Object name.
+- Object type.
+- Meaningful purpose/definition.
+- Concise code usage information, if discovered.
+- Actual repository and source file references.
+- Relevant class and method references, where available.
+- Stable object identity.
+- Content fingerprint.
+- Last indexed/verified information.
+- Source revision or version information where available.
 
-Determine whether the current ASEA architecture already supports this type of enrichment and reuse it where possible.
+Store structured fields in the Qdrant payload and meaningful searchable text in the content used for embedding/search.
 
----
+Avoid unnecessarily large payloads and repeated information.
 
-5. Chatbot Enhancement
+Do not store full source code or full SQL definitions in these lightweight database knowledge records.
 
-The existing chatbot should be enhanced to retrieve and understand both:
+Do not store column names, datatypes, complete indexes, row counts, and other detailed schema metadata as permanent vector content unless an existing technical requirement makes a specific field necessary.
 
-1. Existing application source code chunks
-2. New database object knowledge chunks
+When detailed schema information is needed in a future retrieval workflow, it should be obtained from SQL Server through the existing read-only connector.
 
-Do not create a separate chatbot unless the existing architecture makes reuse technically unsuitable.
+The exact technical information must remain available from the source database, not depend on a potentially stale copy in Qdrant.
 
-The chatbot should answer questions such as:
+3. Meaningful object definitions – very important
 
-- Where is the Instrument table located?
-- Which database and schema contain this table?
-- What are the columns of this table?
-- What is this table used for?
-- Which repository accesses this table?
-- Which service or API uses this table?
-- Which stored procedures access this table?
-- Where is this stored procedure called?
-- What does this stored procedure do?
-- Which tables does this stored procedure read or update?
-- How does the application retrieve data from this table?
-- Which tables are involved in this business flow?
-- What is the complete API-to-database flow for this functionality?
-- Is this object used in multiple repositories?
-- Which code files should I inspect to understand this database object?
+Do not generate generic descriptions that merely repeat the object name.
 
-For location questions, the chatbot must provide exact database object paths, such as:
+Examples of descriptions to avoid:
 
-DatabaseName.SchemaName.TableName
+- "Instrument table stores instrument details."
+- "Customer table stores customer information."
+- "This stored procedure is used by the server-side application."
+- "This table is accessed by a repository."
 
-It should also provide repository/file/method references when those references are available.
+These descriptions add almost no knowledge.
 
-For business-flow questions, it should retrieve related database chunks and source-code chunks and combine them into a grounded answer.
+The purpose/definition must explain the actual business meaning or responsibility of the object based on available SQL definitions and application logic.
 
-The chatbot must distinguish between:
+For a table, try to identify:
 
-- Verified database metadata
-- Verified code references
-- LLM-generated purpose descriptions
-- Inferred relationships
-- Unknown information
+- What business entity or concept it represents.
+- What role that entity plays in the application's business process.
+- Its actual responsibility, based on available evidence.
 
-Do not allow the LLM to answer confidently when the retrieved information is insufficient.
+For a stored procedure, try to identify:
 
-Investigate how the existing chatbot currently retrieves, filters, ranks, and passes context to the model, and explain precisely how DB knowledge should be incorporated into that pipeline.
+- What operation or business function it performs.
+- What result or outcome it produces.
+- Its relevant business purpose.
 
----
+For a view, explain what information or business perspective it exposes.
 
-6. Qdrant Architecture and Data Model
+For a function, explain its actual calculation or responsibility.
 
-Inspect the existing Qdrant collections, payload structures, vector configuration, and indexing logic.
+Use SQL definitions and relevant source code as evidence.
 
-Propose the best approach for storing database knowledge.
+Do not assume a business purpose from the object name alone.
 
-Evaluate whether to:
+Do not invent information.
 
-- Reuse the existing collection
-- Introduce a separate database knowledge collection
-- Use a shared collection with object-type metadata
-- Store technical metadata and code-derived relationships in structured payloads
-- Maintain separate chunks for DB definitions, object metadata, and code references
+If evidence is insufficient, store a concise, honest description indicating that the business purpose could not be established confidently.
 
-Do not choose based on generic best practices alone.
+Descriptions should normally be approximately 1–3 concise sentences.
 
-Explain which approach best fits the existing ASEA implementation and why.
+Avoid lengthy LLM-generated explanations.
 
-The design should support:
+4. Keep purpose separate from code usage
 
-- Search by table name
-- Search by SP name
-- Search by database and schema
-- Search by columns and parameters
-- Natural-language search by purpose
-- Search by business flow
-- Search for code references
-- Retrieval of related objects
-- Linking DB objects with existing code chunks
-- Exact filtering for object types and database identities
-- Updating changed records
-- Removing obsolete records
-- Avoiding duplicates
-- Handling multiple configured databases
-- Keeping metadata and descriptions current
+Do not mix the business definition with the technical location of the code.
 
-Qdrant must remain a retrieval and knowledge store, not the source of truth for live database metadata or code.
+Maintain two separate concepts:
 
----
+Purpose / Definition
 
-7. Database and Server-Side Code Relationship Discovery
+What the database object actually represents or does from a business or functional perspective.
 
-Investigate how we can connect SQL Server metadata with actual server-side code usage.
+Code Usage
 
-The analysis should consider real patterns found in the repository, including:
+How the application interacts with the object.
 
-- Stored procedure names referenced in C# code
-- SQL statements embedded in code
-- ORM mappings
-- Entity and model relationships
-- Repository classes
-- Data access layers
-- Service methods
-- Controller/API paths
-- Dynamic SQL
-- Configuration-driven SQL references
-- Shared database access libraries
-- Database objects referenced indirectly through other objects
+For code usage, store only useful concise information, for example:
 
-Explain which relationships can be established statically and which may require LLM interpretation.
+- Repository name.
+- Relative file path.
+- Class name.
+- Method name.
+- Actual access mechanism.
+- Brief explanation of the operation performed by the code.
 
-Avoid claiming that every relationship can be identified reliably.
+Do not copy the complete method implementation into the DB object record.
 
-Where a relationship is uncertain, preserve the evidence and confidence rather than inventing a definite link.
+Keep the existing code chunks in the code knowledge index.
+
+The purpose description must never say merely that an object is used in server-side code. Code usage belongs in its separate field.
+
+5. Evidence and confidence
+
+Keep a clear distinction between:
+
+- Verified database identity and metadata.
+- Business meaning derived from SQL definitions.
+- Code references established by source inspection.
+- LLM-inferred descriptions.
+- Uncertain or unverified relationships.
+
+Do not present an inferred business definition as an authoritative database fact.
+
+Where possible, retain compact evidence references that allow the description to be traced back to the source SQL object and relevant source code.
+
+Do not retain large repeated source definitions in the payload.
 
 ---
 
-8. Indexing and Refresh Lifecycle
+PHASE 3 – DATABASE TO SERVER-SIDE CODE RELATIONSHIPS
 
-Plan how the system should build and refresh the Database Knowledge Base.
+The most important enrichment is to understand how the actual application uses the database objects.
 
-Investigate whether existing ASEA indexing infrastructure can be reused.
+Inspect the configured server-side repositories and use the existing code indexing and analysis infrastructure.
 
-The proposed process should include:
+Identify relationships using available evidence, including:
 
-1. Discover configured databases.
-2. Collect DB object metadata and definitions.
-3. Create or update DB object chunks.
-4. Scan the configured server-side repositories.
-5. Identify DB object usage and code references.
-6. Enrich object chunks with code-derived information.
-7. Generate concise purpose and usage descriptions using the configured LLM.
-8. Store or update the resulting chunks in Qdrant.
-9. Link DB objects to related code chunks.
-10. Report indexing progress, failures, skipped objects, and completion status.
+- Stored procedure names in C# code.
+- Direct SQL statements.
+- Repository and data access methods.
+- ORM entity mappings.
+- Entity/table mappings.
+- Service methods.
+- Controller/API flows.
+- Shared database access libraries.
+- Configuration-driven SQL references.
+- Indirect calls and dependencies where discoverable.
 
-Consider incremental refresh:
+For every discovered DB object, associate relevant code references where evidence exists.
 
-- A table changes its schema.
-- An SP definition changes.
-- A view changes.
-- A server-side repository changes.
-- A stored procedure call is added or removed.
-- A code file changes its database mapping.
-- A database object is deleted.
-- A database is newly configured.
-- An indexing process fails halfway through.
+Example structure:
 
-The system must avoid stale knowledge and duplicate chunks.
+Database object:
+DatabaseName.SchemaName.ObjectName
 
-Explain how it can detect changes and safely refresh only affected objects where feasible.
+Code references:
 
----
+- Repository: actual repository name.
+- File: relative file path.
+- Class: actual class.
+- Method: actual method.
+- Access mechanism: stored procedure/direct SQL/ORM/other.
+- Usage summary: short explanation of what the method does with the object.
 
-9. Existing Settings UI and Indexing Action
+Do not invent relationships based on naming similarity alone.
 
-Inspect the current ASEA vector DB settings UI.
+Do not claim that an entire API flow uses an object unless the relationship is supported by traceable code evidence.
 
-I want to add a meaningful action for building or refreshing the Database Knowledge Base.
+Distinguish direct references from inferred or indirect references.
 
-Determine:
+For dynamic SQL and difficult-to-resolve references, mark the relationship as uncertain rather than making a false assertion.
 
-- Where this action should appear
-- Whether existing indexing buttons and workflows can be reused
-- Whether separate code indexing and DB knowledge indexing are necessary
-- How the user configures the target databases
-- How the user configures the repositories to scan
-- Whether current settings already support these configurations
-- What progress and completion information should be displayed
-- How errors and partial failures should be reported
-- How the user can refresh the knowledge base later
+Use the existing repository indexing and code analysis infrastructure wherever possible.
 
-Do not design unnecessary new pages or sections.
-
-Reuse the existing UI structure and styling.
-
-Provide a clear and practical UI proposal based on the actual current application.
+Do not create a second full repository scanner if the current one can be extended.
 
 ---
 
-10. Safety, Performance, and Reliability
+PHASE 4 – INCREMENTAL DATABASE INDEXING
 
-The design must account for:
+This is one of the most important requirements.
 
-- Read-only SQL Server access
-- No extraction of actual production business data
-- No execution of stored procedures for discovery
-- No database writes or schema changes
-- Credential protection
-- Large databases with many objects
-- Large server-side repositories
-- LLM context and token limits
-- LLM cost and processing time
-- SQL definition size
-- Chunk size and embedding quality
-- SQL Server connection failures
-- Repository scan failures
-- Qdrant connection failures
-- LLM enrichment failures
-- Partial indexing
-- Retry behavior
-- Logging without exposing credentials or sensitive data
-- Preventing untrusted source text from becoming instructions to the LLM
+New tables, stored procedures, views, and functions can be introduced every month. Existing objects can also be modified, renamed, or deleted.
 
-Descriptions must be generated from evidence and stored with their source references.
+When I click the Database Knowledge indexing/build button again, the system MUST NOT process every existing object unnecessarily.
 
----
+It must perform incremental synchronization.
 
-11. Required Discovery Report
+1. Stable object identity
 
-After examining the existing implementation, provide a detailed report with the following sections:
+Generate a deterministic identity using the relevant combination of:
 
-A. Existing Architecture
+- Database.
+- Schema.
+- Object type.
+- Object name.
 
-Explain how the ASEA chatbot, Qdrant, code indexing, SQL Server integration, and retrieval pipeline currently work.
+The identity must remain stable when an object's definition changes.
 
-B. Exact Existing Components
+Do not use the changing SQL definition or content hash as the permanent point ID.
 
-List the actual relevant files, classes, methods, API endpoints, configuration, collections, and payload structures.
+An object modification should update the existing record rather than create another record.
 
-Explain which components can be reused.
+Handle case sensitivity and SQL Server identifier normalization correctly without incorrectly treating distinct objects as identical.
 
-C. Existing Limitations
+2. Change fingerprint
 
-Identify what is currently missing for comprehensive DB object indexing, code relationship discovery, LLM enrichment, and chatbot DB knowledge retrieval.
+Generate a content fingerprint from relevant object information.
 
-D. Proposed Architecture
+The fingerprint should cover the information that materially affects the stored knowledge, including:
 
-Provide a practical architecture based on the existing application.
+- Object identity.
+- Relevant SQL definition or metadata signature.
+- Relevant dependencies.
+- Other information needed to determine whether the purpose or code usage needs refreshing.
 
-Explain the full process from SQL Server metadata discovery to code analysis, LLM enrichment, Qdrant indexing, and chatbot retrieval.
+Do not include volatile fields such as the current indexing timestamp.
 
-E. Proposed DB Object Chunk Structure
+For tables, calculate a suitable fingerprint from their relevant schema metadata and identity, without storing all column metadata permanently in Qdrant.
 
-Provide realistic examples of a table chunk, stored procedure chunk, view chunk, and code relationship information.
+For procedures, views, and functions, include their current definitions.
 
-Clearly separate verified metadata from generated descriptions.
+3. Incremental synchronization outcomes
 
-F. Relationship Discovery Strategy
+Every discovered object must fall into one of these categories:
 
-Explain how tables and stored procedures will be connected to server-side repositories, services, methods, controllers, and APIs.
+NEW:
+Object does not exist in the current index. Create its knowledge record.
 
-Explain limitations for dynamic SQL and indirect references.
+UNCHANGED:
+Object identity and relevant fingerprint match the current indexed record. Skip unnecessary processing.
 
-G. Chatbot Retrieval Strategy
+MODIFIED:
+Object exists but relevant information has changed. Update its existing record.
 
-Explain how the existing chatbot will retrieve DB object chunks and code chunks together and answer technical, location, and business-flow questions.
+DELETED:
+Object was previously indexed but is no longer present in the current database discovery result. Remove its stale record.
 
-H. Refresh and Synchronization Strategy
+FAILED:
+Object could not be processed. Preserve existing valid knowledge rather than deleting it because of a temporary failure.
 
-Explain how indexing, refresh, deduplication, stale object removal, and incremental updates should work.
+Make sure a partial discovery failure cannot be mistaken for a database object deletion.
 
-I. UI Changes
+Do not remove existing records until the discovery operation has completed successfully and the comparison is trustworthy.
 
-Specify the exact existing UI location where the DB Knowledge Base build/refresh action should be added.
+4. Avoid unnecessary LLM calls
 
-Avoid unnecessary UI redesign.
+The purpose generator must not run for every object on every indexing operation.
 
-J. Exact Implementation Plan
+Generate or refresh a description only when the relevant object definition, metadata, or necessary business evidence has changed.
 
-List the existing files to modify and any new files that would be needed.
+If an object remains unchanged, reuse its existing purpose and usage information.
 
-Explain what each change will do.
+If only unrelated code files change, do not regenerate descriptions for every DB object.
 
-K. Risks and Limitations
+Cache generated descriptions using suitable source fingerprints.
 
-List real technical risks, limitations, and any uncertainties discovered in the existing code.
-
-L. Test Strategy
-
-Provide a comprehensive test plan covering:
-
-- Multiple databases
-- Tables and SPs
-- Views and functions
-- Schema and definition changes
-- DB object deletion
-- Code references
-- Direct SQL
-- ORM usage
-- Dynamic SQL
-- Missing code references
-- LLM-generated descriptions
-- Unknown or uncertain purpose
-- Qdrant indexing and refresh
-- Duplicate prevention
-- Stale chunk removal
-- Retrieval by exact object name
-- Retrieval by natural-language purpose
-- Chatbot answers for DB location questions
-- Chatbot answers for DB usage questions
-- Chatbot answers for end-to-end application flow
-- Grounding and hallucination prevention
-- Read-only SQL access and safety
-- Partial failures and recovery
-
-For every major test group, explain expected behavior and the type of test that should be used.
+If the LLM is unavailable, preserve verified object information and existing valid descriptions where appropriate. Report incomplete enrichment without failing the entire indexing operation.
 
 ---
 
-12. Important Instructions
+PHASE 5 – INCREMENTAL CODE SYNCHRONIZATION
 
-- Inspect the actual existing implementation first.
-- Do not give a generic architecture proposal without source inspection.
-- Do not assume how the existing chatbot or Qdrant works.
-- Do not invent file paths, classes, methods, APIs, database objects, or current functionality.
-- Do not create a duplicate indexing system if an existing one can be extended.
-- Do not create a new chatbot.
-- Do not store actual production table data.
-- Do not make implementation changes in this task.
-- Do not write to Qdrant or SQL Server during discovery.
-- Clearly identify what is verified from source and what is a proposal.
-- Identify any important missing information that genuinely prevents a reliable design.
-- Ask only a small number of essential questions if necessary. Do not ask questions whose answers can be obtained by inspecting the project.
+The same incremental principle must apply to server-side code.
 
-Once the report is complete, wait for my approval before implementing anything.
+Inspect how the existing repository indexing system detects new commits, changed files, and deleted files.
 
-The goal is to make the existing NYBOSS ASEA chatbot capable of understanding the database structure, knowing where tables and stored procedures are located, explaining their purpose, and tracing how the server-side application uses them, using a comprehensive and grounded Database Knowledge Base in the existing Qdrant system.
+Reuse it.
+
+Expected behavior:
+
+- New source file: index the new file.
+- Modified source file: update its existing code chunks.
+- Deleted source file: remove stale code chunks.
+- Unchanged source file: skip it.
+- New stored procedure reference: associate the relevant DB object with the new code reference.
+- Removed stored procedure reference: remove the obsolete relationship.
+- Modified DB access logic: refresh the affected code usage summary.
+- New DB object: discover and associate it with matching code references.
+
+Do not re-embed the entire repository when only a few files change, if the existing indexing architecture supports incremental processing.
+
+If the current indexing system cannot reliably detect changes, identify the limitation and implement the smallest safe extension.
+
+Use stable file/chunk identities and content hashes.
+
+Do not use commit hash alone as proof that an individual file is unchanged. A branch can contain multiple commits, and a commit can modify many files.
+
+Use the appropriate file-level change detection supported by the actual source-control integration.
+
+Relationship refresh
+
+When code changes, determine which database objects may be affected.
+
+Recompute relationships for the affected files and update only the associated DB object records.
+
+Also consider periodic full reconciliation to correct any missed relationships.
+
+---
+
+PHASE 6 – BUILD AND REFRESH ORCHESTRATION
+
+Implement a database knowledge indexing service that coordinates the existing components.
+
+Do not duplicate existing SQL discovery or indexing services.
+
+The orchestration should:
+
+1. Validate the selected database and environment.
+2. Discover the current database objects.
+3. Compare them with the previous indexed state.
+4. Identify new, changed, unchanged, deleted, and failed objects.
+5. Obtain code references using existing repository indexing/analysis.
+6. Generate or reuse concise purpose descriptions only when necessary.
+7. Upsert new and modified records using stable identities.
+8. Remove genuinely deleted object records.
+9. Update affected DB-to-code relationships.
+10. Record synchronization results.
+11. Return a clear summary.
+
+Use the existing settings UI and add a meaningful Database Knowledge Build/Refresh action in the existing Knowledge Base section.
+
+The action should target the selected configured database.
+
+Show useful results such as:
+
+- Total discovered objects.
+- New objects.
+- Modified objects.
+- Unchanged/skipped objects.
+- Deleted objects.
+- Failed objects.
+- Purpose descriptions generated or refreshed.
+- Code references updated.
+- Last successful synchronization time.
+
+Avoid adding unnecessary pages or complex UI components.
+
+Use existing progress and task infrastructure where available.
+
+If synchronous execution cannot safely handle the actual expected workload, use the existing background task mechanism rather than introducing a separate job architecture.
+
+Do not impose an arbitrary object limit that silently leaves a database incompletely indexed. If a safety limit is necessary, report it explicitly and support continuation.
+
+---
+
+PHASE 7 – SQL SERVER DETAILS SHOULD BE RETRIEVED ON DEMAND
+
+The vector knowledge index should not become a duplicate SQL Server schema database.
+
+The existing SQL connector should remain responsible for detailed metadata retrieval.
+
+For example:
+
+When a future consumer needs:
+
+- All columns of a table.
+- Datatypes.
+- Nullability.
+- Primary keys.
+- Foreign keys.
+- Index definitions.
+- Full stored procedure definition.
+- Referenced objects.
+- Current database schema.
+
+It should use the stored database/schema/object identity to retrieve the latest information from SQL Server through existing read-only discovery methods.
+
+Do not permanently embed every column and datatype into the vector index merely because it might be useful later.
+
+Do not execute procedures or query business records to obtain this information.
+
+Keep the knowledge index lightweight and make detailed retrieval possible through reusable service methods.
+
+---
+
+PHASE 8 – FUTURE AGENTIC RAG READINESS (DESIGN ONLY)
+
+Do not implement chatbot changes or an agentic RAG system in this task.
+
+However, ensure the new knowledge structure is suitable for a future retrieval architecture.
+
+A future retrieval system may:
+
+1. Search Qdrant for relevant database objects and code references.
+2. Identify which additional information is required.
+3. Retrieve current detailed schema metadata from SQL Server.
+4. Retrieve relevant code chunks or source files.
+5. Follow verified relationships between database objects and code.
+6. Validate evidence before constructing an answer.
+
+Keep the database knowledge indexing service, object lookup methods, SQL metadata retrieval, and code reference retrieval reusable independently of the chatbot.
+
+Do not tightly couple the indexing service to chatbot prompt construction.
+
+In your implementation report, briefly explain how this architecture can support a future agentic RAG approach and what additional capabilities might be needed later.
+
+Do not implement those future capabilities now.
+
+---
+
+PHASE 9 – QDRANT AND STORAGE DECISIONS
+
+Use the existing asea knowledge collection if it supports the required functionality safely.
+
+Before creating another collection, evaluate:
+
+- Existing payload filtering.
+- Stable point identity.
+- Existing source types.
+- Existing code and SQL retrieval behavior.
+- Compatibility with current searches.
+- Ability to update and delete DB object records without affecting unrelated chunks.
+
+Do not create a separate database_objects registry collection merely for convenience if the existing collection can reliably maintain the compact records.
+
+If a separate registry is technically necessary, justify it before implementing it.
+
+Avoid maintaining duplicated copies of the same object information in multiple collections.
+
+Ensure that indexing can retrieve existing object identities and fingerprints efficiently.
+
+Do not change the embedding provider or model as part of this task without a demonstrated requirement.
+
+Preserve existing functionality and model configuration.
+
+---
+
+PHASE 10 – SAFETY AND RELIABILITY
+
+The implementation must guarantee:
+
+- Read-only access to the target SQL Server.
+- No INSERT, UPDATE, DELETE, CREATE, ALTER, or DROP against target database objects.
+- No execution of stored procedures for discovery.
+- No extraction of production business/customer/settlement records.
+- No logging of passwords or credentials.
+- No deletion of valid indexed knowledge because of a temporary discovery failure.
+- No cross-database mixing of objects.
+- No duplicate records after repeated indexing.
+- No stale records after a confirmed object deletion.
+- No unsupported business-purpose claims.
+- No accidental deletion of unrelated code or SharePoint/Jira knowledge.
+- Correct behavior after interrupted or partially failed indexing.
+
+Qdrant updates and deletions are allowed only for the intended ASEA knowledge index.
+
+Keep all existing database environment and connection safeguards.
+
+---
+
+PHASE 11 – TESTING
+
+Implement tests for the actual new functionality.
+
+At minimum, cover the following:
+
+Database object indexing
+
+1. New table discovered and indexed.
+2. New stored procedure discovered and indexed.
+3. New view discovered and indexed.
+4. Existing object remains unchanged and is skipped.
+5. Modified table schema updates the existing record.
+6. Modified procedure definition updates the existing record.
+7. Deleted object is removed.
+8. Temporary discovery failure does not delete existing knowledge.
+9. Identically named objects in different databases remain distinct.
+10. Objects with different schemas remain distinct.
+11. Repeated indexing does not create duplicates.
+
+LLM enrichment
+
+12. Purpose description is based on actual SQL/code evidence.
+13. Generic tautological descriptions are rejected or regenerated.
+14. Insufficient evidence results in an honest unknown/uncertain description.
+15. Unchanged objects do not trigger unnecessary LLM calls.
+16. LLM failure does not prevent verified metadata indexing.
+17. Changed source evidence triggers appropriate description refresh.
+
+Code synchronization
+
+18. New code file is indexed.
+19. Modified code file is updated.
+20. Deleted code file is removed.
+21. Unchanged code file is skipped.
+22. New SP reference updates DB object relationships.
+23. Removed SP reference removes obsolete relationships.
+24. A change to one file does not trigger unnecessary full repository reindexing.
+25. Existing code indexing remains functional.
+
+Safety and consistency
+
+26. Only read-only SQL metadata queries are issued.
+27. No business table records are extracted.
+28. Failed indexing preserves valid existing records.
+29. Interrupted synchronization can recover safely.
+30. One database's synchronization cannot delete another database's records.
+
+Performance
+
+31. Repeated indexing of an unchanged database avoids unnecessary embeddings and LLM calls.
+32. Large object sets are handled safely.
+33. Qdrant filtering and object lookup remain efficient.
+34. A full reconciliation corrects missed changes without regenerating all unchanged records.
+
+Also run relevant existing backend and frontend tests.
+
+Do not claim tests passed unless they were actually executed.
+
+---
+
+PHASE 12 – IMPLEMENTATION AND COMPLETION REPORT
+
+After implementation, provide:
+
+1. Actual architecture implemented.
+2. Existing components reused.
+3. New files created.
+4. Existing files modified.
+5. Database object record structure.
+6. Purpose generation approach.
+7. Code relationship discovery approach.
+8. Database incremental synchronization behavior.
+9. Code incremental synchronization behavior.
+10. Deletion and recovery handling.
+11. UI changes.
+12. Tests executed and their actual results.
+13. Any limitations remaining.
+14. How to use the new indexing action.
+15. How the architecture supports future agentic RAG.
+
+For every major change, identify the actual files, classes, methods, and APIs.
+
+Do not provide a report claiming functionality that has not been implemented or tested.
+
+Final Instructions
+
+- First inspect the actual current source code.
+- Validate your previous discovery report.
+- Correct any inaccurate assumptions.
+- Then implement the solution end-to-end.
+- Reuse existing infrastructure.
+- Keep the Qdrant database knowledge records small and meaningful.
+- Do not duplicate SQL metadata or repository indexing systems.
+- Prioritize reliable incremental synchronization.
+- Do not implement chatbot or agentic RAG functionality in this task.
+- Do not stop after planning; proceed with implementation after completing the inspection.
+- Do not make unnecessary UI or architectural changes.
+- Do not silently skip failures or report false success.
+
+The final result must provide a reliable, lightweight, incrementally maintained database knowledge index that can identify database objects, explain their actual business purpose, and connect them to verified application code references.
