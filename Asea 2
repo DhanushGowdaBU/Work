@@ -1,689 +1,678 @@
-NYBOSS ASEA – Lightweight Database Knowledge Indexing with Incremental DB and Code Synchronization
+NYBOSS ASEA – Database Knowledge Indexing Audit, Incremental Sync Verification, UI Status, Embedding Validation, and Real Integration Testing
 
-Objective
+The Database Knowledge Base indexing feature has already been implemented.
 
-We need to implement a lightweight Database Knowledge Base in the existing NYBOSS ASEA application using the existing SQL Server integration, Qdrant vector database, repository indexing infrastructure, and existing application architecture.
+Now I want you to thoroughly audit the existing implementation, verify whether it actually works correctly, fix any issues found, and perform proper testing.
 
-I have already provided you with your previous discovery report and implementation proposal.
+Do not assume your previous implementation is correct simply because it was completed.
 
-However, do not blindly implement that proposal.
+Inspect the actual current source code, verify the existing behavior, identify gaps, and then implement the required corrections.
 
-Some architectural decisions need to be simplified and corrected. First inspect the actual current code again, validate the previous findings, and understand all existing functionality. Then implement the solution using the best approach described below.
+This is a verification, improvement, and testing task. Do not redesign the entire ASEA application or create a duplicate indexing architecture.
 
-IMPORTANT: This task focuses on database knowledge discovery, indexing, meaningful object descriptions, code relationship identification, and incremental synchronization.
+PHASE 1 – AUDIT THE CURRENT IMPLEMENTATION
 
-Do not implement chatbot changes or an agentic chatbot as part of this task. We may introduce an advanced retrieval/agentic RAG approach in a future enhancement. Design the stored knowledge and available retrieval interfaces so they can support that future direction without requiring a complete redesign.
+Inspect the complete existing Database Knowledge indexing implementation.
 
----
+Verify:
 
-PHASE 1 – REINSPECT AND VERIFY THE EXISTING IMPLEMENTATION
-
-Before changing anything, inspect the current repository and verify the following components.
-
-SQL Server integration
-
-Inspect:
-
-- SQL Server connection management.
-- Environment and host configuration.
-- Read-only connection behavior.
-- Database discovery.
-- SQLServerDiscoveryService.
-- SQLServerService facade.
-- Existing metadata discovery.
-- Existing SQL definition retrieval.
-- Existing dependency discovery.
-- Existing schema snapshot and change detection.
-
-Understand exactly which SQL Server metadata can already be obtained.
-
-Do not duplicate existing functionality.
-
-Qdrant integration
-
-Inspect:
-
-- Existing Qdrant collection configuration.
-- Existing collection names.
-- Vector dimensions.
-- Embedding provider and model.
-- Existing payload structure.
-- Point ID generation.
-- Upsert implementation.
-- Search implementation.
-- Delete/filter capabilities.
-- Existing SQL indexing.
-- Existing code indexing.
-- Existing duplicate prevention.
-- Existing reindex and refresh behavior.
-
-Pay particular attention to the existing asea knowledge collection and SQL indexing implementation.
-
-Determine whether the existing collection can support lightweight database object records with structured payload metadata.
-
-Do not create a separate collection simply because it seems cleaner.
-
-Use the existing collection if it can satisfy the requirements without causing problems for existing code and SQL knowledge retrieval.
-
-If a separate collection is genuinely necessary, explain the reason and implement it only if it provides a concrete advantage.
-
-Existing code indexing
-
-Inspect:
-
-- Repository discovery.
-- Git/TFS/Bitbucket integration.
-- Current revision and commit tracking.
-- File-level change detection, if available.
-- File hashing.
-- Code chunking.
-- Stable point identities.
-- Deleted file handling.
-- Incremental indexing.
-- Database reference extraction from source code.
-- Existing repository metadata.
-
-Understand how new and modified source files are currently detected.
-
-Do not introduce a second independent code indexing pipeline.
-
-Settings UI
-
-Inspect the actual Vector DB Settings page and existing Knowledge Base cards.
-
-Identify the best place for a Database Knowledge indexing action.
-
-Reuse the existing UI and settings patterns.
-
-Do not create unnecessary pages, tabs, or navigation sections.
-
-Deliverable from Phase 1
-
-Before implementation, internally establish and document:
-
-1. Verified existing components.
-2. Components that can be reused.
-3. Existing limitations.
-4. Exact files requiring changes.
-5. Any new files genuinely required.
-6. The final implementation architecture.
-7. Risks and compatibility considerations.
-
-Then proceed to implementation.
-
-Do not stop after producing another generic discovery report. Do not wait for another approval for routine implementation decisions. If a genuinely blocking issue is discovered, explain it rather than making an unsafe assumption.
-
----
-
-PHASE 2 – DATABASE KNOWLEDGE DESIGN
-
-1. Discover all relevant database objects
-
-Use the existing SQL Server connection and discovery infrastructure.
-
-For each configured target database, discover relevant:
-
-- Tables.
-- Stored procedures.
-- Views.
-- Functions.
-- Other useful database objects supported by the existing discovery implementation.
-
-The system must identify objects using their actual database, schema, object type, and object name.
-
-Do not assume the application uses only stored procedures. Database access may occur through direct SQL, ORM mappings, shared data access libraries, or other patterns.
-
-Use existing SQL Server metadata discovery wherever possible.
-
-The database is the source of truth.
-
-Qdrant is only a searchable derived knowledge index.
-
-2. Keep Qdrant records lightweight
-
-This is a critical requirement.
-
-I do not want Qdrant to contain the complete SQL Server schema, every column, all datatypes, indexes, constraints, row counts, and complete SQL definitions for every object.
-
-The objective is to maintain enough information to identify an object, understand its purpose, and discover where it is referenced in the application.
-
-For each database object, store a compact record containing only essential information:
-
-- Database name.
-- Schema name.
-- Object name.
-- Object type.
-- Meaningful purpose/definition.
-- Concise code usage information, if discovered.
-- Actual repository and source file references.
-- Relevant class and method references, where available.
+- SQL Server database discovery.
+- Database object metadata discovery.
+- Table, stored procedure, view, and function indexing.
+- Purpose and code usage description generation.
+- Qdrant point creation and updates.
 - Stable object identity.
-- Content fingerprint.
-- Last indexed/verified information.
-- Source revision or version information where available.
+- Content fingerprint generation.
+- Database object deletion handling.
+- Incremental synchronization.
+- Bitbucket repository indexing.
+- Code file change detection.
+- Code-to-database object relationships.
+- Embedding generation.
+- Qdrant collection configuration.
+- Indexing progress and error handling.
+- Settings UI button and status handling.
+- Last indexing date and time.
+- Existing synchronization history.
 
-Store structured fields in the Qdrant payload and meaningful searchable text in the content used for embedding/search.
+For each item, identify the actual files, classes, methods, and API endpoints.
 
-Avoid unnecessarily large payloads and repeated information.
+Explain what is genuinely working and what is incomplete or incorrect.
 
-Do not store full source code or full SQL definitions in these lightweight database knowledge records.
+Do not rely on the previous implementation report. Verify the source code and actual runtime behavior.
 
-Do not store column names, datatypes, complete indexes, row counts, and other detailed schema metadata as permanent vector content unless an existing technical requirement makes a specific field necessary.
+After the audit, proceed with fixing the identified problems and testing the implementation.
 
-When detailed schema information is needed in a future retrieval workflow, it should be obtained from SQL Server through the existing read-only connector.
-
-The exact technical information must remain available from the source database, not depend on a potentially stale copy in Qdrant.
-
-3. Meaningful object definitions – very important
-
-Do not generate generic descriptions that merely repeat the object name.
-
-Examples of descriptions to avoid:
-
-- "Instrument table stores instrument details."
-- "Customer table stores customer information."
-- "This stored procedure is used by the server-side application."
-- "This table is accessed by a repository."
-
-These descriptions add almost no knowledge.
-
-The purpose/definition must explain the actual business meaning or responsibility of the object based on available SQL definitions and application logic.
-
-For a table, try to identify:
-
-- What business entity or concept it represents.
-- What role that entity plays in the application's business process.
-- Its actual responsibility, based on available evidence.
-
-For a stored procedure, try to identify:
-
-- What operation or business function it performs.
-- What result or outcome it produces.
-- Its relevant business purpose.
-
-For a view, explain what information or business perspective it exposes.
-
-For a function, explain its actual calculation or responsibility.
-
-Use SQL definitions and relevant source code as evidence.
-
-Do not assume a business purpose from the object name alone.
-
-Do not invent information.
-
-If evidence is insufficient, store a concise, honest description indicating that the business purpose could not be established confidently.
-
-Descriptions should normally be approximately 1–3 concise sentences.
-
-Avoid lengthy LLM-generated explanations.
-
-4. Keep purpose separate from code usage
-
-Do not mix the business definition with the technical location of the code.
-
-Maintain two separate concepts:
-
-Purpose / Definition
-
-What the database object actually represents or does from a business or functional perspective.
-
-Code Usage
-
-How the application interacts with the object.
-
-For code usage, store only useful concise information, for example:
-
-- Repository name.
-- Relative file path.
-- Class name.
-- Method name.
-- Actual access mechanism.
-- Brief explanation of the operation performed by the code.
-
-Do not copy the complete method implementation into the DB object record.
-
-Keep the existing code chunks in the code knowledge index.
-
-The purpose description must never say merely that an object is used in server-side code. Code usage belongs in its separate field.
-
-5. Evidence and confidence
-
-Keep a clear distinction between:
-
-- Verified database identity and metadata.
-- Business meaning derived from SQL definitions.
-- Code references established by source inspection.
-- LLM-inferred descriptions.
-- Uncertain or unverified relationships.
-
-Do not present an inferred business definition as an authoritative database fact.
-
-Where possible, retain compact evidence references that allow the description to be traced back to the source SQL object and relevant source code.
-
-Do not retain large repeated source definitions in the payload.
+Do not stop after producing a report.
 
 ---
 
-PHASE 3 – DATABASE TO SERVER-SIDE CODE RELATIONSHIPS
-
-The most important enrichment is to understand how the actual application uses the database objects.
-
-Inspect the configured server-side repositories and use the existing code indexing and analysis infrastructure.
-
-Identify relationships using available evidence, including:
-
-- Stored procedure names in C# code.
-- Direct SQL statements.
-- Repository and data access methods.
-- ORM entity mappings.
-- Entity/table mappings.
-- Service methods.
-- Controller/API flows.
-- Shared database access libraries.
-- Configuration-driven SQL references.
-- Indirect calls and dependencies where discoverable.
-
-For every discovered DB object, associate relevant code references where evidence exists.
-
-Example structure:
-
-Database object:
-DatabaseName.SchemaName.ObjectName
-
-Code references:
-
-- Repository: actual repository name.
-- File: relative file path.
-- Class: actual class.
-- Method: actual method.
-- Access mechanism: stored procedure/direct SQL/ORM/other.
-- Usage summary: short explanation of what the method does with the object.
-
-Do not invent relationships based on naming similarity alone.
-
-Do not claim that an entire API flow uses an object unless the relationship is supported by traceable code evidence.
-
-Distinguish direct references from inferred or indirect references.
-
-For dynamic SQL and difficult-to-resolve references, mark the relationship as uncertain rather than making a false assertion.
-
-Use the existing repository indexing and code analysis infrastructure wherever possible.
-
-Do not create a second full repository scanner if the current one can be extended.
-
----
-
-PHASE 4 – INCREMENTAL DATABASE INDEXING
+PHASE 2 – FIRST FULL INDEXING VS SUBSEQUENT INCREMENTAL INDEXING
 
 This is one of the most important requirements.
 
-New tables, stored procedures, views, and functions can be introduced every month. Existing objects can also be modified, renamed, or deleted.
+The first time the user clicks the Database Knowledge indexing button, the system should perform a full initial indexing.
 
-When I click the Database Knowledge indexing/build button again, the system MUST NOT process every existing object unnecessarily.
+It should discover all relevant objects in the selected database and all relevant source files in the configured Bitbucket repositories and branches.
 
-It must perform incremental synchronization.
+It should create the initial knowledge index in Qdrant.
 
-1. Stable object identity
+After the initial indexing is completed, subsequent indexing operations must be incremental.
 
-Generate a deterministic identity using the relevant combination of:
+The system must not regenerate embeddings, purpose descriptions, or code chunks for every existing unchanged object and file.
 
-- Database.
-- Schema.
-- Object type.
-- Object name.
+A. SQL Server incremental indexing
 
-The identity must remain stable when an object's definition changes.
+New tables, stored procedures, views, and functions can be introduced every month.
 
-Do not use the changing SQL definition or content hash as the permanent point ID.
+Existing objects can also be modified, renamed, or deleted.
 
-An object modification should update the existing record rather than create another record.
+The next indexing operation should correctly identify:
 
-Handle case sensitivity and SQL Server identifier normalization correctly without incorrectly treating distinct objects as identical.
+- New database objects.
+- Modified database objects.
+- Unchanged database objects.
+- Deleted database objects.
+- Objects that could not be processed because of a failure.
 
-2. Change fingerprint
+For SQL Server, determine whether the existing implementation uses a reliable change tracking mechanism or whether it performs a full metadata discovery.
 
-Generate a content fingerprint from relevant object information.
+A full metadata discovery is acceptable if necessary for reliable detection.
 
-The fingerprint should cover the information that materially affects the stored knowledge, including:
+However, it must not mean full reindexing.
 
-- Object identity.
-- Relevant SQL definition or metadata signature.
-- Relevant dependencies.
-- Other information needed to determine whether the purpose or code usage needs refreshing.
+The expected process is:
 
-Do not include volatile fields such as the current indexing timestamp.
+1. Connect to the selected database using the existing read-only SQL Server connection.
+2. Discover the current database object identities and relevant metadata signatures.
+3. Compare the discovered objects with the previous successful indexing state.
+4. Identify new, modified, unchanged, and deleted objects.
+5. Index new objects.
+6. Update changed objects.
+7. Skip unchanged objects without unnecessary embedding or LLM processing.
+8. Remove genuinely deleted object records.
+9. Preserve existing valid records if the discovery or indexing process fails.
+10. Record the synchronization result.
 
-For tables, calculate a suitable fingerprint from their relevant schema metadata and identity, without storing all column metadata permanently in Qdrant.
+Example:
 
-For procedures, views, and functions, include their current definitions.
+First indexing:
 
-3. Incremental synchronization outcomes
+- 500 database objects discovered.
+- 500 objects indexed.
 
-Every discovered object must fall into one of these categories:
+Next indexing:
 
-NEW:
-Object does not exist in the current index. Create its knowledge record.
-
-UNCHANGED:
-Object identity and relevant fingerprint match the current indexed record. Skip unnecessary processing.
-
-MODIFIED:
-Object exists but relevant information has changed. Update its existing record.
-
-DELETED:
-Object was previously indexed but is no longer present in the current database discovery result. Remove its stale record.
-
-FAILED:
-Object could not be processed. Preserve existing valid knowledge rather than deleting it because of a temporary failure.
-
-Make sure a partial discovery failure cannot be mistaken for a database object deletion.
-
-Do not remove existing records until the discovery operation has completed successfully and the comparison is trustworthy.
-
-4. Avoid unnecessary LLM calls
-
-The purpose generator must not run for every object on every indexing operation.
-
-Generate or refresh a description only when the relevant object definition, metadata, or necessary business evidence has changed.
-
-If an object remains unchanged, reuse its existing purpose and usage information.
-
-If only unrelated code files change, do not regenerate descriptions for every DB object.
-
-Cache generated descriptions using suitable source fingerprints.
-
-If the LLM is unavailable, preserve verified object information and existing valid descriptions where appropriate. Report incomplete enrichment without failing the entire indexing operation.
-
----
-
-PHASE 5 – INCREMENTAL CODE SYNCHRONIZATION
-
-The same incremental principle must apply to server-side code.
-
-Inspect how the existing repository indexing system detects new commits, changed files, and deleted files.
-
-Reuse it.
+- 3 new tables.
+- 2 modified stored procedures.
+- 1 deleted view.
+- 494 unchanged objects.
 
 Expected behavior:
 
-- New source file: index the new file.
-- Modified source file: update its existing code chunks.
-- Deleted source file: remove stale code chunks.
-- Unchanged source file: skip it.
-- New stored procedure reference: associate the relevant DB object with the new code reference.
-- Removed stored procedure reference: remove the obsolete relationship.
-- Modified DB access logic: refresh the affected code usage summary.
-- New DB object: discover and associate it with matching code references.
+- Index the 3 new tables.
+- Update the 2 changed procedures.
+- Remove the deleted view.
+- Skip the 494 unchanged objects.
+- Do not regenerate purpose descriptions or embeddings for unchanged objects.
 
-Do not re-embed the entire repository when only a few files change, if the existing indexing architecture supports incremental processing.
+The system may still inspect SQL Server metadata to establish that these objects are unchanged. The requirement is to avoid unnecessary processing and reindexing, not to avoid all metadata queries.
 
-If the current indexing system cannot reliably detect changes, identify the limitation and implement the smallest safe extension.
+B. SQL Server change detection correctness
 
-Use stable file/chunk identities and content hashes.
+Verify that the object fingerprint detects all changes that materially affect stored knowledge.
 
-Do not use commit hash alone as proof that an individual file is unchanged. A branch can contain multiple commits, and a commit can modify many files.
+For tables, consider:
 
-Use the appropriate file-level change detection supported by the actual source-control integration.
+- New columns.
+- Removed columns.
+- Changed datatypes.
+- Changed nullability.
+- Changed keys and relationships where relevant.
+- Object rename.
+- Relevant dependency changes.
 
-Relationship refresh
+For stored procedures, views, and functions, detect definition changes.
 
-When code changes, determine which database objects may be affected.
+Ensure the fingerprint does not include volatile indexing timestamps or unrelated information that causes unnecessary reindexing.
 
-Recompute relationships for the affected files and update only the associated DB object records.
+Use stable identities based on database, schema, object type, and object name.
 
-Also consider periodic full reconciliation to correct any missed relationships.
+A definition change must update the existing point rather than create a duplicate.
+
+A rename should be handled as a new identity and an obsolete identity removal, unless a reliable rename-detection mechanism already exists.
+
+Do not treat an incomplete metadata discovery as confirmation that an object has been deleted.
 
 ---
 
-PHASE 6 – BUILD AND REFRESH ORCHESTRATION
+PHASE 3 – BITBUCKET INCREMENTAL CODE INDEXING
 
-Implement a database knowledge indexing service that coordinates the existing components.
+Inspect the actual Bitbucket integration and current repository indexing implementation.
 
-Do not duplicate existing SQL discovery or indexing services.
+We have server-side source code in Bitbucket, and new or modified code can be introduced regularly.
 
-The orchestration should:
+I want subsequent indexing to detect only relevant changes and update the knowledge index accordingly.
 
-1. Validate the selected database and environment.
-2. Discover the current database objects.
-3. Compare them with the previous indexed state.
-4. Identify new, changed, unchanged, deleted, and failed objects.
-5. Obtain code references using existing repository indexing/analysis.
-6. Generate or reuse concise purpose descriptions only when necessary.
-7. Upsert new and modified records using stable identities.
-8. Remove genuinely deleted object records.
-9. Update affected DB-to-code relationships.
-10. Record synchronization results.
-11. Return a clear summary.
+A. Initial indexing
 
-Use the existing settings UI and add a meaningful Database Knowledge Build/Refresh action in the existing Knowledge Base section.
+On the first indexing operation:
 
-The action should target the selected configured database.
+- Identify configured repositories.
+- Identify configured branches.
+- Obtain the current repository revision.
+- Discover all relevant server-side source files.
+- Perform the existing code indexing and chunking process.
+- Store repository, branch, file, and revision information.
+- Maintain stable identities and file-level fingerprints.
+- Discover relevant SQL references and DB object relationships.
 
-Show useful results such as:
+B. Subsequent indexing
 
-- Total discovered objects.
-- New objects.
-- Modified objects.
-- Unchanged/skipped objects.
-- Deleted objects.
-- Failed objects.
+For each configured repository and branch:
+
+1. Read the previously successfully indexed revision.
+2. Obtain the current branch revision from Bitbucket.
+3. Determine changed files between the last successfully indexed revision and the current revision.
+4. Identify added, modified, deleted, renamed, and unchanged files.
+5. Index new files.
+6. Update changed files and their affected chunks.
+7. Remove stale chunks for deleted or renamed files.
+8. Skip unchanged files.
+9. Update affected database object code references and usage summaries.
+10. Save the new successfully indexed revision only after the indexing operation completes correctly.
+
+Do not use the latest commit hash alone as proof that all files must be reindexed.
+
+A branch may contain many commits, and a single commit may change multiple files.
+
+Use a reliable file-level change strategy supported by the existing Bitbucket integration.
+
+C. Git change detection
+
+Verify whether the implementation correctly handles:
+
+- Multiple commits since the previous indexing.
+- Added files.
+- Modified files.
+- Deleted files.
+- Renamed files.
+- Branch changes.
+- New commits with no relevant source changes.
+- A failed indexing operation.
+- Interrupted indexing.
+- A commit that modifies a database access method.
+- A new SQL stored procedure reference.
+- A removed SQL stored procedure reference.
+
+If the previous indexed commit is no longer an ancestor of the current branch because of force-push, rebase, or branch replacement, handle this safely.
+
+Use a full reconciliation or safe reindex fallback when incremental comparison cannot be trusted.
+
+Do not silently skip changes when the Git history comparison fails.
+
+D. Repository-level indexing state
+
+Maintain synchronization state for each repository and branch independently.
+
+Do not use a single global commit hash for multiple repositories.
+
+Store the last successfully indexed revision for each configured repository/branch.
+
+Ensure that a failed indexing operation does not advance the checkpoint and cause missed files on the next attempt.
+
+If a repository is removed from configuration, do not accidentally delete unrelated repository knowledge.
+
+---
+
+PHASE 4 – VERIFY DB AND CODE RELATIONSHIP REFRESH
+
+The database knowledge index contains purpose descriptions and references to server-side code.
+
+Verify that code changes update affected database object knowledge correctly.
+
+Examples:
+
+- A new repository method references an existing stored procedure.
+- A method stops calling a stored procedure.
+- A table reference changes from one object to another.
+- A stored procedure is newly introduced and called from server-side code.
+- A DB object is deleted.
+- A repository file is renamed.
+- A code method's behavior changes while the database object itself remains unchanged.
+
+The indexing process must refresh affected code references and usage summaries without regenerating all DB object descriptions unnecessarily.
+
+Keep the business purpose and code usage separate.
+
+Only regenerate a purpose description when the relevant business evidence or object definition has changed.
+
+If the code usage summary changes but the actual DB object purpose does not, update the usage information without unnecessarily re-embedding the unchanged business definition.
+
+---
+
+PHASE 5 – SETTINGS UI STATUS AND INDEXING LIFECYCLE
+
+I want the Database Knowledge indexing action to be available in the existing connection/settings area where the relevant SQL Server or Bitbucket connection is configured.
+
+Inspect the current UI and add the necessary status display without creating an unnecessary new page.
+
+When the user clicks the indexing/chunking button, the UI must clearly display the current operation state.
+
+Required states
+
+IDLE:
+No indexing operation is running.
+
+RUNNING:
+Indexing is currently in progress.
+
+COMPLETED:
+The indexing operation completed successfully.
+
+FAILED:
+The indexing operation failed.
+
+Do not show Completed before the backend operation has actually completed.
+
+Do not show Failed merely because the frontend timed out if the backend operation is still running. The frontend must query the actual operation status.
+
+Required UI information
+
+Display:
+
+- Current status.
+- Start date and time.
+- Last successful indexing date and time.
+- Current progress, where available.
+- Total discovered objects/files.
+- New objects/files.
+- Modified objects/files.
+- Unchanged objects/files skipped.
+- Deleted objects/files.
+- Failed objects/files.
 - Purpose descriptions generated or refreshed.
 - Code references updated.
-- Last successful synchronization time.
+- A concise completion or failure message.
 
-Avoid adding unnecessary pages or complex UI components.
+Example:
 
-Use existing progress and task infrastructure where available.
+Database Knowledge Indexing
 
-If synchronous execution cannot safely handle the actual expected workload, use the existing background task mechanism rather than introducing a separate job architecture.
+Status: Completed
 
-Do not impose an arbitrary object limit that silently leaves a database incompletely indexed. If a safety limit is necessary, report it explicitly and support continuation.
+Last Successful Indexing: 13-Dec-2026 04:20 PM
 
----
+Objects Discovered: 520
 
-PHASE 7 – SQL SERVER DETAILS SHOULD BE RETRIEVED ON DEMAND
+New: 3
 
-The vector knowledge index should not become a duplicate SQL Server schema database.
+Modified: 2
 
-The existing SQL connector should remain responsible for detailed metadata retrieval.
+Unchanged: 514
 
-For example:
+Deleted: 1
 
-When a future consumer needs:
+Failed: 0
 
-- All columns of a table.
-- Datatypes.
-- Nullability.
-- Primary keys.
-- Foreign keys.
-- Index definitions.
-- Full stored procedure definition.
-- Referenced objects.
-- Current database schema.
+The figures above are only illustrative.
 
-It should use the stored database/schema/object identity to retrieve the latest information from SQL Server through existing read-only discovery methods.
+Running status
 
-Do not permanently embed every column and datatype into the vector index merely because it might be useful later.
+When the user clicks the button:
 
-Do not execute procedures or query business records to obtain this information.
+- Immediately show Running.
+- Disable duplicate indexing actions for the same target while the operation is active.
+- Display progress as the backend reports it.
+- Keep the UI updated by polling or using the existing progress mechanism.
+- Allow the user to navigate away and return without losing the operation status.
+- Do not start another full indexing job accidentally.
 
-Keep the knowledge index lightweight and make detailed retrieval possible through reusable service methods.
+If the application already has task tracking or background job infrastructure, reuse it.
 
----
+Completed status
 
-PHASE 8 – FUTURE AGENTIC RAG READINESS (DESIGN ONLY)
+After a successful operation:
 
-Do not implement chatbot changes or an agentic RAG system in this task.
+- Show Completed.
+- Update the last successful indexing date and time.
+- Show the actual indexing summary.
+- Preserve the last successful timestamp until a new successful operation finishes.
 
-However, ensure the new knowledge structure is suitable for a future retrieval architecture.
+Failed status
 
-A future retrieval system may:
+If an indexing operation fails:
 
-1. Search Qdrant for relevant database objects and code references.
-2. Identify which additional information is required.
-3. Retrieve current detailed schema metadata from SQL Server.
-4. Retrieve relevant code chunks or source files.
-5. Follow verified relationships between database objects and code.
-6. Validate evidence before constructing an answer.
+- Show Failed.
+- Display a concise, useful error message.
+- Preserve the last successful indexing date and time.
+- Preserve valid existing indexed knowledge.
+- Do not mark the current revision or snapshot as successfully indexed.
+- Allow the user to retry.
 
-Keep the database knowledge indexing service, object lookup methods, SQL metadata retrieval, and code reference retrieval reusable independently of the chatbot.
+If the operation partially succeeded, clearly report partial completion and which items failed.
 
-Do not tightly couple the indexing service to chatbot prompt construction.
+Status persistence
 
-In your implementation report, briefly explain how this architecture can support a future agentic RAG approach and what additional capabilities might be needed later.
+Status must not exist only in Angular component memory.
 
-Do not implement those future capabilities now.
+If the user refreshes the page or navigates away, the system must be able to recover the actual task status from the backend.
 
----
+Store or reuse existing task and synchronization history mechanisms.
 
-PHASE 9 – QDRANT AND STORAGE DECISIONS
+Ensure the Last Successful Indexing timestamp represents an actual successful indexing operation, not the time the button was clicked.
 
-Use the existing asea knowledge collection if it supports the required functionality safely.
+Use a consistent timezone. Store timestamps in UTC where appropriate and display them in the user's configured/local timezone.
 
-Before creating another collection, evaluate:
-
-- Existing payload filtering.
-- Stable point identity.
-- Existing source types.
-- Existing code and SQL retrieval behavior.
-- Compatibility with current searches.
-- Ability to update and delete DB object records without affecting unrelated chunks.
-
-Do not create a separate database_objects registry collection merely for convenience if the existing collection can reliably maintain the compact records.
-
-If a separate registry is technically necessary, justify it before implementing it.
-
-Avoid maintaining duplicated copies of the same object information in multiple collections.
-
-Ensure that indexing can retrieve existing object identities and fingerprints efficiently.
-
-Do not change the embedding provider or model as part of this task without a demonstrated requirement.
-
-Preserve existing functionality and model configuration.
+Verify whether the existing sync-history API is functional and ensure the UI reads actual recorded indexing results.
 
 ---
 
-PHASE 10 – SAFETY AND RELIABILITY
+PHASE 6 – EMBEDDING AND QDRANT VALIDATION
 
-The implementation must guarantee:
+This requires a thorough technical audit.
 
-- Read-only access to the target SQL Server.
-- No INSERT, UPDATE, DELETE, CREATE, ALTER, or DROP against target database objects.
-- No execution of stored procedures for discovery.
-- No extraction of production business/customer/settlement records.
-- No logging of passwords or credentials.
-- No deletion of valid indexed knowledge because of a temporary discovery failure.
-- No cross-database mixing of objects.
-- No duplicate records after repeated indexing.
-- No stale records after a confirmed object deletion.
-- No unsupported business-purpose claims.
-- No accidental deletion of unrelated code or SharePoint/Jira knowledge.
-- Correct behavior after interrupted or partially failed indexing.
+The existing proposal mentioned:
 
-Qdrant updates and deletions are allowed only for the intended ASEA knowledge index.
+- Qdrant collection vector dimension of 1024.
+- Cosine distance.
+- Hash-based placeholder embeddings.
+- A real embedding provider/model potentially available through the existing LLM gateway.
 
-Keep all existing database environment and connection safeguards.
+Do not assume these details are still accurate.
+
+Inspect the actual implementation and runtime configuration.
+
+A. Verify actual embedding generation
+
+Determine:
+
+- Which embedding model is currently configured.
+- Whether it is a real semantic embedding model or a placeholder.
+- Whether the embedding is actually generated by the configured model.
+- Whether the indexing service uses that embedding implementation.
+- Whether the chatbot or retrieval API uses the same embedding model.
+- Whether embeddings are generated consistently for both indexing and search.
+- Whether model configuration is environment-specific.
+- Whether a hash-based embedding is accidentally still being used.
+- Whether any embedding failures are silently replaced with placeholder vectors.
+
+A deterministic hash vector must not be treated as a semantic embedding.
+
+If the system is currently using a placeholder embedding implementation, identify the exact impact and correct it only in a way that preserves existing functionality and avoids an unsafe collection migration.
+
+B. Verify vector dimension
+
+For every relevant collection, verify:
+
+- Configured vector dimension.
+- Actual embedding output dimension.
+- Qdrant collection vector configuration.
+- Whether the upsert payload matches the configured dimension.
+- Whether search/query vectors match the same dimension.
+- Whether all indexed records use compatible embedding configurations.
+- Whether a change of embedding model or dimension would invalidate existing vectors.
+
+If the collection is configured for 1024 dimensions, the actual embedding output must be 1024 dimensions.
+
+Do not assume a model name implies a particular dimension.
+
+Verify the actual response from the embedding provider.
+
+If the existing collection has incompatible vectors or configuration, do not silently delete or recreate it.
+
+Report the problem and implement a safe migration strategy if required.
+
+C. Verify embedding quality and behavior
+
+Test that:
+
+- The embedding provider returns a valid vector.
+- Vector length is correct.
+- All values are finite numeric values.
+- Empty or invalid input is handled safely.
+- Embedding failures are reported.
+- The same model/configuration is used consistently for indexing and retrieval.
+- Existing keyword search remains functional.
+- Vector or hybrid search is not incorrectly enabled when placeholder embeddings are still used.
+- A new indexing operation does not create incompatible vectors in the same collection.
+
+If semantic search is available, run a small controlled retrieval test to demonstrate that relevant content is retrieved based on meaning and not just exact keyword matching.
+
+Do not claim semantic search works merely because Qdrant supports vector search.
+
+D. Verify Qdrant point structure
+
+Inspect the actual stored points and confirm:
+
+- Stable point ID.
+- Source type.
+- Source identity.
+- Database/schema/object identity.
+- Repository/file identity where relevant.
+- Content fingerprint.
+- Purpose and code usage fields.
+- Last indexed metadata.
+- Embedding configuration or model/version metadata where appropriate.
+- Existing payload fields required by the current ASEA architecture.
+
+Ensure the database object identity and code file identity are stable.
+
+Verify that changed content updates existing points and deleted content removes obsolete points.
+
+Ensure repeated indexing does not create duplicates or orphaned old chunks.
+
+E. Compatibility
+
+Do not break existing SQL, SharePoint, Jira, or code knowledge indexing.
+
+Verify that the existing collection and payload schema still support all existing source types.
+
+If the current collection mixes embedding configurations or dimensions in a way that is unsafe, report the exact issue and implement the smallest safe correction.
 
 ---
 
-PHASE 11 – TESTING
+PHASE 7 – REAL INTEGRATION TESTING
 
-Implement tests for the actual new functionality.
+Do not rely only on mocked unit tests.
 
-At minimum, cover the following:
+I want you to test using actual available UAT7 SQL Server metadata and the real Bitbucket server-side repositories.
 
-Database object indexing
+First inspect the existing ASEA configuration and connection code to identify the UAT7 environment.
 
-1. New table discovered and indexed.
-2. New stored procedure discovered and indexed.
-3. New view discovered and indexed.
-4. Existing object remains unchanged and is skipped.
-5. Modified table schema updates the existing record.
-6. Modified procedure definition updates the existing record.
-7. Deleted object is removed.
-8. Temporary discovery failure does not delete existing knowledge.
-9. Identically named objects in different databases remain distinct.
-10. Objects with different schemas remain distinct.
-11. Repeated indexing does not create duplicates.
+Do not invent a connection string, server name, database name, repository name, or branch.
 
-LLM enrichment
+Use existing configuration and approved connection methods.
 
-12. Purpose description is based on actual SQL/code evidence.
-13. Generic tautological descriptions are rejected or regenerated.
-14. Insufficient evidence results in an honest unknown/uncertain description.
-15. Unchanged objects do not trigger unnecessary LLM calls.
-16. LLM failure does not prevent verified metadata indexing.
-17. Changed source evidence triggers appropriate description refresh.
+Do not print or expose passwords, tokens, or credentials.
 
-Code synchronization
+A. UAT7 database testing
 
-18. New code file is indexed.
-19. Modified code file is updated.
-20. Deleted code file is removed.
-21. Unchanged code file is skipped.
-22. New SP reference updates DB object relationships.
-23. Removed SP reference removes obsolete relationships.
-24. A change to one file does not trigger unnecessary full repository reindexing.
-25. Existing code indexing remains functional.
+Using the existing read-only SQL Server integration:
 
-Safety and consistency
+1. Connect to the actual configured UAT7 database.
+2. Verify the selected database and environment.
+3. Discover actual table, SP, view, and function metadata.
+4. Select a representative small set of real objects.
+5. Perform indexing against the intended Qdrant knowledge collection.
+6. Verify that actual object records are created.
+7. Inspect the resulting Qdrant payloads and vectors.
+8. Verify correct object identity, descriptions, and metadata.
+9. Compare the stored fingerprints with the discovered metadata.
+10. Confirm that no business/customer/settlement row data was extracted.
+11. Confirm that only read-only metadata discovery queries were used.
 
-26. Only read-only SQL metadata queries are issued.
-27. No business table records are extracted.
-28. Failed indexing preserves valid existing records.
-29. Interrupted synchronization can recover safely.
-30. One database's synchronization cannot delete another database's records.
+Use a small representative sample for controlled integration testing first.
 
-Performance
+Then test the real full or incremental indexing operation using the actual configured target, if it is safe and appropriate.
 
-31. Repeated indexing of an unchanged database avoids unnecessary embeddings and LLM calls.
-32. Large object sets are handled safely.
-33. Qdrant filtering and object lookup remain efficient.
-34. A full reconciliation corrects missed changes without regenerating all unchanged records.
+Do not perform writes to UAT7 SQL Server.
 
-Also run relevant existing backend and frontend tests.
+Do not execute stored procedures to discover their purpose.
 
-Do not claim tests passed unless they were actually executed.
+B. Bitbucket testing
+
+Use the existing Bitbucket integration and configured server-side repositories.
+
+Select a small representative set of real source files and verify:
+
+- Repository and branch identification.
+- Current revision.
+- File discovery.
+- SQL object reference extraction.
+- Code chunk creation.
+- Embedding generation.
+- Qdrant point creation.
+- Repository/file/method reference payloads.
+- Code-to-DB object relationships.
+
+Do not invent repository paths or commit IDs.
+
+Do not make commits, modify Bitbucket files, or push any changes.
+
+C. Real incremental test
+
+I specifically want to verify that the next indexing operation does not rebuild everything.
+
+Perform the following test where safe:
+
+1. Complete an initial indexing operation on a controlled real UAT7 database and a representative configured Bitbucket repository/branch.
+2. Record the discovered object count, indexed object count, file count, embedding calls, and stored revision/snapshot.
+3. Run indexing again without any changes.
+4. Verify that the operation identifies unchanged objects and files.
+5. Confirm that unnecessary embeddings and LLM purpose-generation calls are not repeated.
+6. Confirm that existing Qdrant points are reused and not duplicated.
+7. Verify that the last successful indexing time is updated correctly after the operation completes.
+
+If possible, use a controlled test branch or safe test fixture to simulate added/modified/deleted files.
+
+For database changes, do not modify UAT7 database objects merely to test indexing.
+
+Simulate database metadata changes in tests or use an existing approved test database.
+
+Clearly distinguish real UAT7 and Bitbucket testing from simulated change testing.
+
+D. Failure testing
+
+Test:
+
+- SQL Server connection failure.
+- Bitbucket connection failure.
+- Qdrant connection failure.
+- Embedding provider failure.
+- LLM purpose generation failure.
+- Partial object indexing failure.
+- Repository file indexing failure.
+- Interrupted operation.
+- Invalid or missing revision checkpoint.
+- Failed incremental comparison.
+- UI refresh during a running task.
+
+Verify that status and checkpoints remain correct and valid existing knowledge is preserved.
 
 ---
 
-PHASE 12 – IMPLEMENTATION AND COMPLETION REPORT
+PHASE 8 – TEST THE UI END-TO-END
 
-After implementation, provide:
+Verify the complete user workflow:
 
-1. Actual architecture implemented.
-2. Existing components reused.
-3. New files created.
-4. Existing files modified.
-5. Database object record structure.
-6. Purpose generation approach.
-7. Code relationship discovery approach.
-8. Database incremental synchronization behavior.
-9. Code incremental synchronization behavior.
-10. Deletion and recovery handling.
-11. UI changes.
-12. Tests executed and their actual results.
-13. Any limitations remaining.
-14. How to use the new indexing action.
-15. How the architecture supports future agentic RAG.
+1. Open the existing connection/settings page.
+2. Confirm the configured SQL Server and Bitbucket connection details are displayed correctly without exposing credentials.
+3. Click the Database Knowledge indexing action.
+4. Verify that the status immediately changes to Running.
+5. Verify that progress is displayed.
+6. Verify that the operation continues correctly if the page is refreshed or revisited.
+7. Verify that the final status changes to Completed only after success.
+8. Verify that the last successful indexing date/time is displayed.
+9. Run the indexing operation again without changes.
+10. Verify that the summary reports unchanged/skipped objects and files.
+11. Verify that a failure produces Failed and a useful error message.
+12. Verify that the previous successful timestamp is preserved after a failed operation.
+13. Verify that the user can retry safely.
 
-For every major change, identify the actual files, classes, methods, and APIs.
+Ensure the UI is not showing fake progress or a status that is only updated in frontend memory.
 
-Do not provide a report claiming functionality that has not been implemented or tested.
+---
 
-Final Instructions
+PHASE 9 – TESTING AND VALIDATION REPORT
 
-- First inspect the actual current source code.
-- Validate your previous discovery report.
-- Correct any inaccurate assumptions.
-- Then implement the solution end-to-end.
-- Reuse existing infrastructure.
-- Keep the Qdrant database knowledge records small and meaningful.
-- Do not duplicate SQL metadata or repository indexing systems.
-- Prioritize reliable incremental synchronization.
-- Do not implement chatbot or agentic RAG functionality in this task.
-- Do not stop after planning; proceed with implementation after completing the inspection.
-- Do not make unnecessary UI or architectural changes.
-- Do not silently skip failures or report false success.
+After implementing corrections, run relevant backend tests and frontend tests/builds.
 
-The final result must provide a reliable, lightweight, incrementally maintained database knowledge index that can identify database objects, explain their actual business purpose, and connect them to verified application code references.
+Do not claim that tests passed unless they were actually executed.
+
+Provide a detailed completion report containing:
+
+1. Existing implementation audit
+
+What was correct and what required fixing.
+
+2. SQL Server incremental indexing
+
+Explain how new, changed, unchanged, and deleted objects are identified.
+
+3. Bitbucket incremental indexing
+
+Explain how revisions and changed files are detected and how the last successful checkpoint is maintained.
+
+4. UI status handling
+
+Explain Running, Completed, Failed, progress, and last successful indexing date/time behavior.
+
+5. Embedding validation
+
+Report:
+
+- Actual configured embedding model.
+- Whether it is semantic or placeholder.
+- Actual vector dimension.
+- Qdrant collection dimension.
+- Distance configuration.
+- Indexing/search model consistency.
+- Any migration issues discovered.
+- Actual embedding validation results.
+
+6. Qdrant verification
+
+Report actual point structure, identity strategy, update/delete behavior, duplicate prevention, and synchronization state.
+
+7. Real integration testing
+
+Clearly report which tests were performed against actual UAT7 metadata and Bitbucket repositories.
+
+Identify the actual selected database/repository/branch without exposing secrets.
+
+8. Incremental test results
+
+Show the actual results of initial indexing and repeated unchanged indexing.
+
+Report actual counts of new, modified, unchanged, deleted, and failed objects/files.
+
+Report whether embeddings and LLM calls were avoided for unchanged items.
+
+9. Test results
+
+List executed backend tests, frontend tests, integration tests, and their actual results.
+
+10. Remaining limitations
+
+Clearly state any incomplete areas or tests that could not be performed due to unavailable connections, permissions, configuration, or other issues.
+
+Final instructions
+
+- Inspect the actual implementation first.
+- Verify all previous claims against the source.
+- Implement corrections rather than only writing a report.
+- Do not duplicate indexing infrastructure.
+- Do not reindex unchanged objects or files unnecessarily.
+- Do not use commit hash alone as file change detection.
+- Do not mark failed operations as successful.
+- Do not advance checkpoints before successful indexing.
+- Do not use placeholder embeddings as semantic vectors.
+- Verify actual embedding dimensions against Qdrant.
+- Use real UAT7 metadata and Bitbucket server-side code for integration tests where available.
+- Do not write to UAT7 SQL Server or modify Bitbucket repositories.
+- Do not expose credentials.
+- Preserve all existing ASEA functionality.
+- Report actual results, not assumed results.
+
+The final implementation must provide reliable incremental database and code synchronization, accurate indexing status, verified embedding/vector compatibility, and real integration testing.
