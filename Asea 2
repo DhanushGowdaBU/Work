@@ -1,585 +1,480 @@
-NYBOSS ASEA – Comprehensive Testing, Regression Verification, and Code Reviewer Accuracy Audit
+NYBOSS ASEA – Existing Chatbot Full Implementation Discovery, Architecture Audit, and Capability Documentation
 
 Objective
 
-NYBOSS ASEA now contains three code reviewer engines:
+We have already built a chatbot inside NYBOSS ASEA. Before adding or enhancing any chatbot features, I want you to perform a comprehensive investigation of the chatbot's current actual implementation.
 
-1. Angular / TypeScript Reviewer
-2. Python Reviewer
-3. .NET / C# Reviewer
+This task is for discovery, analysis, and documentation ONLY.
 
-The shared architecture and reviewer implementations have been developed. I now want you to perform a comprehensive testing and verification exercise covering all three reviewers.
+Do not implement new features, refactor code, redesign the UI, modify existing behavior, or create a new chatbot.
 
-The objective is to establish whether these reviewers actually work correctly, understand code changes and their relationships, identify real regressions, retrieve relevant context from unchanged files, and produce reliable findings.
+I need to understand everything about the chatbot that currently exists, including how it works internally, what capabilities are genuinely implemented, what integrations it uses, what its limitations are, and how all the components connect.
 
-Do not limit testing to existing unit tests or compilation. Test the actual reviewer behaviour using realistic code changes, repository relationships, regression scenarios, and end-to-end workflows.
+Do not rely on previous plans, assumptions, documentation alone, or UI appearance. Inspect the actual repository and trace the implementation from the frontend through the backend to the models, tools, databases, and external integrations.
 
-You are responsible for creating or adapting test fixtures, executing the tests, evaluating the results, identifying defects, fixing verified issues, and rerunning affected tests.
+1. Discover the chatbot's actual architecture
 
-Do not stop after generating a test plan. Continue through the complete testing and correction process.
+Inspect the existing NYBOSS ASEA project and identify:
 
----
-
-PART 1 – Inspect the Testing Infrastructure
-
-1. Inspect the actual implementation
-
-Before testing, inspect:
-
-- Shared review orchestration.
-- Angular analysis engine.
-- Python analysis engine.
-- .NET analysis engine.
-- Repository indexing and context discovery.
-- Bitbucket Data Center integration.
-- Diff retrieval and revision pinning.
-- Symbol and relationship discovery.
-- Context selection and expansion.
-- Deterministic analysis.
-- AI model invocation.
-- Finding verification and filtering.
-- SonarQube integration.
-- Review history and persistence.
-- Backend-to-frontend progress reporting.
-- Reviewer registry and UI selection.
-- Existing unit, integration and regression tests.
-
-Identify what is genuinely implemented and what is only partially supported.
-
-Do not assume a feature works merely because it has a class, method, configuration entry, or test.
-
-2. Establish the test strategy
-
-Use multiple testing levels.
-
-Unit tests
-
-Test individual parsers, symbol analyzers, relationship discovery, context builders, finding validators and common components.
-
-Integration tests
-
-Test communication between the repository adapter, language engine, context engine, model gateway, finding verification and persistence.
-
-End-to-end tests
-
-Test actual review workflows from a review request through diff retrieval, analysis, model invocation, findings and UI presentation.
-
-Reviewer accuracy tests
-
-Provide known code changes with known expected defects and expected relationships.
-
-Verify whether the reviewer detects the actual issue and whether its finding is technically correct.
-
-Regression tests
-
-Verify that existing working functionality has not been broken by shared architecture changes or the addition of the .NET reviewer.
-
-Use actual repository examples where practical and isolated synthetic repositories when a scenario is difficult to reproduce safely.
-
-Do not rely on one sample repository or one happy-path review.
-
----
-
-PART 2 – Shared Architecture Tests
-
-Perform at least the following 20 common test scenarios.
-
-A. Review workflow and repository integration
-
-1. Reviewer selection: Verify Angular, Python and .NET repositories invoke the correct analysis engine.
-
-2. PR review: Review a PR containing several changed files and verify that all relevant changes are analyzed.
-
-3. Cumulative diff: A PR contains multiple commits changing the same file. Verify the reviewer analyzes the cumulative change rather than reviewing each commit independently.
-
-4. Branch comparison: Compare source and target branches and verify the correct merge-base-based cumulative change is analyzed.
-
-5. Pinned revisions: Verify diff, source files, context, index and findings all use the correct pinned revisions.
-
-6. Stale review detection: Change the PR or branch while a review is running and verify that the review is marked stale or handled correctly.
-
-7. Added files: Verify newly added files are indexed and analyzed correctly.
-
-8. Deleted files: Verify deleted files are handled without attempting to analyze unavailable source as current code.
-
-9. Renamed files: Verify rename detection preserves relevant relationships and does not incorrectly treat the file as unrelated.
-
-10. Large repository: Verify bounded indexing, prioritization, cache behaviour and incomplete-index reporting.
-
-B. Context and relationship discovery
-
-11. Unchanged callers: Change a method and verify callers in unchanged files are discovered.
-
-12. Unchanged implementations: Change an interface or contract and verify relevant implementations in unchanged files are discovered.
-
-13. Shared models: Change a DTO or common model and verify downstream consumers are identified.
-
-14. Indirect relationships: Verify the reviewer can follow more than one relationship step when necessary.
-
-15. Same-name symbols: Create unrelated methods with the same name in different classes and verify they are not incorrectly reported as confirmed callers.
-
-16. Context selection: Verify the reviewer prioritizes relevant files over arbitrary nearby or first-indexed files.
-
-17. Context truncation: Test large files and context limits. Verify important evidence is not silently truncated.
-
-18. Index cache: Verify cached indexes are reused for the same pinned revision and invalidated for different revisions.
-
-C. AI and finding quality
-
-19. Finding verification: Verify generated findings against actual source evidence and changed lines.
-
-20. False-positive filtering: Introduce an existing defect unrelated to the change and verify it is not reported as a newly introduced regression.
-
-For every scenario, record the expected behaviour, actual result, pass/fail status and evidence.
-
----
-
-PART 3 – Angular / TypeScript Reviewer Tests
-
-Perform at least the following 30 scenarios.
-
-Use representative Angular code with multiple components, services, templates, shared models, API clients and test files.
-
-A. TypeScript semantic and structural analysis
-
-1. Function signature change: Change a function parameter or return type and verify all relevant callers are identified.
-
-2. Cross-file type incompatibility: Change a DTO property type and introduce an incompatible value in an unchanged consumer.
-
-3. Interface contract: Change an interface and verify affected implementations and consumers are discovered.
-
-4. Inheritance and override: Change a base class method and verify derived classes and overridden methods are identified.
-
-5. Generic type change: Change a generic type or constraint and verify dependent usages are identified.
-
-6. Overloaded methods: Change one overload and verify the reviewer distinguishes relevant call sites from unrelated overloads.
-
-7. Union and optional types: Introduce an incompatible union, optional-property or null-handling change and verify appropriate analysis.
-
-8. Import and export relationships: Change a symbol exported through an index/barrel file and verify indirect consumers are discovered.
-
-9. Module resolution: Verify correct resolution of relative imports, aliases and tsconfig path mappings.
-
-10. TypeScript compiler diagnostics: Where semantic analysis is implemented, verify actual compiler diagnostics are used correctly and distinguished from AI findings.
-
-B. Angular-specific analysis
-
-11. Component template binding: Rename or remove a component property referenced by its template and verify the reviewer detects the regression.
-
-12. Event handler: Change a component event handler signature or behaviour and verify the template relationship is considered.
-
-13. Dependency injection: Change a service constructor or injected dependency and verify affected components and registrations are identified.
-
-14. Provider registration: Remove or alter a required provider and verify the reviewer detects a possible runtime injection failure.
-
-15. Standalone component: Change a standalone component import or dependency and verify relevant template and consumer relationships.
-
-16. NgModule relationship: Change a declaration, export or import and verify affected components are identified.
-
-17. Angular lifecycle: Introduce an incorrect lifecycle or initialization change and verify behavioural risks are identified where supported.
-
-18. OnPush change detection: Introduce a state mutation or update pattern that may fail to trigger expected rendering and verify the reviewer identifies it when evidence supports the finding.
-
-19. Reactive forms: Change a validator or form-control contract and verify related form bindings and validation behaviour are considered.
-
-20. RxJS subscription: Introduce a subscription lifecycle or error-handling regression and verify the reviewer detects it.
-
-21. Observable transformation: Change an observable transformation or return type and verify consumers and async behaviour are considered.
-
-22. Angular routing: Change a route, guard, resolver or lazy-loaded component relationship and verify affected navigation is identified.
-
-23. Shared state/service: Change shared service behaviour and verify components depending on that state are identified.
-
-24. Component selector: Change a selector and verify references in templates or other component usage are discovered.
-
-C. API, testing and finding accuracy
-
-25. API request DTO: Change a request model property and verify the API service and consumers are identified.
-
-26. API response DTO: Change a response property and verify dependent components and services are identified.
-
-27. Backend contract: Introduce a mismatch with an available backend API contract and verify the reviewer identifies a potential integration regression.
-
-28. Unit test association: Change a component or service and verify relevant tests and mocks are discovered.
-
-29. False positive: Create a same-name property or method in an unrelated component and verify it is not reported as a confirmed dependency.
-
-30. Actual regression: Introduce a realistic cross-file Angular regression requiring unchanged-file context and verify the reviewer produces a correct finding with evidence and a valid location.
-
-For every scenario, verify whether the issue is detected by structural analysis, semantic analysis, deterministic checks or AI review.
-
-Do not claim full TypeScript semantic capability if the implementation is still structural or relationship-based.
-
----
-
-PART 4 – Python Reviewer Tests
-
-Perform at least the following 30 scenarios.
-
-Use representative Python repositories with packages, subpackages, service modules, data models, API routes, tests and configuration.
-
-A. Import and symbol analysis
-
-1. Absolute imports: Verify symbols are resolved across normal package imports.
-
-2. Relative imports: Verify imports such as parent and sibling package imports resolve correctly.
-
-3. Subpackage imports: Verify symbols imported through subpackages and init.py are discovered.
-
-4. Re-exports: Change a symbol exported through a package barrel or re-export and verify consumers are identified.
-
-5. Cross-file callers: Change a function and verify callers in unchanged files are discovered.
-
-6. Class inheritance: Change a base class method and verify derived classes and overrides are identified.
-
-7. Abstract classes and protocols: Change an abstract method or protocol contract and verify relevant implementations are discovered.
-
-8. Signature changes: Change parameters, defaults, annotations or return values and verify affected callers are identified.
-
-9. Keyword arguments: Change a parameter name and verify callers using keyword arguments are discovered.
-
-10. Generic and typed models: Change a generic type or typed model contract and verify relevant consumers are identified where supported.
-
-B. Python execution behaviour
-
-11. Decorator behaviour: Change a decorator and verify wrapped functions and affected execution behaviour are considered.
-
-12. Async function: Change an async method and verify relevant await chains and callers are identified.
-
-13. Exception propagation: Introduce a change that swallows or incorrectly propagates an exception and verify the reviewer detects it.
-
-14. Context manager: Change resource handling and verify potential disposal or cleanup problems are identified.
-
-15. Generator behaviour: Change a generator's return/yield behaviour and verify consumers are considered.
-
-16. Mutable default argument: Introduce a mutable default that causes shared-state behaviour and verify the issue is detected where the check is implemented.
-
-17. Dynamic import: Verify dynamic import relationships are identified where possible and uncertainty is reported where they cannot be resolved.
-
-18. Reflection or indirect invocation: Verify indirect method invocation is not incorrectly presented as a confirmed direct call.
-
-19. Shared mutable state: Change a shared object or global state and verify relevant consumers are identified where supported.
-
-20. Configuration-dependent behaviour: Change a configuration key or default and verify relevant consumers are considered.
-
-C. Framework and contract analysis
-
-21. FastAPI route: Change a route handler or request/response contract and verify route relationships are discovered.
-
-22. Pydantic model: Change a model property or validation rule and verify affected consumers are identified.
-
-23. ORM model: Change a model field and verify related query and consumer code is considered.
-
-24. External API client: Change an API request/response contract and verify relevant callers and data mappings are identified.
-
-25. Background task: Change a task payload or execution contract and verify related producer and consumer relationships are considered.
-
-26. Dependency injection: Change a registered dependency or provider and verify consumers are identified where the repository uses DI patterns.
-
-D. Tests and review quality
-
-27. Test association: Change a source function and verify relevant tests and mocks are discovered.
-
-28. Missing test coverage: Introduce a real regression in a function with limited tests and verify the reviewer identifies the defect without inventing tests that do not exist.
-
-29. False positive: Create unrelated same-name functions or classes and verify they are not treated as confirmed dependencies.
-
-30. Actual regression: Introduce a realistic cross-file Python regression requiring unchanged-file context and verify the reviewer produces a correct finding with evidence and a valid location.
-
-For every scenario, verify the reviewer understands the actual Python relationships rather than relying solely on import lists or matching names.
-
-Do not assume every Python repository uses FastAPI, Pydantic, ORM or a particular dependency injection framework.
-
----
-
-PART 5 – .NET / C# Reviewer Tests
-
-Perform at least the following 30 scenarios.
-
-The target reviewer is designed for .NET 10 and the NYBOSS NextGen Server monorepo.
-
-Use actual repository examples where practical and isolated synthetic fixtures where necessary.
-
-A. C# semantic analysis
-
-1. Method signature change: Change a method parameter or return type and verify callers across files and projects are identified.
-
-2. Overload resolution: Change an overload and verify the reviewer identifies affected call sites using the actual resolved overload where semantic analysis is available.
-
-3. Interface change: Change an interface contract and verify implementations and consumers are identified.
-
-4. Inheritance: Change a base class method and verify derived classes and overrides are identified.
-
-5. Generic constraints: Change a generic type or constraint and verify affected usages are identified.
-
-6. Extension method: Change an extension method and verify relevant invocation sites are discovered.
-
-7. Nullability: Introduce a real nullable reference or null-handling regression and verify compiler or reviewer analysis identifies it.
-
-8. Type conversion: Introduce an incompatible or unsafe conversion and verify appropriate analysis.
-
-9. Partial classes: Change one part of a partial class and verify the reviewer understands the combined type where supported.
-
-10. Project references: Change a shared project contract and verify consumers in dependent projects are identified.
-
-B. Dependency injection and execution behaviour
-
-11. Constructor injection: Change a service constructor and verify affected registrations and consumers are discovered.
-
-12. Interface registration: Remove or change an interface-to-implementation registration and verify a potential DI failure is identified.
-
-13. Service lifetime: Introduce an incorrect scoped/singleton/transient dependency relationship and verify the reviewer identifies the potential runtime problem.
-
-14. Static service locator: Change a service resolved through a static service locator and verify indirect dependency analysis is considered.
-
-15. Async/await: Introduce an async regression and verify relevant callers and execution behaviour are analyzed.
-
-16. Unawaited task: Introduce an actual fire-and-forget or unawaited-task defect and verify it is identified where appropriate.
-
-17. Exception propagation: Change exception handling and verify a meaningful regression is detected.
-
-18. Resource disposal: Introduce an incorrect IDisposable or IAsyncDisposable usage and verify the reviewer identifies the resource-handling problem.
-
-19. LINQ deferred execution: Introduce a meaningful deferred-execution or repeated-enumeration regression and verify analysis is accurate.
-
-20. Shared state/concurrency: Introduce an actual shared-state or concurrency problem and verify the reviewer identifies it where supported.
-
-C. NYBOSS architecture and integrations
-
-21. Controller → service → repository: Change a controller or service contract and verify the relevant service, repository and consumers are discovered.
-
-22. Dapper stored procedure: Change a stored-procedure name or command parameter and verify the reviewer identifies relevant repository calls and contracts.
-
-23. DTO/result mapping: Change a DTO or Dapper result model and verify relevant mapping and consumers are identified.
-
-24. API route and authorization: Change route, HTTP method, authorization roles or response contract and verify potential breaking changes are detected.
-
-25. Kafka contract: Change a message payload or serialization contract and verify relevant producers and consumers are discovered.
-
-26. WCF/Refit integration: Change an available client contract or endpoint configuration and verify relevant consumers are identified.
-
-D. Build, tests and review quality
-
-27. .NET 10 project configuration: Verify the reviewer identifies target framework, C# language version, project references, central package management and relevant build configuration correctly.
-
-28. Compiler diagnostics: Introduce a compile-time error and verify actual .NET compiler diagnostics are reported accurately when the build is available.
-
-29. Unit tests and mocks: Change a service or repository and verify relevant tests, fixtures and mocks are discovered.
-
-30. Actual cross-project regression: Introduce a realistic NYBOSS-style regression requiring unchanged-file context and verify the reviewer identifies the issue with correct evidence, file path and line reference.
-
-For every scenario, distinguish actual Roslyn semantic analysis from structural matching or AI inference.
-
-If a scenario cannot be reliably analyzed with the current implementation, document the limitation instead of inventing a successful result.
-
----
-
-PART 6 – Finding Quality and Confidence
-
-1. Validate every reported finding
-
-For each reviewer, verify:
-
-- The finding corresponds to an actual source issue.
-- The issue is related to the reviewed change.
-- The source file exists at the pinned revision.
-- The line reference is valid.
-- The explanation matches the code behaviour.
-- The impact is technically reasonable.
-- The recommended fix is relevant.
-- The reviewer did not confuse an unrelated same-name method with a caller.
-- The reviewer did not report an existing defect as a new regression.
-- The finding is supported by the context actually provided to the model.
-
-2. Verify false-positive filtering
-
-Test examples where:
-
-- Similar names exist in unrelated modules.
-- A method is used only in test code.
-- A dependency is conditionally registered.
-- A symbol is imported but not used.
-- A pre-existing defect exists in an unchanged file.
-- A code change is safe despite looking suspicious structurally.
-
-The reviewer should avoid reporting uncertain relationships as confirmed defects.
-
-3. Verify confidence and status
-
-Ensure that:
-
-- Confirmed issues have source evidence.
-- Likely issues have strong but incomplete evidence.
-- Potential issues are clearly marked as uncertain.
-- Suggestions are not reported as bugs.
-- Unresolved dependencies are documented honestly.
-
----
-
-PART 7 – End-to-End ASEA UI and Backend Testing
-
-Perform at least the following 15 end-to-end scenarios.
-
-1. Select Angular reviewer and complete a real review workflow.
-2. Select Python reviewer and complete a real review workflow.
-3. Select .NET reviewer and complete a real review workflow.
-4. Verify repository selection and language detection are correct.
-5. Verify PR Review and Branch Comparison invoke the correct workflow.
-6. Verify cumulative diff retrieval remains correct.
-7. Verify pinned revision consistency across all engines.
-8. Verify selected reviewer model is actually invoked.
-9. Verify SonarQube can be enabled or disabled without mixing its findings with AI findings.
-10. Verify progress updates reflect actual backend work.
-11. Verify review cancellation behaves correctly.
-12. Verify failures are reported honestly and do not produce fabricated completed reviews.
-13. Verify findings are persisted and review history displays them correctly.
-14. Verify task details and logs correspond to the actual review execution.
-15. Verify the UI handles large findings lists, partial indexing and unresolved analysis without misleading the user.
-
-Do not redesign the UI unless a real defect prevents the workflow from working.
-
----
-
-PART 8 – Test execution and correction process
-
-1. Execute the complete testing process
-
-Follow this sequence continuously:
-
-1. Inspect current tests and implementation.
-2. Establish the current working baseline.
-3. Create missing test fixtures.
-4. Execute common architecture tests.
-5. Execute Angular tests.
-6. Execute Python tests.
-7. Execute .NET tests.
-8. Execute end-to-end workflows.
-9. Identify failures and their root causes.
-10. Fix verified defects.
-11. Rerun failed tests.
-12. Rerun relevant regression tests.
-13. Execute the complete available test suite.
-14. Provide the final report.
-
-Do not stop after writing test cases or running the first batch of tests.
-
-Do not wait for my approval after each test group.
-
-2. Test environment safety
-
-- Do not run destructive operations.
-- Do not write to shared production or staging databases.
-- Do not publish Bitbucket comments.
-- Do not send real Kafka messages.
-- Do not call external production APIs.
-- Do not change shared configuration or deployment settings.
-- Use mocks, isolated fixtures or safe test environments where necessary.
-- Do not expose credentials or tokens in logs.
-
-For .NET, verify actual .NET 10 SDK availability and dependency restore requirements before build testing.
-
-If the repository is still on .NET 8 while migration is pending, do not claim .NET 10 build verification has succeeded. Test the reviewer logic separately and clearly report the limitation.
-
-3. Strict testing rules
-
-- Do not mark tests as passed without evidence.
-- Do not claim full semantic analysis if only structural analysis is available.
-- Do not claim complete repository indexing if the index is bounded.
-- Do not fabricate missing source relationships.
-- Do not weaken existing tests to make the implementation pass.
-- Do not silently skip failed tests.
-- Do not hide test failures.
-- Do not change expected results merely to match current reviewer behaviour.
-- Do not remove existing functionality just because it is difficult to test.
-- Do not introduce unnecessary dependencies.
-- Do not report a successful review when the backend failed or context retrieval was incomplete.
-
----
-
-PART 9 – Final test report
-
-At the end, provide a structured report containing:
-
-A. Common architecture
-
-- Shared functionality tested.
-- Common architecture defects found.
-- Common functionality working correctly.
-
-B. Angular reviewer
-
-- Total scenarios executed.
-- Passed.
-- Failed.
-- Blocked.
-- Important defects found and fixed.
-- Remaining limitations.
-- Actual semantic-analysis capability.
-
-C. Python reviewer
-
-- Total scenarios executed.
-- Passed.
-- Failed.
-- Blocked.
-- Important defects found and fixed.
-- Remaining limitations.
-- Actual relationship and import-analysis capability.
-
-D. .NET reviewer
-
-- Total scenarios executed.
-- Passed.
-- Failed.
-- Blocked.
-- Important defects found and fixed.
-- Remaining limitations.
-- Actual Roslyn semantic-analysis capability.
-- Actual .NET 10 build verification status.
-
-E. End-to-end ASEA
-
-- Actual UI/backend workflows tested.
-- Reviewer selection.
-- Model invocation.
-- Progress.
-- Persistence.
-- Findings.
-- SonarQube.
-- History.
-- Cancellation and error handling.
-
-F. Test result summary
-
-Provide a table with:
-
-- Test ID.
-- Reviewer or common component.
-- Scenario.
-- Expected result.
-- Actual result.
-- Status.
-- Evidence.
-- Failure root cause, if applicable.
-
-G. Final assessment
-
-Clearly state:
-
-- Whether all three reviewers work.
-- Whether existing Angular and Python functionality has regressed.
-- Whether the .NET reviewer is properly integrated.
-- Whether cross-file impact analysis works.
-- Whether findings are evidence-backed.
-- Which important scenarios remain unsupported.
-- Whether any tests were not executed and why.
-
-Final instruction
-
-I want actual testing, not a theoretical testing plan.
-
-Create and execute the necessary tests, verify reviewer behaviour, fix genuine defects, rerun regression tests, and report the actual results.
-
-Continue until the available testing and correction work is complete. Do not stop after the first test group or provide a plan asking me to approve the next stage.
-
-Be honest about what was tested, what passed, what failed, and what remains unverified.
+- Frontend framework, chatbot components, pages, and related services.
+- Backend framework, chatbot routes, controllers, services, and orchestration components.
+- Whether the chatbot is a single LLM request-response flow or an agentic/multi-step system.
+- Whether multiple agents, tools, workflows, or specialized services are involved.
+- How frontend requests reach the backend.
+- How the backend processes a user message and generates a response.
+- How the response is returned to the frontend.
+- Whether streaming is implemented or responses are returned only after completion.
+- Whether the chatbot shares common infrastructure with the existing Jira analysis, code reviewer, RAG, coding, or other ASEA features.
+- Whether chatbot logic is isolated or tightly coupled to other ASEA modules.
+
+Identify the actual files, classes, functions, modules, and API endpoints responsible for each part.
+
+2. Trace the complete message execution flow
+
+Trace a real chatbot message through the code from start to finish.
+
+Document the exact sequence:
+
+1. User opens the chatbot.
+2. Frontend initializes the chat session.
+3. User enters a message.
+4. Frontend validates and sends the request.
+5. Backend receives the request.
+6. User/session/conversation context is loaded.
+7. Chat history is collected or prepared.
+8. System prompt and other instructions are assembled.
+9. Relevant knowledge or documents are retrieved, if applicable.
+10. Tools or agents are selected or invoked, if applicable.
+11. Model request is constructed.
+12. Configured model or models are called.
+13. Tool results or retrieved context are incorporated.
+14. Additional model calls or reasoning steps occur, if implemented.
+15. Final response is produced.
+16. Response, sources, metadata, and history are saved, if applicable.
+17. Response is sent back to the frontend.
+18. UI displays the response and any supporting information.
+
+Show the real execution order and distinguish optional paths from the normal flow.
+
+Identify which steps are implemented, which are conditional, and which are not present.
+
+3. Model and LLM configuration
+
+Investigate the chatbot's actual model integration.
+
+Find and document:
+
+- Which LLM provider, gateway, API, or internal service is used.
+- The exact configured model names and IDs.
+- Whether the chatbot uses one model or multiple models.
+- Whether model selection is configurable by the user, admin, environment, or backend.
+- Whether different models are used for planning, answering, tool calling, summarization, or other tasks.
+- Whether model fallback or retry logic exists.
+- Whether temperature, top-p, token limits, timeout, and other generation settings are configured.
+- How prompts are passed to the model.
+- Whether model calls use streaming.
+- Whether tool calling uses native model function-calling or a custom implementation.
+- Whether the model configuration is hardcoded, database-driven, or loaded from environment/config files.
+- How errors, timeouts, rate limits, and unavailable models are handled.
+- Whether actual model usage is logged and visible to the user.
+
+Do not expose secrets, API keys, credentials, or tokens. Report configuration names and safe metadata only.
+
+4. System prompts and chatbot instructions
+
+Inspect all actual prompts and instructions used by the chatbot.
+
+Find:
+
+- Main system prompt.
+- Developer or application-level instructions.
+- Agent-specific prompts, if any.
+- Tool descriptions and tool-use instructions.
+- Prompt templates for RAG or document-based answering.
+- Conversation summarization prompts.
+- Any prompt used to classify user requests or choose workflows.
+- Whether prompts are assembled dynamically from user, project, repository, or session context.
+- Whether prompts differ depending on the selected feature or user request.
+- Whether there are instructions to restrict responses to NYBOSS knowledge or codebase information.
+- Whether prompt versions or prompt configuration are stored centrally.
+
+Explain what each prompt is intended to do and where it is actually used.
+
+Identify any duplicated, conflicting, unused, or outdated prompt definitions.
+
+5. Chatbot knowledge and RAG capabilities
+
+Investigate whether the chatbot uses RAG, document search, vector search, or other knowledge-retrieval methods.
+
+If RAG exists, document the actual implementation:
+
+- Knowledge sources currently connected.
+- SharePoint integration, if implemented.
+- SQL Server or database knowledge integration, if implemented.
+- Local document or repository knowledge.
+- Jira, Bitbucket, TFS, or other knowledge sources, if implemented.
+- Supported file/document formats.
+- Document ingestion and extraction process.
+- Chunking strategy and chunk sizes.
+- Metadata stored for documents and chunks.
+- Embedding model actually used.
+- Vector database actually used.
+- Keyword, dense, hybrid, or other retrieval methods.
+- Search filters and metadata filters.
+- Top-K or retrieval limits.
+- Reranking, if implemented.
+- How retrieved content is inserted into the model prompt.
+- Whether the chatbot can answer from multiple documents at once.
+- Whether document references, citations, source names, or links are returned to the user.
+- How outdated or duplicate documents are handled.
+- Whether indexing and retrieval are incremental or full-refresh.
+- Whether retrieval is performed on every message or only for selected requests.
+- How the chatbot behaves when no relevant information is found.
+
+If there is no RAG or only a partial implementation, clearly state that.
+
+Do not confuse the existence of a vector database or indexing service with the chatbot actually using it.
+
+6. Tools, agents, and external integrations
+
+Identify every tool, function, agent, or external service the chatbot can actually invoke.
+
+For each one, report:
+
+- Name.
+- Purpose.
+- Input parameters.
+- Output format.
+- Calling mechanism.
+- Which model or component decides to invoke it.
+- Whether it is invoked automatically, through explicit user action, or through a fixed workflow.
+- Whether it can perform read-only operations or modify data.
+- Whether it requires user confirmation.
+- Whether errors and failures are handled.
+- Whether tool results are included in the model's next prompt.
+- Whether the user can see which tools were invoked.
+
+Inspect possible integrations such as:
+
+- SQL MCP or database querying.
+- SharePoint search.
+- Jira.
+- Bitbucket or TFS.
+- Repository/code search.
+- Document retrieval.
+- Code review or coding workflows.
+- Other ASEA internal agents and services.
+
+Only report integrations that are genuinely wired into the chatbot's execution path.
+
+For tools that exist in the repository but are not currently reachable from the chatbot, identify them separately as implemented elsewhere but not chatbot-connected.
+
+7. Conversation history, memory, and context management
+
+Inspect how the chatbot manages conversation context.
+
+Determine:
+
+- Whether conversation sessions exist.
+- How a session is created and identified.
+- Whether the user can create multiple conversations.
+- Whether messages are persisted.
+- Which database, table, collection, or file stores conversations and messages.
+- Whether history is loaded for every request.
+- How many previous messages are included in the model context.
+- Whether the entire conversation or a limited window is used.
+- Whether token limits or context-window limits are enforced.
+- Whether old messages are summarized, truncated, or dropped.
+- Whether conversation summarization exists.
+- Whether the chatbot has persistent memory beyond the current conversation.
+- Whether it remembers preferences, prior decisions, or project-specific context.
+- Whether memory is user-specific, session-specific, or global.
+- Whether memory can be edited or cleared.
+- Whether different users or sessions can accidentally share context.
+- How a new conversation differs from continuing an existing one.
+- What happens when a conversation becomes very long.
+
+Clearly distinguish ordinary chat history from actual persistent memory.
+
+8. Chatbot UI and user experience
+
+Inspect the actual chatbot UI and document its functionality.
+
+Check:
+
+- How the chatbot is opened and accessed.
+- Conversation list and session management.
+- New chat functionality.
+- Message input and send behavior.
+- Loading and streaming indicators.
+- Stop/cancel response functionality.
+- Error display and retry functionality.
+- Markdown rendering.
+- Code block rendering and copy functionality.
+- Tables, lists, links, citations, and source display.
+- File upload or attachment support.
+- Image or document input support.
+- Message editing, regeneration, or follow-up options.
+- Model selection UI.
+- Tool execution status or progress display.
+- Chat history loading.
+- Response persistence after refresh.
+- Responsive layout and usability.
+- Dark mode and styling consistency with ASEA.
+- Any settings or controls available to users.
+
+Identify UI controls that look functional but are not actually connected to backend behavior.
+
+9. Security, access control, and data handling
+
+Inspect the chatbot's security and data-handling implementation.
+
+Check:
+
+- Authentication and authorization.
+- Whether user identity is passed from frontend to backend correctly.
+- Whether conversation data is isolated by user or access permissions.
+- Whether retrieval respects document and repository access restrictions.
+- Whether SQL or other tools enforce read/write permissions.
+- Whether user messages can influence tool execution unsafely.
+- Whether prompt injection or malicious instructions in retrieved documents are considered.
+- Whether tool arguments are validated.
+- Whether secrets or sensitive information could appear in logs, model prompts, or error responses.
+- Whether conversation data is encrypted or protected at rest, where applicable.
+- Whether external API requests are properly authenticated.
+- Whether user confirmation is required for destructive or write operations.
+
+Do not attempt destructive actions or access production data. Inspect implementation and existing tests only.
+
+10. Error handling, reliability, and performance
+
+Inspect the chatbot's actual handling of:
+
+- Model failures.
+- API timeouts.
+- Rate limits.
+- Invalid model responses.
+- Tool failures.
+- Retrieval failures.
+- Empty user messages.
+- Very long messages.
+- Large conversation history.
+- Concurrent users.
+- Duplicate requests.
+- Network interruptions.
+- Backend restarts.
+- Partial streaming responses.
+- Failed database writes.
+- Cancellation of running requests.
+
+Determine whether the chatbot has retries, timeouts, cancellation tokens, structured logging, metrics, or health checks.
+
+Identify possible bottlenecks and any places where the UI may show success even though the backend operation failed.
+
+11. Testing and current implementation quality
+
+Inspect the chatbot's existing tests and determine what they actually cover.
+
+Look for:
+
+- Frontend unit tests.
+- Backend unit tests.
+- API integration tests.
+- Model-client tests.
+- Tool invocation tests.
+- RAG/retrieval tests.
+- Conversation-history tests.
+- Session isolation tests.
+- Error handling tests.
+- Security tests.
+- End-to-end tests.
+- Mock model tests versus real model integration tests.
+
+Report:
+
+- What is covered.
+- What is not covered.
+- Whether tests are meaningful or mostly mocks.
+- Whether the chatbot has any real end-to-end validation.
+- Whether its critical behavior can be reproduced through test fixtures.
+
+Do not claim that the chatbot is fully tested just because test files exist.
+
+12. Identify incomplete, unused, duplicated, or misleading functionality
+
+Inspect the chatbot implementation for:
+
+- Placeholder functionality.
+- Mock responses.
+- Hardcoded sample data.
+- Fake tool execution.
+- UI controls with no backend implementation.
+- Backend functions never called.
+- Dead or unused routes.
+- Duplicate orchestration code.
+- Duplicate model clients.
+- Unused prompts.
+- Incorrect configuration defaults.
+- Silent fallback behavior.
+- Features that work only in one specific environment.
+- Capabilities that are planned or documented but not implemented.
+
+For every issue, provide evidence and explain the actual impact.
+
+13. Chatbot capability matrix
+
+Create a capability matrix with the following columns:
+
+Capability| Implemented?| Frontend support| Backend support| Actual execution path| Tests| Limitations
+
+Include at least:
+
+- Basic conversation.
+- Multi-turn context.
+- Conversation persistence.
+- Multiple chat sessions.
+- RAG/document retrieval.
+- Source citations.
+- SQL/database tool usage.
+- Repository/codebase knowledge.
+- Jira/Bitbucket integration.
+- Multiple agents.
+- Native or custom tool calling.
+- Model selection.
+- Streaming.
+- Cancellation.
+- File uploads.
+- Code formatting.
+- Long-context handling.
+- Persistent memory.
+- User-specific context.
+- Access control.
+- Error recovery.
+- Audit/logging.
+- Conversation export or deletion, if supported.
+
+Use these statuses:
+
+- Fully implemented and verified.
+- Implemented but not verified end-to-end.
+- Partially implemented.
+- UI only.
+- Backend only.
+- Exists elsewhere but not connected to chatbot.
+- Planned/documented only.
+- Not implemented.
+- Unable to verify.
+
+Do not mark a capability as fully implemented unless you can trace and verify the complete execution path.
+
+14. Deliver a complete architecture and implementation report
+
+After completing the investigation, provide the following deliverables:
+
+A. Executive summary
+
+Explain in simple terms what our current chatbot can genuinely do, how it works, and its biggest current limitations.
+
+B. Architecture diagram
+
+Create a Mermaid diagram showing the actual architecture and components.
+
+C. Complete message-flow diagram
+
+Create a Mermaid sequence diagram showing a normal user message from frontend to backend, model/tool/retrieval flow, persistence, and response.
+
+D. Component inventory
+
+List all relevant frontend and backend files, classes, functions, services, API endpoints, configuration files, prompts, database tables, integrations, and tests.
+
+E. Detailed capability matrix
+
+Provide the table requested above.
+
+F. Model and prompt inventory
+
+List actual configured models, model roles, prompts, settings, and invocation points.
+
+G. Tool and integration inventory
+
+List all actual chatbot-connected tools and explain their execution behavior.
+
+H. Data and context-flow explanation
+
+Explain where conversation history, retrieved documents, tool outputs, user context, and final responses are stored or passed.
+
+I. Security and reliability findings
+
+Identify actual safeguards, gaps, risks, and their evidence.
+
+J. Current limitations
+
+List the important technical and functional limitations, grouped by:
+
+- Architecture.
+- Model quality.
+- Context and memory.
+- Retrieval and knowledge.
+- Tool usage.
+- UI/UX.
+- Reliability.
+- Security.
+- Testing.
+
+K. Enhancement opportunities
+
+Suggest future enhancements, but do not implement them.
+
+For every suggestion, include:
+
+- Current limitation.
+- Proposed improvement.
+- Expected user benefit.
+- Relevant existing components to reuse.
+- Files or modules likely affected.
+- Dependencies or prerequisites.
+- Risk of breaking current functionality.
+- Estimated complexity: Small / Medium / Large.
+- Recommended priority.
+
+Separate essential improvements from optional advanced features.
+
+L. Questions and unknowns
+
+List anything you could not determine from the code or safely verify. Do not fill gaps with assumptions.
+
+15. Evidence and accuracy requirements
+
+For every important finding:
+
+- Include relevant file paths.
+- Include class, function, endpoint, or configuration names.
+- Include short code references or line numbers where practical.
+- Explain whether the finding comes from code inspection, test execution, configuration, or documentation.
+- Distinguish confirmed implementation from inferred behavior.
+- Identify conflicting code or documentation when found.
+- Do not claim a tool is connected just because a service exists.
+- Do not claim a model is used just because its name appears in configuration.
+- Do not claim memory exists just because messages are saved.
+- Do not claim RAG works just because embeddings or a vector database exist.
+- Do not claim streaming works just because the UI displays a loading indicator.
+- Do not claim a feature is working without tracing its complete path.
+
+16. Important execution constraints
+
+- This is an investigation-only task.
+- Do not modify application source code.
+- Do not implement enhancements.
+- Do not refactor.
+- Do not change configuration or database contents.
+- Do not post comments or make changes in Bitbucket.
+- Do not execute write operations against real databases or systems.
+- Do not expose credentials or secrets in the report.
+- Do not create a separate demo chatbot.
+- Do not assume previously proposed architecture is the architecture currently implemented.
+- Do not stop after inspecting the frontend; trace the backend and model/tool execution.
+- If the codebase is too large, inspect it systematically and report any uninspected areas honestly.
+
+At the end, provide a complete factual report so we can use it as the baseline for the next phase.
+
+Do not begin enhancement work until I review this report and give you a separate instruction.
