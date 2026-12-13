@@ -1,480 +1,540 @@
-NYBOSS ASEA – Existing Chatbot Full Implementation Discovery, Architecture Audit, and Capability Documentation
+NYBOSS ASEA – Database Knowledge Base and Chatbot Enhancement
 
 Objective
 
-We have already built a chatbot inside NYBOSS ASEA. Before adding or enhancing any chatbot features, I want you to perform a comprehensive investigation of the chatbot's current actual implementation.
+We already have an existing NYBOSS ASEA application with a chatbot, Qdrant vector database, code indexing/retrieval functionality, and related settings and configuration.
 
-This task is for discovery, analysis, and documentation ONLY.
+I want to enhance the existing chatbot by introducing a comprehensive Database Knowledge Base.
 
-Do not implement new features, refactor code, redesign the UI, modify existing behavior, or create a new chatbot.
+The objective is to make the chatbot understand not only the server-side application code but also the SQL Server database structure, database objects, their purpose, and how the application code uses them.
 
-I need to understand everything about the chatbot that currently exists, including how it works internally, what capabilities are genuinely implemented, what integrations it uses, what its limitations are, and how all the components connect.
+Before implementing anything, thoroughly inspect the existing NYBOSS ASEA project and understand its current architecture and implementation.
 
-Do not rely on previous plans, assumptions, documentation alone, or UI appearance. Inspect the actual repository and trace the implementation from the frontend through the backend to the models, tools, databases, and external integrations.
+This task is DISCOVERY AND DESIGN ONLY.
 
-1. Discover the chatbot's actual architecture
+Do not implement any changes yet.
+Do not modify existing files.
+Do not create new files.
+Do not connect to or write to Qdrant.
+Do not execute database indexing or refresh operations.
+Do not perform any database writes.
+Do not make assumptions about the existing architecture without examining the actual source code.
 
-Inspect the existing NYBOSS ASEA project and identify:
+After completing the analysis, provide a detailed implementation proposal and wait for my approval.
 
-- Frontend framework, chatbot components, pages, and related services.
-- Backend framework, chatbot routes, controllers, services, and orchestration components.
-- Whether the chatbot is a single LLM request-response flow or an agentic/multi-step system.
-- Whether multiple agents, tools, workflows, or specialized services are involved.
-- How frontend requests reach the backend.
-- How the backend processes a user message and generates a response.
-- How the response is returned to the frontend.
-- Whether streaming is implemented or responses are returned only after completion.
-- Whether the chatbot shares common infrastructure with the existing Jira analysis, code reviewer, RAG, coding, or other ASEA features.
-- Whether chatbot logic is isolated or tightly coupled to other ASEA modules.
+---
 
-Identify the actual files, classes, functions, modules, and API endpoints responsible for each part.
+1. First Understand the Existing NYBOSS ASEA Application
 
-2. Trace the complete message execution flow
+Inspect the actual project and explain how the current application works.
 
-Trace a real chatbot message through the code from start to finish.
+I want you to examine:
 
-Document the exact sequence:
+- Overall application architecture
+- Frontend framework and existing page structure
+- Backend framework and architecture
+- Existing chatbot implementation
+- Chatbot request and response flow
+- LLM integration and model configuration
+- Existing Qdrant integration
+- Existing vector database settings page
+- Existing vector indexing and chunking logic
+- Existing embedding generation
+- Existing collections and payload structures in Qdrant
+- Existing retrieval and similarity search implementation
+- Existing RAG pipeline
+- Existing prompt construction and context handling
+- Existing source citation or code reference functionality
+- Existing SQL Server connection configuration and integration
+- Existing SQL MCP server or SQL-related tooling, if present
+- Existing repository scanning and source code analysis functionality
+- Existing refresh, reindexing, and duplicate prevention mechanisms
+- Existing logging, error handling, progress reporting, and task tracking
 
-1. User opens the chatbot.
-2. Frontend initializes the chat session.
-3. User enters a message.
-4. Frontend validates and sends the request.
-5. Backend receives the request.
-6. User/session/conversation context is loaded.
-7. Chat history is collected or prepared.
-8. System prompt and other instructions are assembled.
-9. Relevant knowledge or documents are retrieved, if applicable.
-10. Tools or agents are selected or invoked, if applicable.
-11. Model request is constructed.
-12. Configured model or models are called.
-13. Tool results or retrieved context are incorporated.
-14. Additional model calls or reasoning steps occur, if implemented.
-15. Final response is produced.
-16. Response, sources, metadata, and history are saved, if applicable.
-17. Response is sent back to the frontend.
-18. UI displays the response and any supporting information.
+For every relevant component, identify the actual file, class, function, API, service, and configuration involved.
 
-Show the real execution order and distinguish optional paths from the normal flow.
+Do not just provide a generic architecture explanation.
 
-Identify which steps are implemented, which are conditional, and which are not present.
+Trace the actual flow from the frontend chatbot input through backend processing, retrieval, LLM invocation, and final response.
 
-3. Model and LLM configuration
+Explain which existing components can be reused for the Database Knowledge Base.
 
-Investigate the chatbot's actual model integration.
+---
 
-Find and document:
+2. Database Knowledge Base – Core Requirement
 
-- Which LLM provider, gateway, API, or internal service is used.
-- The exact configured model names and IDs.
-- Whether the chatbot uses one model or multiple models.
-- Whether model selection is configurable by the user, admin, environment, or backend.
-- Whether different models are used for planning, answering, tool calling, summarization, or other tasks.
-- Whether model fallback or retry logic exists.
-- Whether temperature, top-p, token limits, timeout, and other generation settings are configured.
-- How prompts are passed to the model.
-- Whether model calls use streaming.
-- Whether tool calling uses native model function-calling or a custom implementation.
-- Whether the model configuration is hardcoded, database-driven, or loaded from environment/config files.
-- How errors, timeouts, rate limits, and unavailable models are handled.
-- Whether actual model usage is logged and visible to the user.
+The first stage should discover and index database objects from the configured SQL Server databases.
 
-Do not expose secrets, API keys, credentials, or tokens. Report configuration names and safe metadata only.
+The system should index all relevant database objects, including:
 
-4. System prompts and chatbot instructions
+- Tables
+- Stored procedures
+- Views
+- Functions
+- Table-valued functions
+- Other relevant database objects where useful
 
-Inspect all actual prompts and instructions used by the chatbot.
+For tables, collect available technical metadata such as:
 
-Find:
+- Server and database identity, where configured
+- Database name
+- Schema name
+- Table name
+- Object type
+- Column names
+- Column data types
+- Length, precision, and scale
+- Nullable information
+- Primary keys
+- Foreign keys
+- Index information, where useful
+- Relationships to other tables
+- Object definition or metadata needed for retrieval
+- Dependencies on other DB objects, where discoverable
 
-- Main system prompt.
-- Developer or application-level instructions.
-- Agent-specific prompts, if any.
-- Tool descriptions and tool-use instructions.
-- Prompt templates for RAG or document-based answering.
-- Conversation summarization prompts.
-- Any prompt used to classify user requests or choose workflows.
-- Whether prompts are assembled dynamically from user, project, repository, or session context.
-- Whether prompts differ depending on the selected feature or user request.
-- Whether there are instructions to restrict responses to NYBOSS knowledge or codebase information.
-- Whether prompt versions or prompt configuration are stored centrally.
+For stored procedures, collect:
 
-Explain what each prompt is intended to do and where it is actually used.
+- Database name
+- Schema name
+- Procedure name
+- Parameters
+- Parameter data types
+- Procedure definition
+- Referenced tables
+- Referenced views
+- Referenced functions or other stored procedures
+- Whether it performs SELECT, INSERT, UPDATE, DELETE, or other operations
+- Dependencies
+- Relevant technical metadata
 
-Identify any duplicated, conflicting, unused, or outdated prompt definitions.
+For views and functions, collect equivalent useful information based on the object type.
 
-5. Chatbot knowledge and RAG capabilities
+The database discovery process must be metadata-oriented.
 
-Investigate whether the chatbot uses RAG, document search, vector search, or other knowledge-retrieval methods.
+Do not extract actual business/customer/settlement data from production tables.
 
-If RAG exists, document the actual implementation:
+Do not execute stored procedures to discover their purpose.
 
-- Knowledge sources currently connected.
-- SharePoint integration, if implemented.
-- SQL Server or database knowledge integration, if implemented.
-- Local document or repository knowledge.
-- Jira, Bitbucket, TFS, or other knowledge sources, if implemented.
-- Supported file/document formats.
-- Document ingestion and extraction process.
-- Chunking strategy and chunk sizes.
-- Metadata stored for documents and chunks.
-- Embedding model actually used.
-- Vector database actually used.
-- Keyword, dense, hybrid, or other retrieval methods.
-- Search filters and metadata filters.
-- Top-K or retrieval limits.
-- Reranking, if implemented.
-- How retrieved content is inserted into the model prompt.
-- Whether the chatbot can answer from multiple documents at once.
-- Whether document references, citations, source names, or links are returned to the user.
-- How outdated or duplicate documents are handled.
-- Whether indexing and retrieval are incremental or full-refresh.
-- Whether retrieval is performed on every message or only for selected requests.
-- How the chatbot behaves when no relevant information is found.
+Do not perform writes or modify database objects.
 
-If there is no RAG or only a partial implementation, clearly state that.
+The process must use appropriate read-only permissions wherever possible.
 
-Do not confuse the existence of a vector database or indexing service with the chatbot actually using it.
+---
 
-6. Tools, agents, and external integrations
+3. Create Meaningful Searchable Chunks in Qdrant
 
-Identify every tool, function, agent, or external service the chatbot can actually invoke.
+I want every relevant database object to be independently searchable in the existing Qdrant vector database.
 
-For each one, report:
+Do not store all database information in one massive document or chunk.
 
-- Name.
-- Purpose.
-- Input parameters.
-- Output format.
-- Calling mechanism.
-- Which model or component decides to invoke it.
-- Whether it is invoked automatically, through explicit user action, or through a fixed workflow.
-- Whether it can perform read-only operations or modify data.
-- Whether it requires user confirmation.
-- Whether errors and failures are handled.
-- Whether tool results are included in the model's next prompt.
-- Whether the user can see which tools were invoked.
+Design a meaningful chunk per object, with a suitable structure.
 
-Inspect possible integrations such as:
+Examples:
 
-- SQL MCP or database querying.
-- SharePoint search.
-- Jira.
-- Bitbucket or TFS.
-- Repository/code search.
-- Document retrieval.
-- Code review or coding workflows.
-- Other ASEA internal agents and services.
+- One chunk for a table
+- One chunk for a stored procedure
+- One chunk for a view
+- One chunk for a function
 
-Only report integrations that are genuinely wired into the chatbot's execution path.
+The exact chunking design must be based on the existing ASEA chunking and Qdrant architecture.
 
-For tools that exist in the repository but are not currently reachable from the chatbot, identify them separately as implemented elsewhere but not chatbot-connected.
+Every DB object chunk should include:
 
-7. Conversation history, memory, and context management
+Verified technical metadata
 
-Inspect how the chatbot manages conversation context.
+- Unique object identity
+- Database
+- Schema
+- Object name
+- Object type
+- Column and parameter details as applicable
+- Dependencies and relationships
+- SQL definition or useful definition summary
+- Object location
+- Source database identification
+- Indexing timestamp or version information
+- Other metadata required for filtering and retrieval
+
+Code-derived information
+
+The system should also scan the existing server-side application repositories to understand how the database objects are used.
+
+For each database object, where evidence exists, identify:
+
+- Which repository uses it
+- Which application or module uses it
+- Which source file references it
+- Which class or method accesses it
+- Which repository or data access component calls it
+- Which service invokes that repository or data access component
+- Which controller or API flow reaches that service
+- Whether it is accessed through an SP, direct SQL, ORM, or another mechanism
+- Whether the code reads or writes the object
+- Which other database objects are used in the same business flow
+- How the data is mapped into application models or DTOs, when discoverable
+
+Do not assume all database access uses stored procedures.
+
+Support direct SQL, stored procedures, ORM-based access, and other actual patterns discovered in the source.
+
+---
+
+4. LLM-Based Purpose and Usage Enrichment
+
+After collecting database metadata and scanning server-side code, the system should use the configured LLM to generate a concise, meaningful explanation for each database object.
+
+The description should ideally contain 2–3 useful lines explaining:
+
+1. Why the table, SP, or other DB object exists or what purpose it serves.
+2. How the application uses it.
+3. Which business or technical flow it appears to support, where evidence exists.
+
+Example for a table:
+
+"Stores instrument-related information used by the NYBOSS application. The server-side instrument processing flow accesses this table through the identified repository and stored procedure to retrieve instrument details."
+
+Example for an SP:
+
+"Retrieves instrument details for a specified identifier. It is called by the InstrumentRepository and the resulting data is mapped into the application model for downstream service processing."
+
+These examples are illustrative only.
+
+The LLM must derive actual descriptions from the discovered SQL definitions, metadata, and source code.
+
+It must not invent table purposes, business functionality, callers, or dependencies.
+
+If the purpose cannot be established, the system should clearly indicate that the purpose is unknown or not confidently determined.
+
+Keep verified technical metadata separate from LLM-generated explanations.
+
+Keep actual source evidence and references available so that the chatbot can verify or retrieve the original information.
+
+Design a way to track:
+
+- Which source code was used to generate the description
+- Which SQL definition or metadata was used
+- Whether the description is verified, inferred, or uncertain
+- Which code revision or index version it belongs to
+- When the description was last generated
+
+Determine whether the current ASEA architecture already supports this type of enrichment and reuse it where possible.
+
+---
+
+5. Chatbot Enhancement
+
+The existing chatbot should be enhanced to retrieve and understand both:
+
+1. Existing application source code chunks
+2. New database object knowledge chunks
+
+Do not create a separate chatbot unless the existing architecture makes reuse technically unsuitable.
+
+The chatbot should answer questions such as:
+
+- Where is the Instrument table located?
+- Which database and schema contain this table?
+- What are the columns of this table?
+- What is this table used for?
+- Which repository accesses this table?
+- Which service or API uses this table?
+- Which stored procedures access this table?
+- Where is this stored procedure called?
+- What does this stored procedure do?
+- Which tables does this stored procedure read or update?
+- How does the application retrieve data from this table?
+- Which tables are involved in this business flow?
+- What is the complete API-to-database flow for this functionality?
+- Is this object used in multiple repositories?
+- Which code files should I inspect to understand this database object?
+
+For location questions, the chatbot must provide exact database object paths, such as:
+
+DatabaseName.SchemaName.TableName
+
+It should also provide repository/file/method references when those references are available.
+
+For business-flow questions, it should retrieve related database chunks and source-code chunks and combine them into a grounded answer.
+
+The chatbot must distinguish between:
+
+- Verified database metadata
+- Verified code references
+- LLM-generated purpose descriptions
+- Inferred relationships
+- Unknown information
+
+Do not allow the LLM to answer confidently when the retrieved information is insufficient.
+
+Investigate how the existing chatbot currently retrieves, filters, ranks, and passes context to the model, and explain precisely how DB knowledge should be incorporated into that pipeline.
+
+---
+
+6. Qdrant Architecture and Data Model
+
+Inspect the existing Qdrant collections, payload structures, vector configuration, and indexing logic.
+
+Propose the best approach for storing database knowledge.
+
+Evaluate whether to:
+
+- Reuse the existing collection
+- Introduce a separate database knowledge collection
+- Use a shared collection with object-type metadata
+- Store technical metadata and code-derived relationships in structured payloads
+- Maintain separate chunks for DB definitions, object metadata, and code references
+
+Do not choose based on generic best practices alone.
+
+Explain which approach best fits the existing ASEA implementation and why.
+
+The design should support:
+
+- Search by table name
+- Search by SP name
+- Search by database and schema
+- Search by columns and parameters
+- Natural-language search by purpose
+- Search by business flow
+- Search for code references
+- Retrieval of related objects
+- Linking DB objects with existing code chunks
+- Exact filtering for object types and database identities
+- Updating changed records
+- Removing obsolete records
+- Avoiding duplicates
+- Handling multiple configured databases
+- Keeping metadata and descriptions current
+
+Qdrant must remain a retrieval and knowledge store, not the source of truth for live database metadata or code.
+
+---
+
+7. Database and Server-Side Code Relationship Discovery
+
+Investigate how we can connect SQL Server metadata with actual server-side code usage.
+
+The analysis should consider real patterns found in the repository, including:
+
+- Stored procedure names referenced in C# code
+- SQL statements embedded in code
+- ORM mappings
+- Entity and model relationships
+- Repository classes
+- Data access layers
+- Service methods
+- Controller/API paths
+- Dynamic SQL
+- Configuration-driven SQL references
+- Shared database access libraries
+- Database objects referenced indirectly through other objects
+
+Explain which relationships can be established statically and which may require LLM interpretation.
+
+Avoid claiming that every relationship can be identified reliably.
+
+Where a relationship is uncertain, preserve the evidence and confidence rather than inventing a definite link.
+
+---
+
+8. Indexing and Refresh Lifecycle
+
+Plan how the system should build and refresh the Database Knowledge Base.
+
+Investigate whether existing ASEA indexing infrastructure can be reused.
+
+The proposed process should include:
+
+1. Discover configured databases.
+2. Collect DB object metadata and definitions.
+3. Create or update DB object chunks.
+4. Scan the configured server-side repositories.
+5. Identify DB object usage and code references.
+6. Enrich object chunks with code-derived information.
+7. Generate concise purpose and usage descriptions using the configured LLM.
+8. Store or update the resulting chunks in Qdrant.
+9. Link DB objects to related code chunks.
+10. Report indexing progress, failures, skipped objects, and completion status.
+
+Consider incremental refresh:
+
+- A table changes its schema.
+- An SP definition changes.
+- A view changes.
+- A server-side repository changes.
+- A stored procedure call is added or removed.
+- A code file changes its database mapping.
+- A database object is deleted.
+- A database is newly configured.
+- An indexing process fails halfway through.
+
+The system must avoid stale knowledge and duplicate chunks.
+
+Explain how it can detect changes and safely refresh only affected objects where feasible.
+
+---
+
+9. Existing Settings UI and Indexing Action
+
+Inspect the current ASEA vector DB settings UI.
+
+I want to add a meaningful action for building or refreshing the Database Knowledge Base.
 
 Determine:
 
-- Whether conversation sessions exist.
-- How a session is created and identified.
-- Whether the user can create multiple conversations.
-- Whether messages are persisted.
-- Which database, table, collection, or file stores conversations and messages.
-- Whether history is loaded for every request.
-- How many previous messages are included in the model context.
-- Whether the entire conversation or a limited window is used.
-- Whether token limits or context-window limits are enforced.
-- Whether old messages are summarized, truncated, or dropped.
-- Whether conversation summarization exists.
-- Whether the chatbot has persistent memory beyond the current conversation.
-- Whether it remembers preferences, prior decisions, or project-specific context.
-- Whether memory is user-specific, session-specific, or global.
-- Whether memory can be edited or cleared.
-- Whether different users or sessions can accidentally share context.
-- How a new conversation differs from continuing an existing one.
-- What happens when a conversation becomes very long.
-
-Clearly distinguish ordinary chat history from actual persistent memory.
-
-8. Chatbot UI and user experience
-
-Inspect the actual chatbot UI and document its functionality.
-
-Check:
-
-- How the chatbot is opened and accessed.
-- Conversation list and session management.
-- New chat functionality.
-- Message input and send behavior.
-- Loading and streaming indicators.
-- Stop/cancel response functionality.
-- Error display and retry functionality.
-- Markdown rendering.
-- Code block rendering and copy functionality.
-- Tables, lists, links, citations, and source display.
-- File upload or attachment support.
-- Image or document input support.
-- Message editing, regeneration, or follow-up options.
-- Model selection UI.
-- Tool execution status or progress display.
-- Chat history loading.
-- Response persistence after refresh.
-- Responsive layout and usability.
-- Dark mode and styling consistency with ASEA.
-- Any settings or controls available to users.
-
-Identify UI controls that look functional but are not actually connected to backend behavior.
-
-9. Security, access control, and data handling
-
-Inspect the chatbot's security and data-handling implementation.
-
-Check:
-
-- Authentication and authorization.
-- Whether user identity is passed from frontend to backend correctly.
-- Whether conversation data is isolated by user or access permissions.
-- Whether retrieval respects document and repository access restrictions.
-- Whether SQL or other tools enforce read/write permissions.
-- Whether user messages can influence tool execution unsafely.
-- Whether prompt injection or malicious instructions in retrieved documents are considered.
-- Whether tool arguments are validated.
-- Whether secrets or sensitive information could appear in logs, model prompts, or error responses.
-- Whether conversation data is encrypted or protected at rest, where applicable.
-- Whether external API requests are properly authenticated.
-- Whether user confirmation is required for destructive or write operations.
-
-Do not attempt destructive actions or access production data. Inspect implementation and existing tests only.
-
-10. Error handling, reliability, and performance
-
-Inspect the chatbot's actual handling of:
-
-- Model failures.
-- API timeouts.
-- Rate limits.
-- Invalid model responses.
-- Tool failures.
-- Retrieval failures.
-- Empty user messages.
-- Very long messages.
-- Large conversation history.
-- Concurrent users.
-- Duplicate requests.
-- Network interruptions.
-- Backend restarts.
-- Partial streaming responses.
-- Failed database writes.
-- Cancellation of running requests.
-
-Determine whether the chatbot has retries, timeouts, cancellation tokens, structured logging, metrics, or health checks.
-
-Identify possible bottlenecks and any places where the UI may show success even though the backend operation failed.
-
-11. Testing and current implementation quality
-
-Inspect the chatbot's existing tests and determine what they actually cover.
-
-Look for:
-
-- Frontend unit tests.
-- Backend unit tests.
-- API integration tests.
-- Model-client tests.
-- Tool invocation tests.
-- RAG/retrieval tests.
-- Conversation-history tests.
-- Session isolation tests.
-- Error handling tests.
-- Security tests.
-- End-to-end tests.
-- Mock model tests versus real model integration tests.
-
-Report:
+- Where this action should appear
+- Whether existing indexing buttons and workflows can be reused
+- Whether separate code indexing and DB knowledge indexing are necessary
+- How the user configures the target databases
+- How the user configures the repositories to scan
+- Whether current settings already support these configurations
+- What progress and completion information should be displayed
+- How errors and partial failures should be reported
+- How the user can refresh the knowledge base later
 
-- What is covered.
-- What is not covered.
-- Whether tests are meaningful or mostly mocks.
-- Whether the chatbot has any real end-to-end validation.
-- Whether its critical behavior can be reproduced through test fixtures.
+Do not design unnecessary new pages or sections.
 
-Do not claim that the chatbot is fully tested just because test files exist.
+Reuse the existing UI structure and styling.
 
-12. Identify incomplete, unused, duplicated, or misleading functionality
+Provide a clear and practical UI proposal based on the actual current application.
 
-Inspect the chatbot implementation for:
+---
 
-- Placeholder functionality.
-- Mock responses.
-- Hardcoded sample data.
-- Fake tool execution.
-- UI controls with no backend implementation.
-- Backend functions never called.
-- Dead or unused routes.
-- Duplicate orchestration code.
-- Duplicate model clients.
-- Unused prompts.
-- Incorrect configuration defaults.
-- Silent fallback behavior.
-- Features that work only in one specific environment.
-- Capabilities that are planned or documented but not implemented.
+10. Safety, Performance, and Reliability
 
-For every issue, provide evidence and explain the actual impact.
+The design must account for:
 
-13. Chatbot capability matrix
+- Read-only SQL Server access
+- No extraction of actual production business data
+- No execution of stored procedures for discovery
+- No database writes or schema changes
+- Credential protection
+- Large databases with many objects
+- Large server-side repositories
+- LLM context and token limits
+- LLM cost and processing time
+- SQL definition size
+- Chunk size and embedding quality
+- SQL Server connection failures
+- Repository scan failures
+- Qdrant connection failures
+- LLM enrichment failures
+- Partial indexing
+- Retry behavior
+- Logging without exposing credentials or sensitive data
+- Preventing untrusted source text from becoming instructions to the LLM
 
-Create a capability matrix with the following columns:
+Descriptions must be generated from evidence and stored with their source references.
 
-Capability| Implemented?| Frontend support| Backend support| Actual execution path| Tests| Limitations
+---
 
-Include at least:
+11. Required Discovery Report
 
-- Basic conversation.
-- Multi-turn context.
-- Conversation persistence.
-- Multiple chat sessions.
-- RAG/document retrieval.
-- Source citations.
-- SQL/database tool usage.
-- Repository/codebase knowledge.
-- Jira/Bitbucket integration.
-- Multiple agents.
-- Native or custom tool calling.
-- Model selection.
-- Streaming.
-- Cancellation.
-- File uploads.
-- Code formatting.
-- Long-context handling.
-- Persistent memory.
-- User-specific context.
-- Access control.
-- Error recovery.
-- Audit/logging.
-- Conversation export or deletion, if supported.
+After examining the existing implementation, provide a detailed report with the following sections:
 
-Use these statuses:
+A. Existing Architecture
 
-- Fully implemented and verified.
-- Implemented but not verified end-to-end.
-- Partially implemented.
-- UI only.
-- Backend only.
-- Exists elsewhere but not connected to chatbot.
-- Planned/documented only.
-- Not implemented.
-- Unable to verify.
+Explain how the ASEA chatbot, Qdrant, code indexing, SQL Server integration, and retrieval pipeline currently work.
 
-Do not mark a capability as fully implemented unless you can trace and verify the complete execution path.
+B. Exact Existing Components
 
-14. Deliver a complete architecture and implementation report
+List the actual relevant files, classes, methods, API endpoints, configuration, collections, and payload structures.
 
-After completing the investigation, provide the following deliverables:
+Explain which components can be reused.
 
-A. Executive summary
+C. Existing Limitations
 
-Explain in simple terms what our current chatbot can genuinely do, how it works, and its biggest current limitations.
+Identify what is currently missing for comprehensive DB object indexing, code relationship discovery, LLM enrichment, and chatbot DB knowledge retrieval.
 
-B. Architecture diagram
+D. Proposed Architecture
 
-Create a Mermaid diagram showing the actual architecture and components.
+Provide a practical architecture based on the existing application.
 
-C. Complete message-flow diagram
+Explain the full process from SQL Server metadata discovery to code analysis, LLM enrichment, Qdrant indexing, and chatbot retrieval.
 
-Create a Mermaid sequence diagram showing a normal user message from frontend to backend, model/tool/retrieval flow, persistence, and response.
+E. Proposed DB Object Chunk Structure
 
-D. Component inventory
+Provide realistic examples of a table chunk, stored procedure chunk, view chunk, and code relationship information.
 
-List all relevant frontend and backend files, classes, functions, services, API endpoints, configuration files, prompts, database tables, integrations, and tests.
+Clearly separate verified metadata from generated descriptions.
 
-E. Detailed capability matrix
+F. Relationship Discovery Strategy
 
-Provide the table requested above.
+Explain how tables and stored procedures will be connected to server-side repositories, services, methods, controllers, and APIs.
 
-F. Model and prompt inventory
+Explain limitations for dynamic SQL and indirect references.
 
-List actual configured models, model roles, prompts, settings, and invocation points.
+G. Chatbot Retrieval Strategy
 
-G. Tool and integration inventory
+Explain how the existing chatbot will retrieve DB object chunks and code chunks together and answer technical, location, and business-flow questions.
 
-List all actual chatbot-connected tools and explain their execution behavior.
+H. Refresh and Synchronization Strategy
 
-H. Data and context-flow explanation
+Explain how indexing, refresh, deduplication, stale object removal, and incremental updates should work.
 
-Explain where conversation history, retrieved documents, tool outputs, user context, and final responses are stored or passed.
+I. UI Changes
 
-I. Security and reliability findings
+Specify the exact existing UI location where the DB Knowledge Base build/refresh action should be added.
 
-Identify actual safeguards, gaps, risks, and their evidence.
+Avoid unnecessary UI redesign.
 
-J. Current limitations
+J. Exact Implementation Plan
 
-List the important technical and functional limitations, grouped by:
+List the existing files to modify and any new files that would be needed.
 
-- Architecture.
-- Model quality.
-- Context and memory.
-- Retrieval and knowledge.
-- Tool usage.
-- UI/UX.
-- Reliability.
-- Security.
-- Testing.
-
-K. Enhancement opportunities
-
-Suggest future enhancements, but do not implement them.
-
-For every suggestion, include:
-
-- Current limitation.
-- Proposed improvement.
-- Expected user benefit.
-- Relevant existing components to reuse.
-- Files or modules likely affected.
-- Dependencies or prerequisites.
-- Risk of breaking current functionality.
-- Estimated complexity: Small / Medium / Large.
-- Recommended priority.
-
-Separate essential improvements from optional advanced features.
-
-L. Questions and unknowns
-
-List anything you could not determine from the code or safely verify. Do not fill gaps with assumptions.
-
-15. Evidence and accuracy requirements
-
-For every important finding:
-
-- Include relevant file paths.
-- Include class, function, endpoint, or configuration names.
-- Include short code references or line numbers where practical.
-- Explain whether the finding comes from code inspection, test execution, configuration, or documentation.
-- Distinguish confirmed implementation from inferred behavior.
-- Identify conflicting code or documentation when found.
-- Do not claim a tool is connected just because a service exists.
-- Do not claim a model is used just because its name appears in configuration.
-- Do not claim memory exists just because messages are saved.
-- Do not claim RAG works just because embeddings or a vector database exist.
-- Do not claim streaming works just because the UI displays a loading indicator.
-- Do not claim a feature is working without tracing its complete path.
-
-16. Important execution constraints
-
-- This is an investigation-only task.
-- Do not modify application source code.
-- Do not implement enhancements.
-- Do not refactor.
-- Do not change configuration or database contents.
-- Do not post comments or make changes in Bitbucket.
-- Do not execute write operations against real databases or systems.
-- Do not expose credentials or secrets in the report.
-- Do not create a separate demo chatbot.
-- Do not assume previously proposed architecture is the architecture currently implemented.
-- Do not stop after inspecting the frontend; trace the backend and model/tool execution.
-- If the codebase is too large, inspect it systematically and report any uninspected areas honestly.
-
-At the end, provide a complete factual report so we can use it as the baseline for the next phase.
-
-Do not begin enhancement work until I review this report and give you a separate instruction.
+Explain what each change will do.
+
+K. Risks and Limitations
+
+List real technical risks, limitations, and any uncertainties discovered in the existing code.
+
+L. Test Strategy
+
+Provide a comprehensive test plan covering:
+
+- Multiple databases
+- Tables and SPs
+- Views and functions
+- Schema and definition changes
+- DB object deletion
+- Code references
+- Direct SQL
+- ORM usage
+- Dynamic SQL
+- Missing code references
+- LLM-generated descriptions
+- Unknown or uncertain purpose
+- Qdrant indexing and refresh
+- Duplicate prevention
+- Stale chunk removal
+- Retrieval by exact object name
+- Retrieval by natural-language purpose
+- Chatbot answers for DB location questions
+- Chatbot answers for DB usage questions
+- Chatbot answers for end-to-end application flow
+- Grounding and hallucination prevention
+- Read-only SQL access and safety
+- Partial failures and recovery
+
+For every major test group, explain expected behavior and the type of test that should be used.
+
+---
+
+12. Important Instructions
+
+- Inspect the actual existing implementation first.
+- Do not give a generic architecture proposal without source inspection.
+- Do not assume how the existing chatbot or Qdrant works.
+- Do not invent file paths, classes, methods, APIs, database objects, or current functionality.
+- Do not create a duplicate indexing system if an existing one can be extended.
+- Do not create a new chatbot.
+- Do not store actual production table data.
+- Do not make implementation changes in this task.
+- Do not write to Qdrant or SQL Server during discovery.
+- Clearly identify what is verified from source and what is a proposal.
+- Identify any important missing information that genuinely prevents a reliable design.
+- Ask only a small number of essential questions if necessary. Do not ask questions whose answers can be obtained by inspecting the project.
+
+Once the report is complete, wait for my approval before implementing anything.
+
+The goal is to make the existing NYBOSS ASEA chatbot capable of understanding the database structure, knowing where tables and stored procedures are located, explaining their purpose, and tracing how the server-side application uses them, using a comprehensive and grounded Database Knowledge Base in the existing Qdrant system.
