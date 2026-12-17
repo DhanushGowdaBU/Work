@@ -1,678 +1,2315 @@
-NYBOSS ASEA – Database Knowledge Indexing Audit, Incremental Sync Verification, UI Status, Embedding Validation, and Real Integration Testing
+NYBOSS ASEA – VERITY
 
-The Database Knowledge Base indexing feature has already been implemented.
+Complete Implementation Specification
 
-Now I want you to thoroughly audit the existing implementation, verify whether it actually works correctly, fix any issues found, and perform proper testing.
+AI-Powered Application Validation and Quality Engineering Platform
 
-Do not assume your previous implementation is correct simply because it was completed.
+Implementation mode: Existing-architecture-first, phased implementation, continuous verification.
 
-Inspect the actual current source code, verify the existing behavior, identify gaps, and then implement the required corrections.
+Frontend: Angular
 
-This is a verification, improvement, and testing task. Do not redesign the entire ASEA application or create a duplicate indexing architecture.
+ASEA agent/backend: Python 
 
-PHASE 1 – AUDIT THE CURRENT IMPLEMENTATION
 
-Inspect the complete existing Database Knowledge indexing implementation.
+Source control: Existing Bitbucket Data Center integration.
+
+AI: Existing Qwen model gateway and configured models.
+
+Database: Existing SQL Server integration and read-only SQL MCP capabilities.
+
+Knowledge retrieval: Existing Qdrant infrastructure, where appropriate.
+
+---
+
+PART 1 – UNDERSTAND THE EXISTING ASEA APPLICATION FIRST
+
+1.1. This is mandatory before implementation
+
+Before writing any code, inspect the existing NYBOSS ASEA application thoroughly.
+
+We have already implemented several capabilities in ASEA. Do not rebuild existing infrastructure, duplicate integrations, create alternative implementations or introduce unnecessary dependencies.
+
+Your first responsibility is to discover what already exists, how it works, which components are reusable and which new components are genuinely required.
+
+Do not assume that a capability is missing just because it is not obvious from the UI.
+
+Inspect the actual implementation, configuration, service classes, API contracts, database access patterns and frontend components.
+
+Existing infrastructure to investigate
+
+A. Bitbucket integration
+
+Understand the existing implementation used by Code Reviewer and other ASEA functionality.
+
+Inspect:
+
+- Bitbucket Data Center authentication.
+- Repository selection and repository configuration.
+- PR retrieval.
+- Branch retrieval.
+- Source and target branch comparison.
+- Cumulative PR diff handling.
+- Merge-base comparison.
+- File retrieval and source-code reading.
+- Commit and branch identification.
+- Pagination.
+- Error handling.
+- Existing repository context and dependency analysis.
+
+Verity must reuse the working Bitbucket integration.
+
+Do not implement another Bitbucket client or authentication mechanism.
+
+B. Jira integration
+
+Inspect:
+
+- Jira issue retrieval.
+- Jira number parsing.
+- Description and acceptance criteria retrieval.
+- Comments.
+- Attachments, where supported.
+- Existing authentication.
+- Existing caching and error handling.
+
+Jira must be optional in Verity. Do not require a Jira number for every execution.
+
+C. Qwen/model gateway
+
+Inspect:
+
+- How ASEA calls Qwen.
+- Available model configurations.
+- Model selection and task-specific routing.
+- Existing prompts and system instructions.
+- Streaming support.
+- Context-window management.
+- Token management.
+- Retry and timeout handling.
+- Structured JSON output handling.
+- Tool invocation.
+- Existing chatbot orchestration.
+
+Reuse the existing gateway. Do not introduce a separate LLM provider integration.
+
+D. Existing task management
+
+Investigate how ASEA creates tasks, assigns IDs, tracks execution and updates progress.
+
+Inspect the existing task management used by the SQL Script Inspector and other agent workflows.
+
+Reuse existing infrastructure where suitable for:
+
+- Task creation.
+- Task IDs.
+- Queued/running/completed/failed/paused/cancelled states.
+- Step-level progress.
+- Background execution.
+- Live updates.
+- Cancellation.
+- Execution history.
+- Error reporting.
+
+Do not create a second task management system unnecessarily.
+
+E. SQL Server and SQL MCP
+
+Inspect existing:
+
+- SQL Server connections.
+- Environment configurations.
+- SQL MCP tools.
+- Read-only execution mechanisms.
+- Metadata discovery.
+- Stored procedure inspection.
+- Table and relationship inspection.
+- Query execution and result handling.
+- Database security controls.
+
+Reuse these capabilities for Verity's database validation.
+
+Do not create unrestricted database execution functionality.
+
+F. Qdrant and knowledge management
+
+Inspect:
+
+- Existing Qdrant collections.
+- Embedding configuration.
+- Existing indexing services.
+- Metadata conventions.
+- Retrieval mechanisms.
+- Collection naming.
+- Existing session or task context mechanisms.
+
+Determine whether Verity needs a new collection or can reuse existing infrastructure with proper isolation.
+
+Do not store complete application source code unnecessarily.
+
+G. Existing SQL Script Inspector
+
+This is particularly important.
+
+Inspect the complete existing SQL Script Inspector implementation.
+
+Understand:
+
+- Its sidebar/menu implementation.
+- Main screen design.
+- Task creation.
+- Task history.
+- Live execution progress.
+- Step-by-step execution details.
+- Confirmation workflows.
+- Result generation.
+- Report layout.
+- Report data model.
+- Download/export functionality.
+- Artifact storage.
+- Error reporting.
+- Database persistence.
+
+I specifically want Verity's result report to follow the same quality, completeness and reporting conventions as the SQL Script Inspector.
+
+Do not guess how its report works. Read the actual report-generation code, templates, components and backend services.
+
+Reuse the report-generation infrastructure if it is generic. Otherwise, build a Verity-specific report that follows the same design language and quality.
+
+Do not copy SQL-specific report sections that are irrelevant to application testing.
+
+H. Existing Code Reviewers
+
+Inspect the existing three reviewers and identify reusable functionality:
+
+- Bitbucket change analysis.
+- Repository context.
+- Dependency/reference analysis.
+- Angular analysis.
+- Python analysis.
+- .NET-related capabilities, if implemented.
+- Structured findings.
+- Evidence and source references.
+- Review history.
+
+Verity should complement Code Reviewer, not duplicate it.
+
+Code Reviewer identifies potential source-code problems. Verity validates actual application behaviour.
+
+---
+
+PART 2 – STRICT PROJECT AND REPOSITORY SCOPE
+
+2.1. Inspect only explicitly approved projects
+
+This is a strict requirement.
+
+Do not automatically discover, crawl, index or analyze every repository available in Bitbucket.
+
+For the initial implementation, the application-under-test scope is restricted to:
+
+1. Angular frontend.
+2. ASEA Python backend, only where necessary to understand ASEA's own infrastructure.
+3. The explicitly configured .NET backend repository for the selected application, such as Cashman.
+4. Existing Angular spec files within the approved frontend repository.
+5. Existing .NET test projects within the approved backend repository.
+6. Relevant NYBOSS shared Core Libraries that are actual dependencies of the selected project or screen.
+
+Do not analyze unrelated applications, unrelated repositories, unrelated branches or other projects.
+
+For example, if the user selects Cashman, inspect Cashman and its actual dependencies.
+
+Do not inspect unrelated NYBOSS applications simply because they exist in Bitbucket.
+
+2.2. Shared NYBOSS Core Libraries – extremely important
+
+Our NYBOSS applications use shared Core Libraries.
+
+These libraries provide common UI components and functionality such as:
+
+- Buttons.
+- Grids.
+- Dropdowns.
+- Date pickers.
+- Dialogs.
+- Common form controls.
+- Shared Angular components.
+- Common services.
+- Common models and utilities.
+- Shared validation and interaction behaviour.
+
+Do not assume that all UI controls are directly implemented within the application repository.
+
+Before analyzing a screen, determine whether its components come from:
+
+- The application's own Angular code.
+- An internal shared Core Library.
+- A third-party component library.
+- A wrapper component built on top of another library.
+
+For every relevant shared component, understand:
+
+1. Its actual implementation and API.
+2. How the application consumes it.
+3. Its inputs and outputs.
+4. Its event behaviour.
+5. Its validation behaviour.
+6. Its accessibility attributes and test selectors.
+7. Its grid pagination, sorting and filtering behaviour where relevant.
+8. Its default values and configuration.
+9. Its dependencies and limitations.
+
+For example, if the Cashman screen uses a shared NYBOSS grid, do not assume that clicking a normal HTML table header will test the actual grid correctly.
+
+Inspect the shared grid's real implementation and determine how Playwright should interact with it.
+
+Similarly, if a shared dropdown retrieves values through an internal abstraction, understand that abstraction before creating dropdown tests.
+
+Core Library inspection boundary
+
+Only inspect the shared Core Libraries that are actually referenced by the selected application's relevant components.
+
+Follow dependency references to their actual implementations.
+
+Do not perform an unrestricted repository-wide search across all Core Libraries or other projects.
+
+If the relevant Core Library repository is not already configured or accessible, identify the missing dependency and report it. Do not guess its implementation.
+
+Do not modify shared Core Libraries as part of Verity's implementation.
+
+---
+
+PART 3 – WHAT WE ARE BUILDING
+
+3.1. Feature name
+
+Create a new NYBOSS ASEA capability:
+
+ASEA VERITY
+
+AI-Powered Application Validation and Quality Engineering Engine
+
+Verity is responsible for understanding application changes, analyzing existing tests, discovering runtime functionality, understanding API and database dependencies, generating intelligent test scenarios, executing tests and producing evidence-backed reports.
+
+The central principle:
+
+Understand the application first. Test the application second.
+
+It must not be a simple Playwright button-clicking tool or an LLM chatbot.
+
+It must be a structured application validation platform.
+
+3.2. Six major stages
+
+1. Change Intelligence – understand the supplied Bitbucket PR or branch.
+2. Application Understanding – understand Angular, .NET, Core Libraries and database dependencies.
+3. Test Intelligence – inspect existing Angular and .NET tests and identify coverage gaps.
+4. Runtime Discovery – inspect the actual application, UI, APIs and database data.
+5. Intelligent Test Execution – execute the user-selected testing layers.
+6. Validation and Reporting – verify results, analyze failures and generate a detailed report.
+
+These stages should be coordinated according to the selected testing scope. Not every execution needs every stage's runtime activities.
+
+---
+
+PART 4 – VERITY MAIN SCREEN AND USER EXPERIENCE
+
+The UI is extremely important.
+
+Create a professional, modern, enterprise-quality interface consistent with the existing NYBOSS ASEA design system.
+
+Do not create an unnecessarily complicated interface.
+
+Use the existing Angular component architecture, shared UI libraries, design conventions, themes and navigation patterns.
+
+Avoid duplicate navigation, excessive cards, redundant sections and unnecessary animations.
+
+4.1. Sidebar placement
+
+Add a new main navigation item:
+
+Verity
+
+Use an appropriate icon representing application testing and validation.
+
+Place it within the existing main navigation structure, following the same layout conventions as existing ASEA features.
+
+Do not modify unrelated menu items.
+
+4.2. Main Verity screen
+
+The initial page should be the New Validation screen.
+
+The user should be able to configure a complete task without navigating through multiple unnecessary pages.
+
+Section A – Project selection
+
+Provide a project dropdown.
+
+Populate it only with explicitly configured, supported projects.
+
+When a project is selected:
+
+- Resolve its configured Angular repository.
+- Resolve its configured .NET backend repository.
+- Resolve its associated test projects.
+- Resolve its approved Core Library dependencies.
+- Resolve supported environments and screen configurations.
+
+Do not infer repository mappings from arbitrary repository names.
+
+Show clear validation errors if a project configuration is incomplete.
+
+Section B – Jira reference (optional)
+
+Provide a Jira number input.
+
+Label it clearly:
+
+"Jira Issue (Optional)"
+
+If supplied:
+
+- Fetch the issue through the existing Jira integration.
+- Retrieve acceptance criteria and relevant comments.
+- Retrieve supported attachments if relevant.
+- Use the Jira information to establish business expectations.
+
+If not supplied, continue using code, tests, runtime behaviour and existing application knowledge.
+
+Jira must never be mandatory.
+
+Section C – Bitbucket source (mandatory)
+
+This is mandatory for every Verity task.
+
+The user must provide either:
+
+- Bitbucket Pull Request.
+- Bitbucket Branch.
+
+Provide a clear selection between PR and Branch.
+
+For PR mode:
+
+- Select the configured repository.
+- Enter or select the PR.
+- Resolve source and target branches.
+- Retrieve the cumulative PR diff.
+- Record the exact source and target commit references.
+
+For branch mode:
+
+- Select the configured repository.
+- Select or enter the source branch.
+- Select the comparison target branch.
+- Retrieve the cumulative diff using correct merge-base comparison semantics.
+- Record the exact branch and commit references.
+
+Do not use only the latest commit to represent the complete change.
+
+Do not silently fall back to another repository or branch.
+
+Validate that the provided PR or branch belongs to the selected project's approved repository.
+
+The Bitbucket source is mandatory even when the user selects only API testing or database verification. The code changes establish the functionality that needs to be validated.
+
+Section D – Environment selection (mandatory)
+
+Allow users to select:
+
+- DEV
+- UAT1
+- UAT2
+
+The user must select at least one environment.
+
+Allow multiple environments when the selected testing scope supports them.
+
+Display the selected environment prominently throughout task execution.
+
+Use existing environment configurations and credentials.
+
+Never invent environment URLs or connection details.
+
+If a selected environment is not configured or the user lacks access, disable it with an explanatory message.
+
+Do not add other environments automatically.
+
+Section E – Screen selection
+
+Provide a screen selection dropdown when UI testing is selected.
+
+The screen list must be derived from the selected project's actual supported screen configuration.
+
+For UI testing, the user must select one or more screens.
+
+Do not populate the dropdown using guessed screen names or hard-coded unrelated screens.
+
+The selected screen must be linked to its actual application route and project.
+
+Section F – Testing scope selection
+
+This is one of the most important parts of the interface.
+
+Give users control over what they want to validate.
+
+Do not automatically force every testing layer to execute.
+
+The user should see clear checkboxes with descriptions.
+
+Create the following test categories.
+
+1. Application Understanding
+
+Mandatory foundation – automatically selected and locked.
+
+This analyzes the Bitbucket PR/branch, related source code, application dependencies and relevant business functionality.
+
+2. Existing Test Analysis
+
+Mandatory foundation – automatically selected and locked.
+
+Analyze relevant Angular spec files and .NET test projects, identify existing coverage and establish testing gaps.
+
+3. UI / Functional Testing
+
+Optional.
+
+When selected, automatically enable the following prerequisites:
+
+- Runtime application discovery.
+- Playwright browser initialization.
+- Application authentication setup.
+- Environment-specific screen navigation.
+- Screen/control discovery.
+- Relevant shared Core Library understanding.
+- Relevant API and data dependency mapping.
+
+Display the selected screen dropdown.
+
+Playwright must actually navigate through the application's UI.
+
+4. API Testing
+
+Optional.
+
+When selected, automatically enable:
+
+- API endpoint discovery.
+- Angular-to-API mapping where applicable.
+- .NET controller/service analysis.
+- Request/response contract analysis.
+- API authentication and environment configuration.
+
+This must be usable without opening a browser or navigating to a screen.
+
+5. Database Validation
+
+Optional.
+
+When selected, automatically enable:
+
+- SQL MCP read-only connection validation.
+- Relevant table and stored procedure discovery.
+- API-to-database dependency analysis.
+- Query and filter understanding.
+- Test-data discovery.
+- Data comparison preparation.
+
+This must be usable without UI testing.
+
+6. Angular Existing Test Execution
+
+Optional.
+
+Run relevant existing Angular component and service specs.
+
+Use the project's actual configured test runner and commands.
+
+Do not assume every Angular project uses the same testing framework.
+
+7. .NET Existing Test Execution
+
+Optional.
+
+Run relevant existing .NET test projects using the correct .NET SDK and test configuration.
+
+Use "dotnet test" or the project's actual configured mechanism.
+
+Do not modify production application code to make existing tests pass.
+
+8. Regression Testing
+
+Optional.
+
+When selected, automatically enable:
+
+- Change impact analysis.
+- Relevant existing approved test discovery.
+- Shared component dependency analysis.
+- Affected screen/API identification.
+- Previously saved regression tests.
+
+Regression testing must not require UI navigation if the selected regression tests are API-only or backend-only.
+
+If saved UI regression tests are selected, automatically enable the browser prerequisites.
+
+9. AI Exploratory Testing
+
+Optional.
+
+When selected, automatically enable:
+
+- Runtime discovery for the selected scope.
+- Qwen exploratory reasoning.
+- Controlled browser or API exploration as appropriate.
+- Evidence collection.
+- Strict action restrictions.
+
+Do not allow uncontrolled actions.
+
+10. Visual Regression Testing
+
+Optional.
+
+When selected, automatically enable UI testing and browser discovery.
+
+Capture screenshots at controlled viewport sizes and compare them with approved baselines.
+
+Do not flag every dynamic timestamp, changing data value or expected visual difference as a defect.
+
+Use masking and comparison rules for dynamic regions.
+
+11. Accessibility Testing
+
+Optional.
+
+When selected, automatically enable UI discovery.
+
+Check accessible names, labels, keyboard interactions, focus behaviour and relevant accessibility rules.
+
+---
+
+PART 5 – AUTOMATIC PREREQUISITE MANAGEMENT
+
+The dependency logic must be implemented properly.
+
+Do not merely show checkboxes and expect users to understand hidden dependencies.
+
+When a user selects a testing category, automatically select all required prerequisites.
+
+Required prerequisites should appear checked and locked while the dependent test category remains selected.
+
+If the user deselects the parent category, automatically remove prerequisites that are no longer needed, but retain prerequisites still required by another selected category.
+
+Never allow an invalid combination.
+
+Dependency examples
+
+User selection| Automatically required
+Any execution| Application Understanding + Existing Test Analysis
+UI Testing| Browser setup + Runtime Discovery + Screen Selection + API/data dependency mapping
+API Testing| API discovery + contract understanding + authentication
+Database Validation| SQL MCP connection + SQL metadata + data dependency mapping
+Angular Test Execution| Angular test project discovery + configured test runner
+.NET Test Execution| .NET test project discovery + SDK/test runner
+Regression Testing| Change Impact Analysis + Existing Test Discovery
+UI Regression| Regression Testing + UI Testing prerequisites
+API-only Regression| Regression Testing + API prerequisites
+Exploratory UI Testing| UI Testing prerequisites + Controlled AI Exploration
+Exploratory API Testing| API prerequisites + Controlled AI Exploration
+Visual Regression| UI Testing + Browser Discovery + Screenshot Baseline
+Accessibility Testing| UI Testing + Runtime Discovery
+
+Application Understanding and Existing Test Analysis are foundation stages and should run once per task, not repeatedly for every selected category.
+
+Important examples
+
+Example 1 – API + Database only
+
+User selects:
+
+- API Testing.
+- Database Validation.
+
+The system must not launch Playwright.
+
+It must not open a browser.
+
+It should analyze the source, inspect APIs, run selected API tests and verify relevant SQL Server data.
+
+Example 2 – UI Testing only
+
+User selects:
+
+- UI / Functional Testing.
+
+The system opens the actual screen through Playwright.
+
+It performs functional interactions and UI assertions.
+
+API mapping and data-source understanding are prerequisites, but full API test execution and database verification should not be added as independent execution scopes unless selected or explicitly required by a test scenario.
+
+Example 3 – Full validation
+
+User selects:
+
+- UI Testing.
+- API Testing.
+- Database Validation.
+- Angular Test Execution.
+- .NET Test Execution.
+- Regression Testing.
+
+Run all selected layers with shared analysis and avoid duplicate test execution.
+
+Validation before task creation
+
+Before enabling Start Validation:
+
+- Project must be selected.
+- Valid Bitbucket PR or branch must be supplied.
+- At least one environment must be selected.
+- At least one executable testing scope must be selected.
+- Screen selection must be valid when UI testing is selected.
+- All mandatory configurations must be available.
+
+Show missing prerequisites clearly.
+
+Do not silently omit a selected test category.
+
+---
+
+PART 6 – PLAYWRIGHT SCREEN NAVIGATION
+
+This requirement must be implemented carefully.
+
+Playwright should not simply navigate directly to an Angular URL and assume the screen is correct.
+
+For UI testing, it must use the actual application navigation.
+
+Required workflow
+
+1. Initialize the browser for the selected environment.
+2. Open the correct environment URL using existing configuration.
+3. Authenticate using the approved test account.
+4. Wait for the application to finish loading.
+5. Navigate to the existing Main menu.
+6. Locate the appropriate application/menu dropdown.
+7. Select the correct screen name from the actual dropdown.
+8. Open the selected screen.
+9. Verify that the expected screen is loaded.
+10. Verify the correct route, screen identity and relevant page content.
+11. Begin screen discovery.
+
+The actual menu hierarchy must be inspected from the Angular application.
+
+Do not assume that every project uses an identical menu or dropdown structure.
+
+If the screen cannot be found, stop UI execution and report the exact reason.
+
+Do not silently navigate to a different screen.
+
+Shared Core Library interaction
+
+When Playwright encounters a shared Core Library component:
+
+- Inspect its accessible role and name.
+- Use its supported interaction mechanism.
+- Understand its internal behaviour.
+- Prefer stable accessible selectors and approved test IDs.
+- Avoid brittle CSS selectors.
+- Avoid coordinate-based clicking unless there is no reliable alternative and the action is explicitly justified.
+
+For grids, inspect the actual grid component implementation and use supported pagination, sorting, filtering and row interaction patterns.
+
+Live browser experience
+
+While UI testing is executing, show the user the actual testing progress.
+
+Provide a live browser view if supported by the existing infrastructure.
+
+Otherwise, provide periodically updated screenshots and step-level evidence.
+
+Do not display a fake browser animation or simulated testing progress.
+
+The displayed browser must represent the real Playwright execution session.
+
+---
+
+PART 7 – APPLICATION UNDERSTANDING ENGINE
+
+Qwen must understand the application before generating test scenarios.
+
+7.1. Bitbucket change analysis
+
+For the selected project and PR/branch:
+
+- Retrieve all changed files.
+- Identify added, modified, renamed and deleted files.
+- Resolve the complete comparison.
+- Understand the source and target versions.
+- Identify Angular component changes.
+- Identify .NET controller/service/repository changes.
+- Identify DTO and model changes.
+- Identify SQL queries and stored procedure changes where available.
+- Identify shared Core Library dependencies.
+- Identify API contract changes.
+
+Do not analyze only changed lines.
+
+Read surrounding source code and follow relevant dependencies.
+
+7.2. Angular understanding
+
+Analyze:
+
+- Component TypeScript.
+- HTML templates.
+- Angular services.
+- Models and interfaces.
+- Validators.
+- Routing.
+- Shared component usage.
+- RxJS subscriptions and observable flows.
+- API calls.
+- Error handling.
+- State management where present.
+- Grid and dropdown configuration.
+- Existing component specifications.
+
+Establish a relationship between UI controls, component methods, services and APIs.
+
+7.3. .NET understanding
+
+Analyze:
+
+- Controllers.
+- Endpoints and HTTP methods.
+- Request and response DTOs.
+- Services.
+- Business rules.
+- Validators.
+- Repositories.
+- SQL execution paths.
+- Stored procedure calls.
+- Transaction handling.
+- Exception handling.
+- Authorization.
+- Existing unit and integration tests.
+
+Trace the actual execution path.
+
+Do not assume a method is called simply because it has a similar name.
+
+7.4. End-to-end dependency graph
+
+Build a structured relationship map:
+
+Angular control
+→ Angular event/method
+→ Angular service
+→ API endpoint
+→ .NET controller
+→ backend service
+→ repository
+→ SQL query/stored procedure
+→ tables/views.
+
+Capture the relevant dependencies and source references.
+
+When the actual application uses a different path, represent that path accurately.
+
+7.5. Business rule understanding
+
+Extract business rules from:
+
+- Jira acceptance criteria.
+- Relevant source-code conditions.
+- Validators.
+- Existing tests.
+- API contracts.
+- SQL filtering and business logic.
+
+Keep verified rules separate from inferred rules.
+
+Do not treat a guess as an expected result.
+
+If conflicting evidence exists, flag the conflict for review.
+
+---
+
+PART 8 – EXISTING TEST INTELLIGENCE
+
+Analyze existing test projects before generating additional scenarios.
+
+Angular spec files
+
+Inspect relevant:
+
+- Component specs.
+- Service specs.
+- Model tests.
+- Validator tests.
+- Mock API responses.
+- Test setup and fixtures.
+
+Identify which functionalities are already tested and which are missing.
+
+.NET test projects
+
+Inspect:
+
+- Test framework.
+- Test methods.
+- Test fixtures.
+- Mocking frameworks.
+- Controller tests.
+- Service tests.
+- Repository/integration tests.
+- Database-dependent tests.
+- Exception and validation tests.
+
+Use the existing test projects and configured execution mechanisms.
+
+Coverage matrix
+
+Generate a matrix connecting:
+
+- Requirement.
+- Angular implementation.
+- .NET implementation.
+- Existing Angular spec.
+- Existing .NET test.
+- API test.
+- UI test.
+- Database test.
+- Regression test.
+
+Mark coverage as:
+
+- Covered.
+- Partially Covered.
+- Not Covered.
+- Not Applicable.
+- Unable to Verify.
+
+Do not claim complete coverage based on test-file counts.
+
+---
+
+PART 9 – DATABASE AND DATA INTELLIGENCE
+
+This is a core capability of Verity.
+
+9.1. Understand data sources
+
+For each relevant UI control and API:
+
+- Identify lookup endpoints.
+- Identify queries and stored procedures.
+- Identify relevant tables.
+- Understand joins.
+- Understand filtering.
+- Understand ordering.
+- Understand pagination.
+- Understand data transformation.
+- Understand permissions and business restrictions.
+
+Use the existing SQL MCP and SQL Server integration.
+
+Start with read-only access.
+
+9.2. Dropdown verification
+
+For SQL-backed dropdowns:
+
+1. Identify the Angular dropdown.
+2. Identify its API.
+3. Identify the backend query.
+4. Identify the actual SQL data source.
+5. Understand the filters and business conditions.
+6. Retrieve the expected eligible values.
+7. Open the dropdown using Playwright.
+8. Retrieve the actual UI options.
+9. Compare IDs and display labels.
+10. Identify missing, additional, duplicate and incorrectly mapped values.
+
+Do not compare the UI against an entire database table if the application applies filtering.
+
+9.3. Grid verification
+
+For large datasets, do not retrieve the entire dataset unnecessarily.
+
+Use configurable representative data selection:
+
+- Normal records.
+- Null-containing records.
+- Boundary values.
+- Different statuses.
+- Different currencies or categories.
+- Decimal and precision cases.
+- Date cases.
+- Records near pagination boundaries.
+- Records with meaningful relationships.
+
+Use deterministic samples where possible.
+
+For each selected record:
+
+- Identify its database values.
+- Identify the API response.
+- Locate the corresponding UI row.
+- Compare the values.
+- Apply correct formatting, timezone and null-handling rules.
+
+Check sorting, filtering, pagination and row counts where relevant.
+
+A small sample validates the selected examples, not every database record. Make the scope of verification explicit in the report.
+
+9.4. Save/update verification
+
+Where database validation is selected:
+
+- Capture original values.
+- Perform approved application actions.
+- Verify the API result.
+- Query the relevant database records read-only.
+- Compare expected and actual changes.
+- Check unintended modifications.
+- Refresh the screen.
+- Verify persistence.
+
+Do not allow unrestricted SQL write operations.
+
+For tests requiring modified data, use an isolated approved DEV test dataset and controlled setup/cleanup.
+
+Never perform destructive or financial business operations against production data.
+
+9.5. Database result evidence
+
+Store:
+
+- Environment.
+- Relevant query or stored procedure reference.
+- Table and column references.
+- Redacted SQL result.
+- Selected record identifiers where safe.
+- Comparison details.
+- Validation outcome.
+
+Do not store credentials or unnecessary sensitive business data in prompts, Qdrant or reports.
+
+---
+
+PART 10 – TEST GENERATION ENGINE
+
+Qwen must generate structured test scenarios using all available relevant information.
+
+Each test scenario must have:
+
+- Test ID.
+- Test category.
+- Screen/module.
+- Related Jira requirement, where available.
+- Source-code references.
+- Preconditions.
+- Test data references.
+- Actions.
+- Expected results.
+- Validation method.
+- Required testing layers.
+- Risk level.
+- Approval status.
+
+Scenario categories
+
+1. Positive functional scenarios.
+2. Negative functional scenarios.
+3. Mandatory-field validation.
+4. Boundary-value scenarios.
+5. Dropdown and lookup scenarios.
+6. Grid and pagination scenarios.
+7. API success scenarios.
+8. API failure scenarios.
+9. Database consistency scenarios.
+10. Save/update scenarios.
+11. Authorization scenarios.
+12. Error-handling scenarios.
+13. Navigation scenarios.
+14. Regression scenarios.
+15. Business-rule scenarios.
+16. Exploratory scenarios.
+17. Visual regression scenarios.
+18. Accessibility scenarios.
+
+Do not generate duplicate scenarios simply to increase test counts.
+
+Expected-result rules
+
+Every expected result must be supported by at least one valid source:
+
+- Jira acceptance criteria.
+- Verified source-code behaviour.
+- Existing approved tests.
+- API contract.
+- Verified database/business rules.
+- Approved baseline.
+
+If expected behaviour is unclear, mark the scenario as requiring clarification or approval.
+
+Do not automatically convert an observed behaviour into the correct expected behaviour. The existing application may already contain a defect.
+
+---
+
+PART 11 – TEST EXECUTION ENGINE
+
+Implement the following execution layers independently but coordinate them through one task.
+
+11.1. UI testing – Playwright
+
+Execute approved scenarios against the actual application.
 
 Verify:
 
-- SQL Server database discovery.
-- Database object metadata discovery.
-- Table, stored procedure, view, and function indexing.
-- Purpose and code usage description generation.
-- Qdrant point creation and updates.
-- Stable object identity.
-- Content fingerprint generation.
-- Database object deletion handling.
-- Incremental synchronization.
-- Bitbucket repository indexing.
-- Code file change detection.
-- Code-to-database object relationships.
-- Embedding generation.
-- Qdrant collection configuration.
-- Indexing progress and error handling.
-- Settings UI button and status handling.
-- Last indexing date and time.
-- Existing synchronization history.
+- Screen loading.
+- Navigation.
+- Button functionality.
+- Form inputs.
+- Dropdowns.
+- Validation.
+- Dialogs.
+- Grid interactions.
+- Search.
+- Save/update/cancel.
+- Error messages.
+- API-dependent UI behaviour.
+- Refresh and persistence.
 
-For each item, identify the actual files, classes, methods, and API endpoints.
+Capture actual evidence.
 
-Explain what is genuinely working and what is incomplete or incorrect.
+11.2. API testing
 
-Do not rely on the previous implementation report. Verify the source code and actual runtime behavior.
+Use the existing application configuration and authentication.
 
-After the audit, proceed with fixing the identified problems and testing the implementation.
+Verify:
 
-Do not stop after producing a report.
+- HTTP methods.
+- Endpoint paths.
+- Request payloads.
+- Required fields.
+- Response structure.
+- Status codes.
+- Data types.
+- Error handling.
+- Authentication and authorization.
+- Timeouts.
+- Null and empty responses.
+- Unexpected responses.
+
+API testing must work independently without launching Playwright.
+
+Use Playwright APIRequestContext or an appropriate existing Python HTTP client based on the architecture. Do not create duplicate HTTP infrastructure without need.
+
+11.3. Database validation
+
+Use SQL MCP read-only operations to verify:
+
+- Lookup data.
+- Grid data.
+- API/database consistency.
+- Saved values.
+- Updated values.
+- Relevant relationships.
+- Data type and precision.
+- Unexpected duplicate data.
+- Filtering and aggregation behaviour.
+
+11.4. Angular test execution
+
+Execute relevant existing spec files using the configured test framework.
+
+Collect:
+
+- Test count.
+- Passed count.
+- Failed count.
+- Skipped count.
+- Failure messages.
+- Relevant source references.
+
+Do not replace existing tests with generated browser tests.
+
+11.5. .NET test execution
+
+Run relevant test projects using their configured SDK and test framework.
+
+Capture:
+
+- Build result.
+- Test result.
+- Passed/failed/skipped count.
+- Exception messages.
+- Failed test names.
+- Logs.
+
+Separate compilation failures from actual test failures.
+
+11.6. Regression execution
+
+Use approved previously saved tests.
+
+Select tests based on:
+
+- Changed components.
+- Changed services.
+- Changed API endpoints.
+- Changed business rules.
+- Shared Core Library dependencies.
+- Connected screens.
+- Database dependencies.
+
+Do not run unrelated tests across every repository.
+
+11.7. Exploratory testing
+
+Allow Qwen to explore permitted functionality.
+
+Use controlled browser actions and API calls.
+
+Do not allow unrestricted database writes, irreversible actions or uncontrolled business transactions.
+
+Record the actions performed and why they were performed.
 
 ---
 
-PHASE 2 – FIRST FULL INDEXING VS SUBSEQUENT INCREMENTAL INDEXING
+PART 12 – AI FAILURE ANALYSIS
 
-This is one of the most important requirements.
+Qwen must analyze failures using collected evidence.
 
-The first time the user clicks the Database Knowledge indexing button, the system should perform a full initial indexing.
+For every failure, inspect:
 
-It should discover all relevant objects in the selected database and all relevant source files in the configured Bitbucket repositories and branches.
+- Failed assertion.
+- Expected result.
+- Actual result.
+- Screenshot.
+- Browser console.
+- Network request/response.
+- Backend logs, if available.
+- Database verification.
+- Relevant source-code references.
+- Execution history.
 
-It should create the initial knowledge index in Qdrant.
+Classify the result:
 
-After the initial indexing is completed, subsequent indexing operations must be incremental.
+1. Application Defect.
+2. API Defect.
+3. Database/Data Mismatch.
+4. UI Defect.
+5. Regression.
+6. Test Implementation Defect.
+7. Environment Failure.
+8. Test Data Failure.
+9. Authentication/Permission Failure.
+10. Inconclusive.
 
-The system must not regenerate embeddings, purpose descriptions, or code chunks for every existing unchanged object and file.
+Provide:
 
-A. SQL Server incremental indexing
+- Failure description.
+- Evidence.
+- Likely cause.
+- Relevant file and code location.
+- Possible correction.
+- Confidence and uncertainty.
 
-New tables, stored procedures, views, and functions can be introduced every month.
+Do not automatically modify application source code.
 
-Existing objects can also be modified, renamed, or deleted.
+Do not automatically mark failures as passed after retrying.
 
-The next indexing operation should correctly identify:
+Retries must be recorded separately. Distinguish transient failures from reproducible defects.
 
-- New database objects.
-- Modified database objects.
-- Unchanged database objects.
-- Deleted database objects.
-- Objects that could not be processed because of a failure.
+---
 
-For SQL Server, determine whether the existing implementation uses a reliable change tracking mechanism or whether it performs a full metadata discovery.
+PART 13 – TASK CREATION, HISTORY AND LIVE EXECUTION
 
-A full metadata discovery is acceptable if necessary for reliable detection.
+This must be one of the strongest parts of the UI.
 
-However, it must not mean full reindexing.
+Use the existing ASEA task infrastructure wherever possible.
 
-The expected process is:
+13.1. Task creation
 
-1. Connect to the selected database using the existing read-only SQL Server connection.
-2. Discover the current database object identities and relevant metadata signatures.
-3. Compare the discovered objects with the previous successful indexing state.
-4. Identify new, modified, unchanged, and deleted objects.
-5. Index new objects.
-6. Update changed objects.
-7. Skip unchanged objects without unnecessary embedding or LLM processing.
-8. Remove genuinely deleted object records.
-9. Preserve existing valid records if the discovery or indexing process fails.
-10. Record the synchronization result.
+After the user fills the main screen and clicks Start Validation:
+
+1. Validate all required inputs.
+2. Validate the Bitbucket PR/branch.
+3. Validate environment configuration.
+4. Validate selected testing scopes.
+5. Validate automatically selected prerequisites.
+6. Create a unique task.
+7. Persist the execution configuration.
+8. Start background execution.
+9. Navigate to the task details page.
+
+Do not block the UI while testing is running.
+
+Each task must preserve its original inputs, selected test scopes, project, environment, PR/branch and commit references.
+
+13.2. View History
+
+Add a prominent View History action.
+
+Show:
+
+- Previously completed tasks.
+- Running tasks.
+- Queued tasks.
+- Failed tasks.
+- Paused tasks.
+- Cancelled tasks.
+
+Provide search and filters by project, environment, status, branch/PR and date.
+
+Each task should have:
+
+- Unique task ID.
+- Project.
+- Jira number, if provided.
+- Bitbucket PR/branch.
+- Selected environment(s).
+- Selected test categories.
+- Created date.
+- Current status.
+- Progress.
+- Execution duration.
+
+Clicking a task opens its detailed execution page.
+
+13.3. Task details page
+
+The page should be organized into three main sections.
+
+Section A – Execution summary at the top
+
+Show:
+
+- Task ID.
+- Project.
+- Jira reference.
+- PR/branch.
+- Commit references.
+- Environment.
+- Selected screens.
+- Selected testing categories.
+- Automatically enabled prerequisites.
+- Current overall status.
+- Start time and duration.
+
+Display progress separately for each selected category.
 
 Example:
 
-First indexing:
+Stage| Status
+Application Understanding| Completed
+Existing Test Analysis| Completed
+UI Discovery| Completed
+API Testing| Running
+Database Validation| Pending
+Regression Testing| Pending
 
-- 500 database objects discovered.
-- 500 objects indexed.
+Only display relevant selected stages.
 
-Next indexing:
+Section B – Live Playwright screen
 
-- 3 new tables.
-- 2 modified stored procedures.
-- 1 deleted view.
-- 494 unchanged objects.
+When UI testing is selected, display the actual live browser testing session or periodically refreshed real screenshots.
 
-Expected behavior:
+Show:
 
-- Index the 3 new tables.
-- Update the 2 changed procedures.
-- Remove the deleted view.
-- Skip the 494 unchanged objects.
-- Do not regenerate purpose descriptions or embeddings for unchanged objects.
+- Current environment.
+- Current screen.
+- Current browser action.
+- Current test scenario.
+- Current step.
+- Execution result.
 
-The system may still inspect SQL Server metadata to establish that these objects are unchanged. The requirement is to avoid unnecessary processing and reindexing, not to avoid all metadata queries.
+If UI testing was not selected, do not show an empty or fake browser panel. Use the space for API/database/test-runner execution details instead.
 
-B. SQL Server change detection correctness
+Section C – Live activity and execution timeline
 
-Verify that the object fingerprint detects all changes that materially affect stored knowledge.
+Below the browser section, show what the system is doing.
 
-For tables, consider:
+Examples:
 
-- New columns.
-- Removed columns.
-- Changed datatypes.
-- Changed nullability.
-- Changed keys and relationships where relevant.
-- Object rename.
-- Relevant dependency changes.
+20:10:02 – Task created.
 
-For stored procedures, views, and functions, detect definition changes.
+20:10:04 – Bitbucket PR retrieved.
 
-Ensure the fingerprint does not include volatile indexing timestamps or unrelated information that causes unnecessary reindexing.
+20:10:12 – Angular changes analyzed.
 
-Use stable identities based on database, schema, object type, and object name.
+20:10:19 – .NET dependencies analyzed.
 
-A definition change must update the existing point rather than create a duplicate.
+20:10:25 – Existing Angular specs discovered.
 
-A rename should be handled as a new identity and an obsolete identity removal, unless a reliable rename-detection mechanism already exists.
+20:10:33 – Existing .NET tests discovered.
 
-Do not treat an incomplete metadata discovery as confirmation that an object has been deleted.
+20:10:42 – Qwen generated test scenarios.
+
+20:10:50 – Playwright browser initialized.
+
+20:10:55 – Navigating through Main menu.
+
+20:11:02 – Selected Pledge screen.
+
+20:11:08 – Inspecting shared NYBOSS grid.
+
+20:11:15 – Validating dropdown data.
+
+These are examples of the expected activity format, not hard-coded messages.
+
+The activity timeline must represent actual events received from the backend.
+
+Use real task progress events and persist them so users can reopen a task and see its complete history.
+
+Do not simulate progress.
+
+13.4. Task controls
+
+Provide appropriate controls:
+
+- Pause, where the active execution mechanism safely supports pausing.
+- Resume, where safe.
+- Cancel/Stop.
+- View report.
+- View artifacts.
+- Retry eligible failed tests.
+
+Cancellation must stop the actual browser session, background runner and associated work where possible.
+
+Do not mark a task completed merely because the browser closed.
 
 ---
 
-PHASE 3 – BITBUCKET INCREMENTAL CODE INDEXING
+PART 14 – SESSION-SPECIFIC KNOWLEDGE AND MEMORY
 
-Inspect the actual Bitbucket integration and current repository indexing implementation.
+This is essential.
 
-We have server-side source code in Bitbucket, and new or modified code can be introduced regularly.
+Every Verity task must have its own isolated knowledge context.
 
-I want subsequent indexing to detect only relevant changes and update the knowledge index accordingly.
+For example:
 
-A. Initial indexing
+Task A – Cashman Pledge migration.
 
-On the first indexing operation:
+Task B – Cashman Collateral Reprice.
 
-- Identify configured repositories.
-- Identify configured branches.
-- Obtain the current repository revision.
-- Discover all relevant server-side source files.
-- Perform the existing code indexing and chunking process.
-- Store repository, branch, file, and revision information.
-- Maintain stable identities and file-level fingerprints.
-- Discover relevant SQL references and DB object relationships.
+Task C – Another project's API validation.
 
-B. Subsequent indexing
+Information from one task must not accidentally become unverified facts in another task.
 
-For each configured repository and branch:
+14.1. Task knowledge
 
-1. Read the previously successfully indexed revision.
-2. Obtain the current branch revision from Bitbucket.
-3. Determine changed files between the last successfully indexed revision and the current revision.
-4. Identify added, modified, deleted, renamed, and unchanged files.
-5. Index new files.
-6. Update changed files and their affected chunks.
-7. Remove stale chunks for deleted or renamed files.
-8. Skip unchanged files.
-9. Update affected database object code references and usage summaries.
-10. Save the new successfully indexed revision only after the indexing operation completes correctly.
+For each task, maintain:
 
-Do not use the latest commit hash alone as proof that all files must be reindexed.
+- Project identity.
+- PR/branch and commit references.
+- Changed files.
+- Relevant source-code context.
+- Dependency graph.
+- Core Library references.
+- Existing test analysis.
+- Jira requirements.
+- Screen discovery.
+- API mapping.
+- Database mappings.
+- Test scenarios.
+- Test execution results.
+- Failures and evidence.
+- Qwen analysis.
 
-A branch may contain many commits, and a single commit may change multiple files.
+14.2. Persistent versus session-specific information
 
-Use a reliable file-level change strategy supported by the existing Bitbucket integration.
+Separate:
 
-C. Git change detection
+Project knowledge
 
-Verify whether the implementation correctly handles:
+Reusable verified information about the approved project, its structure, dependencies, shared components and API relationships.
 
-- Multiple commits since the previous indexing.
+Task knowledge
+
+Information specific to a particular PR, branch, environment, execution and test session.
+
+Task knowledge must be isolated.
+
+When a new task starts, reuse relevant project knowledge only after checking its version and validity.
+
+Do not reuse outdated branch-specific findings as current facts.
+
+When the branch changes, invalidate or refresh affected information.
+
+Do not put every execution's full context into one shared Qdrant collection without isolation.
+
+Use task IDs, project identifiers, commit references and metadata filters.
+
+Store authoritative task state and results in SQL Server or the existing appropriate persistence layer.
+
+Store evidence artifacts using existing ASEA artifact-storage conventions.
+
+Provide a way to reopen the task and retrieve its prior context without repeating all analysis unnecessarily.
+
+---
+
+PART 15 – RESULT REPORTING
+
+Inspect the existing SQL Script Inspector report implementation before building Verity reports.
+
+Follow its actual reporting conventions, layout, styling, export behaviour and artifact handling.
+
+The report should be a professional application-validation report, not just a list of passed and failed tests.
+
+Required report sections
+
+1. Executive Summary
+
+- Project.
+- Task ID.
+- Jira number.
+- Bitbucket PR/branch.
+- Source/target commit references.
+- Environment(s).
+- Selected testing categories.
+- Execution status.
+- Overall test statistics.
+
+2. Application Understanding
+
+- Changed Angular files.
+- Changed .NET files.
+- Relevant shared Core Libraries.
+- APIs identified.
+- Database dependencies identified.
+- Related screens and dependencies.
+
+3. Existing Test Analysis
+
+- Angular test projects and specs inspected.
+- .NET test projects inspected.
+- Existing test execution results.
+- Coverage gaps.
+- Missing scenarios.
+
+4. Generated Test Scenarios
+
+For every scenario:
+
+- Test ID.
+- Category.
+- Description.
+- Preconditions.
+- Input data.
+- Steps.
+- Expected result.
+- Actual result.
+- Final status.
+
+5. UI Functional Testing
+
+When selected:
+
+- Screen navigation.
+- Discovered elements.
+- Actions executed.
+- Assertions.
+- Screenshots.
+- Failed steps.
+- Relevant traces.
+
+6. API Testing
+
+When selected:
+
+- Endpoint.
+- HTTP method.
+- Request summary.
+- Response status.
+- Expected response.
+- Actual response.
+- Validation outcome.
+- Errors.
+
+Mask sensitive request/response data.
+
+7. Database Validation
+
+When selected:
+
+- Tables and stored procedures.
+- Relevant queries or references.
+- Data source mapping.
+- Sample selection strategy.
+- Expected values.
+- Actual values.
+- Mismatches.
+- Verification limitations.
+
+8. Existing Test Execution
+
+- Angular test results.
+- .NET test results.
+- Build results.
+- Failed test details.
+
+9. Regression Results
+
+- Affected components.
+- Affected APIs.
+- Selected regression tests.
+- Passed and failed tests.
+- Potential impact.
+
+10. Defect Analysis
+
+- Failure classification.
+- Root-cause analysis.
+- Evidence.
+- Relevant source files and lines.
+- Suggested fixes.
+- Confidence.
+
+11. Final Validation Summary
+
+Clearly distinguish:
+
+- PASS.
+- FAIL.
+- BLOCKED.
+- NOT RUN.
+- INCONCLUSIVE.
+- PARTIALLY VALIDATED.
+
+Do not show a global PASS if a selected mandatory test failed or was blocked.
+
+If some testing layers were not selected, clearly state that they were not performed.
+
+If database testing used samples, state that the results apply to the selected sample and do not imply exhaustive dataset verification.
+
+Provide report download/export functionality using the existing SQL Script Inspector report conventions.
+
+Store the report against its task ID.
+
+---
+
+PART 16 – DATABASE DESIGN
+
+First inspect existing task, report and artifact tables.
+
+Reuse suitable existing schemas.
+
+Only create new tables where necessary.
+
+Proposed logical entities:
+
+1. VerityProjects – approved project configuration.
+2. VerityRepositoryMappings – approved Angular, .NET and relevant Core Library mappings.
+3. VerityTasks – task details and execution configuration.
+4. VerityTaskStages – individual stage progress.
+5. VerityTaskEvents – execution timeline.
+6. VerityKnowledgeReferences – task/project knowledge references.
+7. VerityTestSuites – reusable test suites.
+8. VerityTestCases – approved test definitions.
+9. VerityTestSteps – test actions and expected results.
+10. VerityExecutions – individual test execution records.
+11. VerityExecutionResults – actual outcomes.
+12. VerityEvidence – screenshots, traces, logs and artifact references.
+13. VerityDefects – identified issues and analysis.
+14. VerityReports – generated report metadata and artifact references.
+
+These are logical entities, not mandatory table names.
+
+Avoid duplicating existing task, history or report tables.
+
+Maintain proper relationships, indexes, environment identifiers, timestamps and task ownership/access controls.
+
+---
+
+PART 17 – SECURITY AND SAFETY
+
+The initial implementation must support DEV, UAT1 and UAT2 only.
+
+Use existing environment credentials and authorization.
+
+Mandatory restrictions:
+
+1. No production execution.
+2. No unrestricted SQL write operations.
+3. No uncontrolled database modifications.
+4. No irreversible settlement or financial operations.
+5. No unauthorized user impersonation.
+6. No credentials in LLM prompts.
+7. No sensitive database values in screenshots or reports.
+8. No arbitrary URL navigation.
+9. No unrestricted shell or command execution by Qwen.
+10. No arbitrary test code execution from untrusted LLM output.
+11. No automatic application source-code changes.
+12. No automatic defect creation without user approval.
+
+Use an allowlisted execution model.
+
+Qwen should generate structured test definitions, not unrestricted shell commands or executable scripts.
+
+Validate generated test definitions against a strict schema before execution.
+
+Use dedicated test accounts and approved test data.
+
+Where a scenario could modify application data, require explicit authorization and use isolated test data.
+
+Provide a reliable Stop mechanism.
+
+---
+
+PART 18 – IMPLEMENTATION PHASES
+
+Implement Verity in the following phases.
+
+Do not skip phases or mark unfinished work as complete.
+
+Do not implement everything in one large unstructured change.
+
+Each phase must include implementation, tests, evidence and documentation updates.
+
+PHASE 0 – Existing Architecture Discovery
+
+Tasks:
+
+- Inspect existing ASEA architecture.
+- Inspect Bitbucket integration.
+- Inspect Jira integration.
+- Inspect Qwen gateway.
+- Inspect task infrastructure.
+- Inspect SQL MCP.
+- Inspect Qdrant.
+- Inspect SQL Script Inspector.
+- Inspect Code Reviewer.
+- Inspect Angular and .NET project configurations.
+- Inspect relevant NYBOSS Core Libraries.
+- Identify approved project boundaries.
+
+Deliverable:
+
+A verified architecture and reuse assessment.
+
+Tests:
+
+- Verify existing integration endpoints and service contracts.
+- Verify existing task creation and progress mechanisms.
+- Verify report-generation workflow.
+- Verify repository configuration and access.
+- Confirm that no unrelated repositories are being analyzed.
+
+Do not modify existing features during discovery.
+
+PHASE 1 – Verity Foundation and UI
+
+Implement:
+
+- Sidebar entry.
+- Verity main page.
+- Project selection.
+- Optional Jira field.
+- Mandatory Bitbucket PR/branch input.
+- Environment selection: DEV/UAT1/UAT2.
+- Testing scope checkboxes.
+- Automatic prerequisite management.
+- Screen selection when UI testing is enabled.
+- Input validation.
+- Task creation UI.
+- View History.
+- Task details layout.
+
+Tests:
+
+- Project selection.
+- Jira optional behaviour.
+- PR and branch validation.
+- Invalid repository rejection.
+- Environment selection.
+- No environment selected.
+- Mandatory scope validation.
+- Automatic prerequisite selection.
+- Prerequisite removal when no longer required.
+- UI scope enables screen selection.
+- API-only scope does not require a screen.
+- Multiple selected testing scopes.
+- Task creation.
+- Navigation and responsive layout.
+
+PHASE 2 – Bitbucket and Application Understanding
+
+Implement:
+
+- PR/branch analysis using existing integration.
+- Complete cumulative diff retrieval.
+- Changed file classification.
+- Angular analysis.
+- .NET analysis.
+- Core Library dependency discovery.
+- API mapping.
+- Database dependency mapping.
+- Source references.
+- Project knowledge creation.
+- Task-specific knowledge creation.
+
+Tests:
+
+- PR with multiple commits.
+- Branch comparison.
 - Added files.
 - Modified files.
 - Deleted files.
 - Renamed files.
-- Branch changes.
-- New commits with no relevant source changes.
-- A failed indexing operation.
-- Interrupted indexing.
-- A commit that modifies a database access method.
-- A new SQL stored procedure reference.
-- A removed SQL stored procedure reference.
+- No-diff scenario.
+- Invalid PR.
+- Invalid branch.
+- Pagination.
+- Correct merge-base behaviour.
+- Dependency resolution.
+- Core Library reuse.
+- Unrelated repository exclusion.
+- Stale knowledge invalidation.
+- Source reference accuracy.
 
-If the previous indexed commit is no longer an ancestor of the current branch because of force-push, rebase, or branch replacement, handle this safely.
+PHASE 3 – Existing Test Intelligence
 
-Use a full reconciliation or safe reindex fallback when incremental comparison cannot be trusted.
+Implement:
 
-Do not silently skip changes when the Git history comparison fails.
+- Angular spec discovery.
+- Angular test framework identification.
+- .NET test project discovery.
+- .NET framework identification.
+- Test-to-functionality mapping.
+- Existing test execution.
+- Coverage gap analysis.
 
-D. Repository-level indexing state
+Tests:
 
-Maintain synchronization state for each repository and branch independently.
+- Angular component tests.
+- Angular service tests.
+- .NET unit tests.
+- .NET integration tests.
+- Missing test project.
+- Failed build.
+- Failed existing test.
+- Skipped tests.
+- Incorrect test configuration.
+- Test execution timeout.
+- Coverage mapping accuracy.
 
-Do not use a single global commit hash for multiple repositories.
+PHASE 4 – Runtime UI Discovery
 
-Store the last successfully indexed revision for each configured repository/branch.
+Implement:
 
-Ensure that a failed indexing operation does not advance the checkpoint and cause missed files on the next attempt.
+- Playwright integration.
+- Browser session management.
+- Environment configuration.
+- Authentication.
+- Main menu navigation.
+- Screen dropdown discovery.
+- Correct screen selection.
+- Shared Core Library component discovery.
+- UI inventory.
+- Screenshot and trace collection.
 
-If a repository is removed from configuration, do not accidentally delete unrelated repository knowledge.
+Tests:
+
+- DEV screen navigation.
+- UAT1 screen navigation.
+- UAT2 screen navigation.
+- Incorrect screen name.
+- Screen not available.
+- Authentication failure.
+- Session timeout.
+- Dropdown discovery.
+- Shared grid interaction.
+- Shared dropdown interaction.
+- Button interaction.
+- Modal handling.
+- Browser crash.
+- Stop/cancel behaviour.
+
+API-only and database-only tasks must not launch a browser.
+
+PHASE 5 – Database Intelligence
+
+Implement:
+
+- Read-only SQL MCP integration.
+- API-to-database mapping.
+- Lookup discovery.
+- Dropdown comparison.
+- Grid sampling.
+- Representative test-data selection.
+- Deterministic samples.
+- Data comparison.
+- Save/update verification where authorized.
+
+Tests:
+
+- Correct dropdown values.
+- Missing dropdown value.
+- Duplicate option.
+- Incorrect label mapping.
+- Empty lookup.
+- Large grid.
+- Pagination.
+- Null values.
+- Decimal formatting.
+- Date formatting.
+- Incorrect record mapping.
+- Missing relationship.
+- API/DB mismatch.
+- Read-only enforcement.
+- Data masking.
+
+PHASE 6 – Test Generation
+
+Implement:
+
+- Qwen structured scenario generation.
+- Test schema validation.
+- Positive and negative tests.
+- Boundary tests.
+- Business-rule tests.
+- API tests.
+- Database tests.
+- UI tests.
+- Regression tests.
+- Exploratory test plans.
+- Test approval workflow.
+- Duplicate scenario detection.
+
+Tests:
+
+- Valid structured output.
+- Invalid JSON.
+- Missing expected result.
+- Unsupported action.
+- Unsupported environment.
+- Duplicate scenario.
+- Ambiguous requirement.
+- Incorrect data reference.
+- Missing prerequisite.
+- Destructive action rejection.
+- Test generation with Jira.
+- Test generation without Jira.
+
+PHASE 7 – Execution Engine
+
+Implement:
+
+- Playwright UI runner.
+- API test runner.
+- Database verification runner.
+- Angular test runner.
+- .NET test runner.
+- Regression execution.
+- Evidence collection.
+- Step-level results.
+- Retry classification.
+
+Tests:
+
+- Successful UI test.
+- Failed UI assertion.
+- Successful API test.
+- API error.
+- Database mismatch.
+- Existing Angular test failure.
+- .NET test failure.
+- Timeout.
+- Browser crash.
+- Cancellation.
+- Partial execution.
+- Multiple environments.
+- Concurrent task isolation.
+- Correct test result persistence.
+
+PHASE 8 – Live Task Experience
+
+Implement:
+
+- Live task progress.
+- Status updates.
+- Execution timeline.
+- Live browser or screenshots.
+- API/database execution details.
+- Task history.
+- Pause/resume where supported.
+- Stop/cancel.
+- Reopen previous task.
+- Artifact retrieval.
+
+Tests:
+
+- Real-time progress updates.
+- Task reload.
+- Browser evidence refresh.
+- Activity persistence.
+- Running task restoration.
+- Cancelled task handling.
+- Paused task restoration.
+- Multiple concurrent tasks.
+- Correct task isolation.
+
+PHASE 9 – AI Failure Analysis and Reporting
+
+Implement:
+
+- Failure classification.
+- Root-cause analysis.
+- Source-code references.
+- Evidence linking.
+- SQL Script Inspector-style report.
+- Download/export.
+- Report history.
+- Final execution summary.
+
+Tests:
+
+- PASS report.
+- FAIL report.
+- BLOCKED report.
+- Partial validation report.
+- API-only report.
+- Database-only report.
+- Full validation report.
+- Missing evidence.
+- Redaction.
+- Correct task/report association.
+- Report export.
+- Report reproducibility.
+
+PHASE 10 – Regression and Advanced Features
+
+Implement:
+
+- Bitbucket change impact analysis.
+- Approved test reuse.
+- Shared component regression.
+- Visual regression.
+- Accessibility testing.
+- Exploratory testing.
+- Scheduled execution where supported.
+- PR quality summary.
+
+Tests:
+
+- Changed Angular component.
+- Changed .NET API.
+- Changed shared Core Library dependency.
+- Unchanged screen regression.
+- Existing approved UI test.
+- Existing API regression.
+- Visual baseline difference.
+- Accessibility findings.
+- Exploratory action restrictions.
+- Scheduled task execution.
+- PR/report association.
 
 ---
 
-PHASE 4 – VERIFY DB AND CODE RELATIONSHIP REFRESH
+PART 19 – ROOT-LEVEL IMPLEMENTATION TRACKER
 
-The database knowledge index contains purpose descriptions and references to server-side code.
+Create a Markdown file in the root of the ASEA repository:
 
-Verify that code changes update affected database object knowledge correctly.
+"VERITY_IMPLEMENTATION_PLAN.md"
 
-Examples:
+This is mandatory.
 
-- A new repository method references an existing stored procedure.
-- A method stops calling a stored procedure.
-- A table reference changes from one object to another.
-- A stored procedure is newly introduced and called from server-side code.
-- A DB object is deleted.
-- A repository file is renamed.
-- A code method's behavior changes while the database object itself remains unchanged.
+This file must become the authoritative implementation and verification tracker.
 
-The indexing process must refresh affected code references and usage summaries without regenerating all DB object descriptions unnecessarily.
+It must include:
 
-Keep the business purpose and code usage separate.
+1. Verified existing architecture.
+2. Existing components and services reused.
+3. Approved repository scope.
+4. Shared Core Library dependencies identified.
+5. Final architecture.
+6. Feature requirements.
+7. UI design decisions.
+8. Database design.
+9. Security restrictions.
+10. All implementation phases.
+11. Individual implementation tasks.
+12. Test scenarios.
+13. Test execution results.
+14. Known issues.
+15. Deferred items.
+16. Final completion summary.
 
-Only regenerate a purpose description when the relevant business evidence or object definition has changed.
+Tracking format
 
-If the code usage summary changes but the actual DB object purpose does not, update the usage information without unnecessarily re-embedding the unchanged business definition.
+Use Markdown checkboxes:
 
----
+# ASEA Verity Implementation Plan
 
-PHASE 5 – SETTINGS UI STATUS AND INDEXING LIFECYCLE
+## Phase 0 – Architecture Discovery
 
-I want the Database Knowledge indexing action to be available in the existing connection/settings area where the relevant SQL Server or Bitbucket connection is configured.
+- [x] Inspect existing Bitbucket integration
+- [x] Inspect existing Jira integration
+- [x] Inspect Qwen gateway
+- [ ] Inspect SQL Script Inspector report generation
+- [ ] Inspect shared Core Library dependencies
+- [ ] Complete architecture assessment
 
-Inspect the current UI and add the necessary status display without creating an unnecessary new page.
+## Phase 1 – Foundation and UI
 
-When the user clicks the indexing/chunking button, the UI must clearly display the current operation state.
+- [ ] Verity sidebar entry
+- [ ] Main configuration screen
+- [ ] PR/branch selection
+- [ ] Environment selection
+- [ ] Testing scope selection
+- [ ] Automatic prerequisites
+- [ ] Task creation
+- [ ] View History
 
-Required states
+## Verification
 
-IDLE:
-No indexing operation is running.
+- [ ] Unit tests
+- [ ] Integration tests
+- [ ] Frontend tests
+- [ ] Backend tests
+- [ ] End-to-end tests
+- [ ] Regression tests
 
-RUNNING:
-Indexing is currently in progress.
+## Issues
 
-COMPLETED:
-The indexing operation completed successfully.
+- [ ] Record unresolved issues
 
-FAILED:
-The indexing operation failed.
+The above is an example of the format, not permission to mark anything complete.
 
-Do not show Completed before the backend operation has actually completed.
+Strict tracking rules
 
-Do not show Failed merely because the frontend timed out if the backend operation is still running. The frontend must query the actual operation status.
+- Mark implementation complete only when the code is implemented.
+- Mark testing complete only after actual tests execute successfully.
+- Record exact test commands and results where applicable.
+- Record failures and blockers.
+- Record evidence or artifact references.
+- Never mark a test complete merely because code appears correct.
+- Update the file after every phase.
+- Preserve previously recorded information.
+- Do not overwrite the file with a new incomplete version.
+- Keep deferred work explicitly visible.
+- Maintain a clear overall completion percentage based on verified tasks, not estimates.
 
-Required UI information
-
-Display:
-
-- Current status.
-- Start date and time.
-- Last successful indexing date and time.
-- Current progress, where available.
-- Total discovered objects/files.
-- New objects/files.
-- Modified objects/files.
-- Unchanged objects/files skipped.
-- Deleted objects/files.
-- Failed objects/files.
-- Purpose descriptions generated or refreshed.
-- Code references updated.
-- A concise completion or failure message.
-
-Example:
-
-Database Knowledge Indexing
-
-Status: Completed
-
-Last Successful Indexing: 13-Dec-2026 04:20 PM
-
-Objects Discovered: 520
-
-New: 3
-
-Modified: 2
-
-Unchanged: 514
-
-Deleted: 1
-
-Failed: 0
-
-The figures above are only illustrative.
-
-Running status
-
-When the user clicks the button:
-
-- Immediately show Running.
-- Disable duplicate indexing actions for the same target while the operation is active.
-- Display progress as the backend reports it.
-- Keep the UI updated by polling or using the existing progress mechanism.
-- Allow the user to navigate away and return without losing the operation status.
-- Do not start another full indexing job accidentally.
-
-If the application already has task tracking or background job infrastructure, reuse it.
-
-Completed status
-
-After a successful operation:
-
-- Show Completed.
-- Update the last successful indexing date and time.
-- Show the actual indexing summary.
-- Preserve the last successful timestamp until a new successful operation finishes.
-
-Failed status
-
-If an indexing operation fails:
-
-- Show Failed.
-- Display a concise, useful error message.
-- Preserve the last successful indexing date and time.
-- Preserve valid existing indexed knowledge.
-- Do not mark the current revision or snapshot as successfully indexed.
-- Allow the user to retry.
-
-If the operation partially succeeded, clearly report partial completion and which items failed.
-
-Status persistence
-
-Status must not exist only in Angular component memory.
-
-If the user refreshes the page or navigates away, the system must be able to recover the actual task status from the backend.
-
-Store or reuse existing task and synchronization history mechanisms.
-
-Ensure the Last Successful Indexing timestamp represents an actual successful indexing operation, not the time the button was clicked.
-
-Use a consistent timezone. Store timestamps in UTC where appropriate and display them in the user's configured/local timezone.
-
-Verify whether the existing sync-history API is functional and ensure the UI reads actual recorded indexing results.
+At the end of each phase, provide a summary of what changed, what passed, what failed and what remains.
 
 ---
 
-PHASE 6 – EMBEDDING AND QDRANT VALIDATION
+PART 20 – OVERALL QUALITY REQUIREMENTS
 
-This requires a thorough technical audit.
+These requirements apply to every phase.
 
-The existing proposal mentioned:
+1. Follow the existing ASEA coding conventions.
+2. Reuse existing services before adding new ones.
+3. Avoid duplicate integrations.
+4. Avoid unnecessary packages.
+5. Avoid unrelated refactoring.
+6. Do not change existing SQL Inspector functionality.
+7. Do not change existing Code Reviewer functionality.
+8. Do not modify unrelated applications or repositories.
+9. Do not modify shared Core Libraries.
+10. Do not introduce fake data to simulate successful testing.
+11. Do not create placeholder features that appear functional.
+12. Do not use hard-coded repository names, screen routes, environment URLs or API endpoints when configuration already exists.
+13. Use structured contracts between Python, Angular and Playwright.
+14. Persist execution results.
+15. Make task execution recoverable where possible.
+16. Keep concurrent task contexts isolated.
+17. Validate all LLM-generated actions and scenarios.
+18. Provide meaningful error messages.
+19. Capture actual evidence.
+20. Ensure that existing ASEA functionality continues to work.
 
-- Qdrant collection vector dimension of 1024.
-- Cosine distance.
-- Hash-based placeholder embeddings.
-- A real embedding provider/model potentially available through the existing LLM gateway.
+Testing quality rules
 
-Do not assume these details are still accurate.
+A test is PASS only when its defined assertion succeeds.
 
-Inspect the actual implementation and runtime configuration.
+A test is FAIL when a verified expected behaviour is not met.
 
-A. Verify actual embedding generation
+A test is BLOCKED when a prerequisite is unavailable.
 
-Determine:
+A test is INCONCLUSIVE when there is insufficient evidence to determine the result.
 
-- Which embedding model is currently configured.
-- Whether it is a real semantic embedding model or a placeholder.
-- Whether the embedding is actually generated by the configured model.
-- Whether the indexing service uses that embedding implementation.
-- Whether the chatbot or retrieval API uses the same embedding model.
-- Whether embeddings are generated consistently for both indexing and search.
-- Whether model configuration is environment-specific.
-- Whether a hash-based embedding is accidentally still being used.
-- Whether any embedding failures are silently replaced with placeholder vectors.
+A test is NOT RUN when it is outside the selected execution scope.
 
-A deterministic hash vector must not be treated as a semantic embedding.
+Never convert a blocked or inconclusive test into a pass.
 
-If the system is currently using a placeholder embedding implementation, identify the exact impact and correct it only in a way that preserves existing functionality and avoids an unsafe collection migration.
-
-B. Verify vector dimension
-
-For every relevant collection, verify:
-
-- Configured vector dimension.
-- Actual embedding output dimension.
-- Qdrant collection vector configuration.
-- Whether the upsert payload matches the configured dimension.
-- Whether search/query vectors match the same dimension.
-- Whether all indexed records use compatible embedding configurations.
-- Whether a change of embedding model or dimension would invalidate existing vectors.
-
-If the collection is configured for 1024 dimensions, the actual embedding output must be 1024 dimensions.
-
-Do not assume a model name implies a particular dimension.
-
-Verify the actual response from the embedding provider.
-
-If the existing collection has incompatible vectors or configuration, do not silently delete or recreate it.
-
-Report the problem and implement a safe migration strategy if required.
-
-C. Verify embedding quality and behavior
-
-Test that:
-
-- The embedding provider returns a valid vector.
-- Vector length is correct.
-- All values are finite numeric values.
-- Empty or invalid input is handled safely.
-- Embedding failures are reported.
-- The same model/configuration is used consistently for indexing and retrieval.
-- Existing keyword search remains functional.
-- Vector or hybrid search is not incorrectly enabled when placeholder embeddings are still used.
-- A new indexing operation does not create incompatible vectors in the same collection.
-
-If semantic search is available, run a small controlled retrieval test to demonstrate that relevant content is retrieved based on meaning and not just exact keyword matching.
-
-Do not claim semantic search works merely because Qdrant supports vector search.
-
-D. Verify Qdrant point structure
-
-Inspect the actual stored points and confirm:
-
-- Stable point ID.
-- Source type.
-- Source identity.
-- Database/schema/object identity.
-- Repository/file identity where relevant.
-- Content fingerprint.
-- Purpose and code usage fields.
-- Last indexed metadata.
-- Embedding configuration or model/version metadata where appropriate.
-- Existing payload fields required by the current ASEA architecture.
-
-Ensure the database object identity and code file identity are stable.
-
-Verify that changed content updates existing points and deleted content removes obsolete points.
-
-Ensure repeated indexing does not create duplicates or orphaned old chunks.
-
-E. Compatibility
-
-Do not break existing SQL, SharePoint, Jira, or code knowledge indexing.
-
-Verify that the existing collection and payload schema still support all existing source types.
-
-If the current collection mixes embedding configurations or dimensions in a way that is unsafe, report the exact issue and implement the smallest safe correction.
+Do not claim full application validation when only selected samples or selected testing layers were executed.
 
 ---
 
-PHASE 7 – REAL INTEGRATION TESTING
+PART 21 – FINAL ACCEPTANCE CRITERIA
 
-Do not rely only on mocked unit tests.
+Verity is considered ready only when the following end-to-end scenario works.
 
-I want you to test using actual available UAT7 SQL Server metadata and the real Bitbucket server-side repositories.
+Acceptance scenario: Cashman migration
 
-First inspect the existing ASEA configuration and connection code to identify the UAT7 environment.
+1. Open NYBOSS ASEA.
+2. Navigate to Verity.
+3. Select Cashman.
+4. Enter an optional Jira number.
+5. Select a valid Bitbucket PR or branch.
+6. Select DEV, UAT1 or UAT2.
+7. Select the desired testing categories.
+8. Verify automatic prerequisite selection.
+9. If UI testing is selected, choose the actual screen.
+10. Submit the task.
+11. Verify that a task is created with a unique ID.
+12. Verify that application understanding runs.
+13. Verify that Angular and .NET changes are analyzed.
+14. Verify relevant shared Core Libraries are understood.
+15. Verify existing Angular and .NET tests are analyzed.
+16. Verify the actual screen is opened through Main menu navigation when UI testing is selected.
+17. Verify the dropdowns, grids and other controls are discovered.
+18. Verify SQL-backed data using read-only database queries when selected.
+19. Verify API responses when selected.
+20. Verify UI/API/database consistency when the relevant layers are selected.
+21. Verify that the selected test scenarios execute.
+22. Verify that results and evidence are persisted.
+23. Verify that task progress updates live.
+24. Verify that task history shows the correct status.
+25. Reopen the task and verify its execution history.
+26. Generate the final report.
+27. Download the report.
+28. Verify that the report accurately reflects actual execution results.
 
-Do not invent a connection string, server name, database name, repository name, or branch.
+Additional acceptance scenarios
 
-Use existing configuration and approved connection methods.
+API + DB only:
 
-Do not print or expose passwords, tokens, or credentials.
+- No browser starts.
+- API tests execute.
+- SQL data verification executes.
+- Actual API and database values are compared.
+- A report is generated.
 
-A. UAT7 database testing
+UI only:
 
-Using the existing read-only SQL Server integration:
+- Playwright starts.
+- Main menu navigation works.
+- Correct screen opens.
+- Shared Core Library controls are handled.
+- UI scenarios execute.
+- Screenshots and evidence are saved.
 
-1. Connect to the actual configured UAT7 database.
-2. Verify the selected database and environment.
-3. Discover actual table, SP, view, and function metadata.
-4. Select a representative small set of real objects.
-5. Perform indexing against the intended Qdrant knowledge collection.
-6. Verify that actual object records are created.
-7. Inspect the resulting Qdrant payloads and vectors.
-8. Verify correct object identity, descriptions, and metadata.
-9. Compare the stored fingerprints with the discovered metadata.
-10. Confirm that no business/customer/settlement row data was extracted.
-11. Confirm that only read-only metadata discovery queries were used.
+Regression only:
 
-Use a small representative sample for controlled integration testing first.
+- Change impact is calculated.
+- Relevant approved tests are identified.
+- Only relevant regression tests execute.
+- Unrelated projects remain untouched.
 
-Then test the real full or incremental indexing operation using the actual configured target, if it is safe and appropriate.
+Multiple environments:
 
-Do not perform writes to UAT7 SQL Server.
+- Each environment is independently configured.
+- The correct application and database connections are used.
+- Results remain separately identifiable.
+- No cross-environment data confusion occurs.
 
-Do not execute stored procedures to discover their purpose.
+Task isolation:
 
-B. Bitbucket testing
-
-Use the existing Bitbucket integration and configured server-side repositories.
-
-Select a small representative set of real source files and verify:
-
-- Repository and branch identification.
-- Current revision.
-- File discovery.
-- SQL object reference extraction.
-- Code chunk creation.
-- Embedding generation.
-- Qdrant point creation.
-- Repository/file/method reference payloads.
-- Code-to-DB object relationships.
-
-Do not invent repository paths or commit IDs.
-
-Do not make commits, modify Bitbucket files, or push any changes.
-
-C. Real incremental test
-
-I specifically want to verify that the next indexing operation does not rebuild everything.
-
-Perform the following test where safe:
-
-1. Complete an initial indexing operation on a controlled real UAT7 database and a representative configured Bitbucket repository/branch.
-2. Record the discovered object count, indexed object count, file count, embedding calls, and stored revision/snapshot.
-3. Run indexing again without any changes.
-4. Verify that the operation identifies unchanged objects and files.
-5. Confirm that unnecessary embeddings and LLM purpose-generation calls are not repeated.
-6. Confirm that existing Qdrant points are reused and not duplicated.
-7. Verify that the last successful indexing time is updated correctly after the operation completes.
-
-If possible, use a controlled test branch or safe test fixture to simulate added/modified/deleted files.
-
-For database changes, do not modify UAT7 database objects merely to test indexing.
-
-Simulate database metadata changes in tests or use an existing approved test database.
-
-Clearly distinguish real UAT7 and Bitbucket testing from simulated change testing.
-
-D. Failure testing
-
-Test:
-
-- SQL Server connection failure.
-- Bitbucket connection failure.
-- Qdrant connection failure.
-- Embedding provider failure.
-- LLM purpose generation failure.
-- Partial object indexing failure.
-- Repository file indexing failure.
-- Interrupted operation.
-- Invalid or missing revision checkpoint.
-- Failed incremental comparison.
-- UI refresh during a running task.
-
-Verify that status and checkpoints remain correct and valid existing knowledge is preserved.
+- Two simultaneous tasks retain separate execution contexts.
+- Their knowledge and evidence do not mix.
+- Each report is associated with the correct task.
+- A task can be reopened without losing its recorded history.
 
 ---
 
-PHASE 8 – TEST THE UI END-TO-END
+PART 22 – YOUR EXECUTION INSTRUCTIONS
 
-Verify the complete user workflow:
+Follow this order strictly.
 
-1. Open the existing connection/settings page.
-2. Confirm the configured SQL Server and Bitbucket connection details are displayed correctly without exposing credentials.
-3. Click the Database Knowledge indexing action.
-4. Verify that the status immediately changes to Running.
-5. Verify that progress is displayed.
-6. Verify that the operation continues correctly if the page is refreshed or revisited.
-7. Verify that the final status changes to Completed only after success.
-8. Verify that the last successful indexing date/time is displayed.
-9. Run the indexing operation again without changes.
-10. Verify that the summary reports unchanged/skipped objects and files.
-11. Verify that a failure produces Failed and a useful error message.
-12. Verify that the previous successful timestamp is preserved after a failed operation.
-13. Verify that the user can retry safely.
+Step 1 – Discovery first
 
-Ensure the UI is not showing fake progress or a status that is only updated in frontend memory.
+Inspect the existing ASEA implementation and relevant approved repositories.
 
----
+Do not write implementation code during this stage.
 
-PHASE 9 – TESTING AND VALIDATION REPORT
+Create "VERITY_IMPLEMENTATION_PLAN.md" in the root.
 
-After implementing corrections, run relevant backend tests and frontend tests/builds.
+Document the verified architecture, reusable infrastructure, missing components, repository scope and proposed implementation.
 
-Do not claim that tests passed unless they were actually executed.
+Do not invent existing capabilities.
 
-Provide a detailed completion report containing:
+Step 2 – Finalize architecture
 
-1. Existing implementation audit
+Based on the actual implementation, determine:
 
-What was correct and what required fixing.
+- Which existing services can be reused.
+- Which new services are necessary.
+- Which existing database tables can be reused.
+- Which new tables are required.
+- How task events are streamed.
+- How Playwright is launched and controlled.
+- How Qwen receives relevant context.
+- How Core Libraries are resolved.
+- How task-specific knowledge is isolated.
+- How reports are generated.
 
-2. SQL Server incremental indexing
+Update the Markdown plan with verified decisions.
 
-Explain how new, changed, unchanged, and deleted objects are identified.
+Step 3 – Implement sequentially
 
-3. Bitbucket incremental indexing
+Implement Phases 1–10 in order.
 
-Explain how revisions and changed files are detected and how the last successful checkpoint is maintained.
+After each phase:
 
-4. UI status handling
+1. Inspect the changes.
+2. Run relevant frontend tests.
+3. Run relevant backend tests.
+4. Run integration tests.
+5. Run actual end-to-end tests where applicable.
+6. Check for regressions.
+7. Fix issues.
+8. Update "VERITY_IMPLEMENTATION_PLAN.md".
+9. Record actual results.
+10. Proceed only when the phase's required acceptance criteria pass.
 
-Explain Running, Completed, Failed, progress, and last successful indexing date/time behavior.
+Do not mark a phase complete when critical tests fail.
 
-5. Embedding validation
+If a genuine dependency blocks implementation, document the blocker and continue only with independent, safe work.
 
-Report:
+Step 4 – Final integration testing
 
-- Actual configured embedding model.
-- Whether it is semantic or placeholder.
-- Actual vector dimension.
-- Qdrant collection dimension.
-- Distance configuration.
-- Indexing/search model consistency.
-- Any migration issues discovered.
-- Actual embedding validation results.
+Once all phases are implemented, execute the complete acceptance scenarios.
 
-6. Qdrant verification
+Test the actual Angular UI, Python orchestration, .NET application, Playwright browser, Bitbucket integration, Qwen integration, SQL MCP and report-generation workflow.
 
-Report actual point structure, identity strategy, update/delete behavior, duplicate prevention, and synchronization state.
+Verify the actual task history and evidence persistence.
 
-7. Real integration testing
+Verify that existing SQL Script Inspector, Code Reviewer, chatbot and other ASEA features still work.
 
-Clearly report which tests were performed against actual UAT7 metadata and Bitbucket repositories.
+Step 5 – Final documentation
 
-Identify the actual selected database/repository/branch without exposing secrets.
+Update "VERITY_IMPLEMENTATION_PLAN.md" with:
 
-8. Incremental test results
+- Final architecture.
+- Implemented features.
+- Actual test results.
+- Remaining issues.
+- Deferred functionality.
+- Known limitations.
+- Deployment requirements.
+- Configuration requirements.
+- Final acceptance status.
 
-Show the actual results of initial indexing and repeated unchanged indexing.
+Provide a clear final summary separating completed, failed, blocked and deferred work.
 
-Report actual counts of new, modified, unchanged, deleted, and failed objects/files.
+FINAL INSTRUCTION
 
-Report whether embeddings and LLM calls were avoided for unchanged items.
+Do not treat this as a small feature that only launches Playwright and clicks buttons.
 
-9. Test results
+Build ASEA Verity as a reusable, project-aware application validation platform that understands code changes, existing tests, NYBOSS shared components, runtime behaviour, API contracts and database data before executing meaningful tests.
 
-List executed backend tests, frontend tests, integration tests, and their actual results.
+Be precise, investigate the existing implementation before making architectural decisions, respect the repository boundaries and do not make assumptions about the application.
 
-10. Remaining limitations
+The quality of the implementation and correctness of the testing are more important than implementation speed.
 
-Clearly state any incomplete areas or tests that could not be performed due to unavailable connections, permissions, configuration, or other issues.
-
-Final instructions
-
-- Inspect the actual implementation first.
-- Verify all previous claims against the source.
-- Implement corrections rather than only writing a report.
-- Do not duplicate indexing infrastructure.
-- Do not reindex unchanged objects or files unnecessarily.
-- Do not use commit hash alone as file change detection.
-- Do not mark failed operations as successful.
-- Do not advance checkpoints before successful indexing.
-- Do not use placeholder embeddings as semantic vectors.
-- Verify actual embedding dimensions against Qdrant.
-- Use real UAT7 metadata and Bitbucket server-side code for integration tests where available.
-- Do not write to UAT7 SQL Server or modify Bitbucket repositories.
-- Do not expose credentials.
-- Preserve all existing ASEA functionality.
-- Report actual results, not assumed results.
-
-The final implementation must provide reliable incremental database and code synchronization, accurate indexing status, verified embedding/vector compatibility, and real integration testing.
+Start with Phase 0. Do not modify the application until the existing architecture has been inspected and documented.
