@@ -1,190 +1,367 @@
-NYBOSS ASEA – VERITY: Implementation Review, Context Management and Phased Execution Strategy
+NYBOSS ASEA – VERITY: Multi-Agent Orchestration, Persistent Context, Memory Management and Controlled Implementation
 
-1. Objective
+1. What has already happened
 
-We have already provided you with a comprehensive specification for building Verity inside NYBOSS ASEA.
+We have already provided the complete Verity specification.
 
-That specification contains the functional requirements, architecture expectations, testing capabilities, UI requirements, integrations, security restrictions, reporting requirements and implementation phases.
+You have already planned and implemented the major Verity phases and generated substantial frontend and backend code.
 
-Do not discard that specification or start designing a completely different solution.
+Do NOT restart the Verity project.
 
-Your current responsibility is to:
+Do NOT recreate all the phases.
 
-1. Understand the complete Verity specification already provided.
-2. Inspect everything you have planned, created or implemented so far.
-3. Identify what is already implemented, partially implemented, missing, incorrect or unnecessarily duplicated.
-4. Reorganise the implementation into smaller, independently verifiable subtasks.
-5. Establish a persistent context-management mechanism so that information from one subtask is correctly available to the next.
-6. Review the existing in-memory context mechanism and determine how it should work together with persistent context files.
-7. Implement the remaining work in a controlled sequence, testing each subtask before moving to the next.
-8. Maintain clear progress, evidence, decisions, dependencies and handover information throughout the entire project.
+Do NOT rewrite working functionality simply to follow a new architecture.
 
-The goal is to complete Verity properly without losing requirements, creating duplicate infrastructure, making assumptions or exhausting the model's available context.
+The remaining important work is to properly organise the development and execution process using a multi-agent architecture, persistent project context, task-specific memory, subtask management, and reliable handovers.
 
-Do not blindly restart, rewrite or replace existing work. First understand its current state.
+I want the development experience to work like Qwen Code or Claude Code:
+
+- One main AI agent acts as the supervisor/orchestrator.
+- The main agent understands the complete objective.
+- It breaks the objective into manageable subtasks.
+- It launches specialised subagents for independent work.
+- Each subagent gets its own focused context and responsibility.
+- Subagents complete their assigned work and return findings/results.
+- The main agent reviews their outputs.
+- The main agent delegates the next dependent subtasks.
+- Completed work and important information are preserved in persistent context.
+- The process continues until the entire task is verified.
+
+I do not want a single Qwen conversation trying to perform every operation itself. I want genuine multi-agent delegation wherever the environment supports it.
+
+Your first responsibility is to inspect the existing implementation and your actual agent execution environment, then implement the missing multi-agent and context-management capabilities without damaging existing Verity functionality.
 
 ---
 
-2. First Step: Perform a Complete Current-State Review
+2. Required Architecture: Main Orchestrator + Specialised Subagents
 
-Before making any code changes, inspect the actual current state of the Verity implementation.
+The desired architecture is:
 
-Do not rely only on your previous conversation or the plan you generated. Inspect the actual files, code, database structures, integrations and configuration.
+User
+  |
+  v
+Main Orchestrator Agent
+  |
+  +---- Requirements / Planning Agent
+  |
+  +---- Architecture Analysis Agent
+  |
+  +---- Context and Memory Agent
+  |
+  +---- Frontend Development Agent
+  |
+  +---- Backend Development Agent
+  |
+  +---- Integration Agent
+  |
+  +---- Testing and QA Agent
+  |
+  +---- Independent Review Agent
+  |
+  v
+Main Orchestrator
+  |
+  +---- Reviews subagent outputs
+  +---- Resolves conflicts
+  +---- Updates persistent context
+  +---- Checks dependencies
+  +---- Delegates next subtasks
+  +---- Verifies final acceptance criteria
+  |
+  v
+Completed and Verified Result
 
-Review the following:
+This is a logical agent structure. Do not blindly create every agent if the existing runtime has better ways to configure or reuse them.
 
-A. Original requirements
+The main orchestrator must remain responsible for the complete objective.
 
-Revisit the complete Verity specification already provided in this conversation.
+Subagents must have clearly defined responsibilities and must not independently change the overall project architecture.
 
-Extract every major requirement and divide it into functional areas.
+2.1 Main Orchestrator
 
-Do not silently remove requirements because they are difficult or because they were not implemented yet.
+The main agent is the supervisor.
 
-B. Existing implementation
+It must:
 
-Inspect:
+1. Understand the overall Verity requirements.
+2. Maintain the master implementation plan.
+3. Create a dependency-aware task graph.
+4. Decide which subtasks can run in parallel.
+5. Launch the appropriate specialised subagents.
+6. Give every subagent a precise task and context package.
+7. Monitor actual execution and receive results.
+8. Review the quality and correctness of returned work.
+9. Resolve conflicts between subagents.
+10. Ensure shared interfaces remain compatible.
+11. Update persistent project context.
+12. Create the next subtasks.
+13. Verify that completed tasks have passed their acceptance criteria.
 
-- All Verity-related frontend components.
-- All Verity-related backend modules.
-- API endpoints and service layers.
-- Database tables and persistence models.
-- Task creation and execution infrastructure.
-- Background processing and cancellation mechanisms.
-- Existing AI/model gateway integrations.
-- Existing in-memory context management.
-- Qdrant and other knowledge-storage integrations.
-- Bitbucket and Jira integrations.
-- Playwright or browser automation infrastructure.
-- SQL MCP integration.
-- Existing Angular and .NET test execution mechanisms.
-- Existing SQL Script Inspector report generation.
-- Existing Code Reviewer and chatbot architecture.
-- Configuration and environment handling.
-- Logging, error handling and security controls.
+The main agent must not simply accept a subagent's statement that its work is complete.
 
-Also inspect the relevant existing shared Core Libraries when they are actual dependencies of the selected application.
+It must inspect the evidence, verify relevant files and run or delegate appropriate tests.
 
-Do not crawl unrelated repositories or modify unrelated modules.
+The main agent is the final integration authority.
 
-C. Classify implementation status
+2.2 Specialised subagents
 
-Create a requirement-by-requirement status matrix.
+Create or configure specialised subagents according to the capabilities of the existing agent framework.
 
-Use these statuses:
+Suggested responsibilities:
 
-- COMPLETED – Implemented and verified through actual execution or testing.
-- PARTIALLY COMPLETED – Some functionality exists, but requirements remain.
-- IMPLEMENTED BUT UNVERIFIED – Code exists, but successful execution has not been demonstrated.
-- NOT IMPLEMENTED – No implementation exists.
-- BLOCKED – A dependency or technical limitation prevents implementation.
-- NEEDS REDESIGN – Existing implementation does not satisfy the requirement.
-- NOT APPLICABLE – Only when supported by a clear technical reason.
+A. Requirements and Planning Agent
 
-For every requirement, record:
+- Reads the Verity requirements.
+- Identifies missing requirements.
+- Breaks large requirements into smaller subtasks.
+- Identifies dependencies and acceptance criteria.
+- Maintains traceability between requirements and implementation.
 
-- Requirement ID.
-- Requirement description.
-- Relevant frontend files.
-- Relevant backend files.
-- Database dependencies.
-- Existing integrations reused.
-- Current implementation status.
-- Verified evidence.
-- Missing functionality.
-- Dependencies.
+B. Architecture Analysis Agent
+
+- Inspects existing ASEA architecture.
+- Identifies reusable services and integrations.
+- Reviews frontend/backend contracts.
+- Identifies architectural conflicts.
+- Reports technical risks.
+- Does not make unrelated code changes.
+
+C. Context and Memory Agent
+
+- Reviews the existing in-memory context implementation.
+- Designs persistent context management.
+- Maintains task-specific context documents.
+- Prepares context packages for subagents.
+- Maintains handover documents.
+- Checks for stale or conflicting information.
+
+D. Frontend Development Agent
+
+- Handles assigned Angular frontend subtasks.
+- Understands existing UI components and conventions.
+- Uses existing APIs and contracts.
+- Implements only its assigned scope.
+- Runs relevant frontend checks.
+
+E. Backend Development Agent
+
+- Handles assigned Python backend subtasks.
+- Reuses existing services, model gateways, task infrastructure and persistence.
+- Maintains API contracts.
+- Implements only its assigned scope.
+- Runs relevant backend tests.
+
+F. Integration Agent
+
+- Checks frontend/backend integration.
+- Verifies shared API contracts.
+- Checks database compatibility.
+- Identifies dependency mismatches.
+- Does not independently redesign shared interfaces.
+
+G. Testing and QA Agent
+
+- Executes relevant tests.
+- Validates acceptance criteria.
+- Checks failure handling.
+- Reports actual execution results.
+- Produces reproducible test evidence.
+
+H. Independent Review Agent
+
+- Reviews completed implementation independently.
+- Checks for missing requirements.
+- Looks for regressions, security issues and duplicated functionality.
+- Checks whether claimed completion is supported by evidence.
+- Must not simply repeat the implementation agent's conclusions.
+
+Use specialised agents for the appropriate work. A documentation task does not need a backend coding agent, and a backend implementation task does not need every other agent.
+
+---
+
+3. First Inspect the Actual Multi-Agent Capabilities
+
+Before creating an orchestration implementation, inspect the environment in which you are currently operating.
+
+Determine whether you are running through:
+
+- Qwen Code.
+- OpenCode.
+- Another agent harness.
+- A model gateway exposing only model completion/chat APIs.
+- An existing ASEA agent orchestration framework.
+
+Check the actual available tools, agent definitions, configuration files and delegation mechanisms.
+
+If native subagent functionality is available, use it.
+
+If the environment supports agent teams, shared task lists, agent messaging, separate contexts or background execution, evaluate those capabilities.
+
+Do not assume a capability exists simply because a model is called Qwen.
+
+A raw model API call does not automatically create an independent agent. The execution harness must provide the delegation and tool-execution mechanism.
+
+3.1 Preferred implementation
+
+Use this priority:
+
+1. Native multi-agent/subagent functionality already available.
+2. Existing ASEA agent orchestration infrastructure, if suitable.
+3. Extend the existing harness integration if it exposes a supported delegation API.
+4. Build an orchestration layer only if the existing environment genuinely lacks the required functionality.
+
+Do not create a fake subagent system where multiple ordinary model calls are labelled as agents without independent task management, context isolation and result tracking.
+
+Do not hardcode unsupported tool names or pretend that an agent was launched when no actual agent execution occurred.
+
+3.2 Fallback behaviour
+
+If native multi-agent functionality is unavailable:
+
+- Clearly document the limitation.
+- Determine whether the current harness can be extended.
+- Use sequential specialised agent calls only if that is the real supported mechanism.
+- Preserve separate context packages and handovers.
+- Never claim genuine parallel execution unless it actually happens.
+
+The architecture must remain extensible so that a better agent runtime can be connected later.
+
+---
+
+4. Multi-Agent Execution Rules
+
+Multi-agent execution must be controlled, not uncontrolled.
+
+4.1 Parallel investigation
+
+The main agent should delegate independent discovery tasks in parallel where possible.
+
+For example, the following can be investigated concurrently:
+
+- Existing frontend architecture.
+- Existing backend architecture.
+- Existing in-memory context implementation.
+- Existing agent framework and capabilities.
+- Existing task persistence and database models.
+
+These initial investigation agents should be read-only.
+
+The main agent collects the results and creates one verified architecture picture.
+
+4.2 Parallel implementation
+
+Parallel implementation is allowed only when tasks are sufficiently independent.
+
+Examples:
+
+- A frontend-only change and an unrelated backend-only change.
+- Independent documentation work.
+- Independent test creation for separate modules.
+- Read-only review of different components.
+
+Do not allow multiple agents to modify the same shared file or database model concurrently.
+
+Before parallel implementation, define:
+
+- File ownership.
+- Module ownership.
+- Shared API contracts.
+- Expected outputs.
+- Integration responsibility.
+- Test responsibility.
+
+If the runtime supports isolated Git worktrees or equivalent workspace isolation, use them for independent writers.
+
+If it does not, serialize conflicting write operations.
+
+The main agent must review and integrate all changes.
+
+4.3 Agent limits
+
+Do not launch an unnecessarily large number of agents.
+
+Start with a small number of useful workers, based on the runtime's actual limits and available model capacity.
+
+Increase parallelism only when it improves the task.
+
+Avoid having agents launch further agents recursively unless the framework explicitly supports safe nested delegation and the task genuinely needs it.
+
+The main orchestrator must avoid uncontrolled agent creation.
+
+4.4 Agent result format
+
+Every subagent must return a structured result containing:
+
+- Agent name and role.
+- Assigned task ID.
+- Objective.
+- Requirements addressed.
+- Files inspected.
+- Files created.
+- Files modified.
+- Existing services reused.
+- Decisions made.
+- API or database contract changes.
+- Commands executed.
+- Tests executed.
+- Actual test results.
+- Evidence.
+- Remaining work.
+- Blockers.
+- Risks.
 - Recommended next action.
 
-Never mark something COMPLETED simply because code has been generated.
-
-D. Identify architectural problems
-
-Look for:
-
-- Duplicate services or components.
-- Duplicate database tables.
-- Unnecessary abstractions.
-- Missing API contracts.
-- Incorrect dependencies between modules.
-- Large functions that combine unrelated responsibilities.
-- Missing task persistence.
-- Reliance on temporary in-memory state.
-- Incorrect handling of multiple concurrent tasks.
-- Missing error recovery.
-- Context loss between AI calls.
-- Incorrect model usage.
-- Features that are only represented in the UI but do not work in the backend.
-- Placeholder functionality presented as completed functionality.
-
-Do not make unrelated refactoring changes.
-
-Deliverable: "VERITY_CURRENT_STATE_REVIEW.md"
+A subagent must distinguish verified results from assumptions.
 
 ---
 
-3. Establish a Dedicated Verity Working Context Folder
+5. Persistent Verity Working Context
 
-This is a critical requirement.
+We need a dedicated context workspace for every major Verity development task.
 
-We need a dedicated working folder for each Verity implementation task so that Qwen can preserve project knowledge, decisions, execution results and handover information without relying entirely on its conversation context.
+First inspect the correct ASEA repository root and existing task storage.
 
-First inspect the actual ASEA workspace and identify the correct root directory.
-
-Do not create duplicate working folders in multiple repositories.
-
-3.1 Folder identification
-
-Use the Jira issue number when a Jira number is available.
+Use the Jira issue number if available.
 
 For example:
 
-"VERITY-15575"
+VERITY-15575
 
-If no Jira issue exists, generate a unique task/workspace identifier using the existing ASEA task ID if possible.
+If there is no Jira number, use a unique ASEA task ID or generated identifier.
 
-For example:
+Suggested location:
 
-"VERITY-TASK-20261218-001"
+<ASEA_ROOT>/workspaces/verity/<WORKSPACE_ID>/
 
-Use an appropriate folder structure such as:
+Do not create duplicate context folders in the frontend and backend repositories.
 
-"<ASEA_ROOT>/workspaces/verity/<WORKSPACE_ID>/"
-
-The actual path must be decided after inspecting the existing repository structure.
-
-Do not create this folder inside an Angular source folder, build output folder, or another unrelated directory.
-
-3.2 Suggested folder structure
-
-Create a structured folder similar to the following:
+Suggested structure:
 
 workspaces/
   verity/
-    VERITY-15575/
+    <WORKSPACE_ID>/
       README.md
       MASTER_CONTEXT.md
       REQUIREMENTS.md
       CURRENT_STATE.md
       ARCHITECTURE.md
       IMPLEMENTATION_PLAN.md
-      PROGRESS.md
+      TASK_GRAPH.md
+      AGENT_REGISTRY.md
+      AGENT_EXECUTION_LOG.md
+      CONTEXT_MANAGEMENT.md
       DECISIONS.md
       DEPENDENCIES.md
+      PROGRESS.md
       BLOCKERS.md
       TEST_RESULTS.md
       FINAL_SUMMARY.md
 
       subtasks/
-        01-foundation-review/
+        <SUBTASK_ID>/
           TASK.md
           CONTEXT.md
-          IMPLEMENTATION.md
-          TEST_RESULTS.md
-          HANDOVER.md
-
-        02-bitbucket-understanding/
-          TASK.md
-          CONTEXT.md
+          AGENT_ASSIGNMENTS.md
           IMPLEMENTATION.md
           TEST_RESULTS.md
           HANDOVER.md
@@ -199,708 +376,699 @@ workspaces/
         reports/
         diagrams/
 
-This is a suggested logical structure. You can adjust it after examining the existing project.
+Adjust the structure if an existing ASEA convention is more appropriate.
 
-Avoid generating unnecessary documents that contain the same information repeatedly.
+Do not create unnecessary duplicate documents.
 
-3.3 Responsibilities of the files
+5.1 File responsibilities
 
-README.md
+MASTER_CONTEXT.md:
+Essential Verity context, project boundaries, overall objective and important technical rules.
 
-Contains the purpose of the workspace, task identifier, creation date, retention preference, and current overall status.
+REQUIREMENTS.md:
+All original Verity requirements with stable requirement IDs.
 
-MASTER_CONTEXT.md
+CURRENT_STATE.md:
+Actual implementation status, verified against source code.
 
-Contains the essential context needed to understand Verity:
+ARCHITECTURE.md:
+Verified architecture, services, integrations and data flow.
 
-- Overall objective.
-- Existing ASEA architecture.
-- Repository boundaries.
-- Important existing integrations.
-- Architecture decisions.
-- Shared data contracts.
-- Security restrictions.
-- Important implementation rules.
-- Links to other context files.
+IMPLEMENTATION_PLAN.md:
+Overall phases and implementation strategy.
 
-Keep this concise enough to be loaded into a model context without consuming unnecessary tokens.
+TASK_GRAPH.md:
+Subtasks, dependencies, parallel execution opportunities and completion conditions.
 
-REQUIREMENTS.md
+AGENT_REGISTRY.md:
+Available agent roles, responsibilities, tools and restrictions.
 
-Contains the original requirements converted into individually identifiable requirements.
+AGENT_EXECUTION_LOG.md:
+Actual agent launches, task assignments, returned results, failures and integration status.
 
-Do not lose any requirements from the original specification.
+CONTEXT_MANAGEMENT.md:
+Context selection, memory strategy, context loading and retention behaviour.
 
-CURRENT_STATE.md
+DECISIONS.md:
+Technical decisions and reasons.
 
-Contains what is actually implemented and verified.
+DEPENDENCIES.md:
+API contracts, database dependencies and module relationships.
 
-ARCHITECTURE.md
+PROGRESS.md:
+Overall progress and current execution state.
 
-Contains the verified architecture, module responsibilities, dependencies, API contracts and data flow.
+BLOCKERS.md:
+Unresolved issues and decisions required.
 
-IMPLEMENTATION_PLAN.md
+TEST_RESULTS.md:
+Actual test commands and outcomes.
 
-Contains the phased implementation plan and task dependencies.
+HANDOVER.md:
+The exact information required by the next subtask or agent.
 
-PROGRESS.md
-
-Contains the current progress, completed subtasks, active subtask, pending subtasks and blockers.
-
-DECISIONS.md
-
-Contains important technical decisions and why they were made.
-
-Do not silently change an earlier decision. Record a new decision and explain the reason.
-
-DEPENDENCIES.md
-
-Contains the relationships between modules, API contracts, database dependencies, existing integrations and required outputs.
-
-BLOCKERS.md
-
-Contains unresolved issues, technical limitations, missing access, environment problems and decisions requiring clarification.
-
-TEST_RESULTS.md
-
-Contains actual test commands, test execution results, failures, evidence and verification status.
-
-HANDOVER.md inside each subtask
-
-Contains all information needed by the next subtask.
-
-3.4 Do not create a second source of truth
-
-The original project documentation and actual source code remain authoritative.
-
-The workspace is a working context and progress-management area, not a replacement for the actual implementation.
-
-If the workspace documentation conflicts with the source code:
-
-1. Inspect the actual implementation.
-2. Determine which information is correct.
-3. Update the documentation.
-4. Record the correction.
-
-Never treat an old context file as more authoritative than the current source code.
+The workspace is not a replacement for the actual source code or permanent task database.
 
 ---
 
-4. Context Retention: Default Delete, User-Selectable Keep
+6. Context and Memory Architecture
 
-We need a retention option in the Verity UI.
+This is a critical part of the implementation.
 
-Add this as part of the Verity task configuration.
+I do not want every subagent to receive the entire Verity specification, every previous conversation and every source file.
 
-Suggested setting:
+I want a context system that supplies each agent with exactly what it needs.
+
+Use four layers.
+
+Layer 1 – In-memory agent context
+
+Each agent should have its own focused working context where the agent framework supports it.
+
+The main orchestrator maintains:
+
+- Overall objective.
+- Current task and phase.
+- Task graph.
+- Important architecture decisions.
+- Subagent assignments.
+- Shared API contracts.
+- Current progress.
+- Critical restrictions.
+
+A frontend agent should not automatically receive every SQL implementation detail.
+
+A database agent should not receive unrelated frontend code.
+
+Do not rely on the main agent's in-memory context being automatically available to every subagent.
+
+Pass relevant information explicitly.
+
+Layer 2 – Persistent workspace context
+
+Use the dedicated workspace files to preserve:
+
+- Requirements.
+- Decisions.
+- Architecture.
+- Dependencies.
+- Implementation status.
+- Agent handovers.
+- Test results.
+- Evidence references.
+
+Each agent should read the relevant files before starting.
+
+Agents must update their assigned subtask documentation and return a handover to the main orchestrator.
+
+Layer 3 – Existing ASEA memory and knowledge infrastructure
+
+Inspect the existing in-memory context and memory mechanisms already used by ASEA.
+
+Determine:
+
+1. Where memory is stored.
+2. How memory is created.
+3. Whether it is global, per conversation, per task or per agent.
+4. How it is loaded into model prompts.
+5. Whether it is truncated.
+6. Whether important decisions are lost.
+7. Whether different tasks can contaminate each other's memory.
+8. Whether backend restarts lose information.
+9. Whether Qdrant is already used for relevant knowledge retrieval.
+10. Whether existing summarisation or retrieval services can be reused.
+
+Do not build a duplicate memory mechanism before understanding the existing one.
+
+Use existing memory services where suitable.
+
+If Qdrant is useful, store verified reusable knowledge with suitable metadata and task/project filters.
+
+Do not use Qdrant as the authoritative task execution database.
+
+Layer 4 – Source code and permanent task state
+
+When an agent needs exact technical details, it must inspect the actual source code.
+
+Permanent task state, agent assignments, execution results and reports must be stored in the appropriate persistent database or existing ASEA task infrastructure.
+
+Do not assume a conversation transcript is a reliable project database.
+
+---
+
+7. Context Package Before Every Agent Launch
+
+Before launching any subagent, the main orchestrator must prepare a context package.
+
+It must include:
+
+1. Overall Verity objective, in concise form.
+2. Current project and workspace ID.
+3. Assigned subtask ID.
+4. Relevant requirement IDs.
+5. Relevant architecture information.
+6. Relevant API contracts.
+7. Previous subtask handover, when applicable.
+8. Relevant source files and paths.
+9. Existing implementation status.
+10. Dependencies and blockers.
+11. Exact expected output.
+12. Acceptance criteria.
+13. Files the agent is permitted to modify.
+14. Files or modules it must not modify.
+
+Do not pass the full project history to every agent.
+
+Do not silently truncate context.
+
+If context is too large, split the task and provide focused source excerpts.
+
+The agent should be told where the persistent context lives and which documents it must update.
+
+---
+
+8. Mandatory Handover Between Agents and Subtasks
+
+Every completed subtask must create or update its HANDOVER.md.
+
+The next dependent agent must read the previous handover before doing any implementation.
+
+A handover must contain:
+
+- Workspace ID.
+- Subtask ID.
+- Agent role.
+- Requirements addressed.
+- Files created and modified.
+- Existing services reused.
+- Architecture decisions.
+- API contract changes.
+- Database changes.
+- Actual test commands and results.
+- Evidence references.
+- Remaining tasks.
+- Known limitations.
+- Blockers.
+- Risks.
+- Next recommended task.
+- Exact files the next agent should inspect.
+
+The next agent must verify critical information against the source code before relying on it.
+
+The main orchestrator must verify that the handover is complete before marking the task ready for dependent work.
+
+If the previous agent failed or returned incomplete work, preserve that information and decide whether the task can safely continue.
+
+Do not invent a successful handover.
+
+---
+
+9. Dependency-Aware Task Graph
+
+Do not just maintain a flat checklist.
+
+Create a task graph that represents which tasks depend on which other tasks.
+
+For example:
+
+Current-State Review
+      |
+      v
+Context and Agent Architecture
+      |
+      v
+Task/Workspace Persistence
+      |
+      v
+Agent Assignment and Delegation
+      |
+      v
+Context Loading and Handover
+      |
+      v
+Multi-Agent Execution
+      |
+      v
+Integration and Verification
+      |
+      v
+Retention and Cleanup
+      |
+      v
+Final Acceptance
+
+Independent discovery tasks can run in parallel.
+
+Dependent implementation tasks must wait for their prerequisites.
+
+Each task must have:
+
+- Task ID.
+- Name.
+- Description.
+- Requirements.
+- Dependencies.
+- Assigned agent.
+- Priority.
+- Status.
+- Expected inputs.
+- Expected outputs.
+- Acceptance criteria.
+- Verification results.
+
+Suggested statuses:
+
+- PENDING
+- READY
+- ASSIGNED
+- RUNNING
+- WAITING_FOR_DEPENDENCY
+- REVIEW_REQUIRED
+- FAILED
+- BLOCKED
+- COMPLETED
+- CANCELLED
+
+The main orchestrator controls task transitions.
+
+Subagents must not mark the overall project complete.
+
+---
+
+10. Context Workspace Retention – Default Delete
+
+Add a user-selectable setting in the Verity task configuration.
+
+Label:
 
 Working Context Retention
 
-- Delete after task completion (DEFAULT).
+Options:
+
+- Delete after task completion.
 - Keep working context.
 
-Default selection must be Delete after task completion.
+Default: Delete after task completion.
 
-The user must be able to change this before starting a task.
+Persist this setting against the task ID.
 
-4.1 Default delete behaviour
+Delete behaviour
 
-When the task is fully completed:
+When the complete task finishes:
 
-1. Generate and save the final Verity report.
-2. Save all required execution results and evidence in the normal permanent task storage.
-3. Save the final task summary.
-4. Confirm that all required information has been persisted.
-5. Clean up only the dedicated temporary working context folder.
-6. Update the task with the cleanup result.
+1. Ensure all subagents have finished or been safely stopped.
+2. Ensure all subtask handovers are saved.
+3. Generate the final report.
+4. Persist task results and permanent evidence.
+5. Verify permanent persistence.
+6. Delete only the dedicated temporary context folder.
+7. Record cleanup status.
 
-Do not delete the task history, final report, test results or permanent evidence.
+Do not delete:
 
-The temporary working context and permanent task records must be separate.
+- Permanent task history.
+- Final Verity report.
+- Execution results.
+- Required screenshots and traces.
+- Permanent evidence.
+- Project source code.
+- Shared architecture documentation.
 
-4.2 Keep behaviour
+Keep behaviour
 
-If the user selects Keep:
+When selected:
 
-- Retain the complete dedicated working folder.
-- Preserve context files, subtask handovers, architecture decisions, logs and relevant evidence.
-- Store the folder reference against the Verity task.
-- Make the retained context accessible from the task details where appropriate.
+- Preserve the entire working context folder.
+- Preserve agent assignments and handovers.
+- Preserve architecture decisions and test evidence.
+- Store the workspace path against the task.
+- Allow future inspection or continuation where supported.
 
-This is useful when a task needs further investigation or when we want to resume development later.
+Safety requirements
 
-4.3 Cleanup safety
+Never delete a workspace while an agent is still using it.
 
-The cleanup mechanism must be safe.
+Never delete a parent directory or another task's workspace.
 
-It must:
+Validate the exact path before cleanup.
 
-- Delete only the dedicated workspace belonging to that specific Verity task.
-- Validate the workspace path before deletion.
-- Never delete source repositories, user files, project configuration, permanent reports or other task workspaces.
-- Never use an unrestricted recursive deletion against a parent directory.
-- Handle failed cleanup without marking the whole task successful.
-- Support recovery if the process stops during cleanup.
+If cleanup fails, record the failure and preserve the task's final status accurately.
 
-If a task is cancelled or fails, follow the selected retention setting after preserving the available results and failure information.
+If the task is cancelled or fails, apply the user's retention preference after saving available results.
 
-If the user has explicitly selected Keep, never automatically delete the workspace.
-
-The retention preference should also be persisted in the task database so that restarting ASEA does not change it.
-
----
-
-5. Inspect and Improve the Existing In-Memory Context Mechanism
-
-We have previously used in-memory context to maintain information for Qwen and its tasks.
-
-Do not assume that the current mechanism is sufficient.
-
-Inspect the actual implementation and determine:
-
-1. Where is the in-memory context stored?
-2. Is it stored per conversation, per task, per agent or globally?
-3. How is context loaded before each model call?
-4. What is the current token/context budget?
-5. How is context truncated when it becomes too large?
-6. Are older messages or important decisions being lost?
-7. Can multiple Verity tasks accidentally share context?
-8. Does the context survive a backend restart?
-9. Does it support different subtasks and execution sessions?
-10. Is there already a mechanism for summarising and restoring previous context?
-
-5.1 Recommended context architecture
-
-I want a layered context system.
-
-Layer 1 – Essential in-memory context
-
-Keep only information required for the current model operation:
-
-- Overall Verity objective.
-- Selected project and task.
-- Current subtask.
-- Relevant architecture information.
-- Relevant API contracts.
-- Current dependencies.
-- Previous subtask handover summary.
-- Current implementation status.
-- Important restrictions.
-
-Do not continuously load every previous conversation or every source file.
-
-Layer 2 – Persistent task context
-
-Use the dedicated workspace files.
-
-Load only the files needed for the current subtask.
-
-For example, when implementing Playwright UI testing, load:
-
-- MASTER_CONTEXT.md
-- ARCHITECTURE.md
-- REQUIREMENTS.md sections related to UI.
-- Relevant DEPENDENCIES.md sections.
-- Previous relevant HANDOVER.md.
-- Current Playwright implementation files.
-
-Do not load unrelated SQL or reporting implementation details unless required.
-
-Layer 3 – Existing knowledge infrastructure
-
-Inspect whether Qdrant or existing ASEA knowledge services can help retrieve relevant verified project knowledge.
-
-Do not automatically store all source code or complete conversation history in Qdrant.
-
-Use it only when semantic retrieval adds value.
-
-Keep authoritative task state, execution results and decisions in the appropriate persistent database or files.
-
-Use task ID, project, repository and commit metadata to isolate information.
-
-Layer 4 – Original source of truth
-
-When exact implementation details are required, read the actual source code and configuration.
-
-A context summary must never replace source-code verification.
-
-5.2 Context loading strategy
-
-Before every model call, construct a context package for that specific subtask.
-
-The context package should contain:
-
-1. Essential Verity context.
-2. Relevant requirement IDs.
-3. Relevant architecture and API contracts.
-4. Previous subtask handover.
-5. Relevant source files or code excerpts.
-6. Current progress and blockers.
-7. Expected output for this subtask.
-
-Do not blindly pass all workspace files to every Qwen call.
-
-Implement token-aware context selection if the existing model gateway supports it.
-
-Reserve enough context capacity for the actual task, source code and model response.
-
-Do not assume every configured model has the same context limit. Inspect the actual model configuration and use the appropriate limits.
-
-If the available context is insufficient:
-
-- Split the work further.
-- Retrieve only the relevant source sections.
-- Summarise verified previous work.
-- Preserve critical technical decisions.
-- Never silently truncate important requirements.
+If Keep was selected, never delete the workspace automatically.
 
 ---
 
-6. Mandatory Subtask Handover Mechanism
+11. Review Existing Verity Implementation Before Changing Anything
 
-This is one of the most important requirements.
+Since substantial code already exists, first inspect:
 
-Every subtask must produce a handover document before the next subtask begins.
+- Existing Verity UI.
+- Existing backend implementation.
+- Task creation and persistence.
+- Task execution engine.
+- Model gateway.
+- Existing in-memory context.
+- Memory summarisation and retrieval.
+- Qdrant integration.
+- Existing agent execution capabilities.
+- Existing task history.
+- Report generation.
+- Existing database tables.
+- Existing logging and cancellation.
+- Existing tests.
 
-The next subtask must explicitly load and understand the previous handover before implementation.
+Identify what already works.
 
-Do not depend on the fact that the previous task was performed in the same conversation.
+Classify every relevant requirement as:
 
-6.1 Required handover content
+- COMPLETED AND VERIFIED.
+- IMPLEMENTED BUT UNVERIFIED.
+- PARTIALLY IMPLEMENTED.
+- NOT IMPLEMENTED.
+- NEEDS REDESIGN.
+- BLOCKED.
 
-Every "HANDOVER.md" must contain:
+Do not mark a feature complete without evidence.
 
-- Workspace/task ID.
-- Subtask ID and name.
-- Requirements addressed.
-- Files created.
-- Files modified.
-- Existing services reused.
-- Architecture decisions.
-- API contracts introduced or changed.
-- Database changes, if any.
-- Dependencies for future subtasks.
-- Actual implementation status.
-- Commands executed.
-- Tests executed and their results.
-- Known issues.
-- Unresolved blockers.
-- Remaining work.
-- Exact next recommended subtask.
-- Relevant file paths to inspect.
+Create:
 
-Clearly distinguish:
+- VERITY_CURRENT_STATE_REVIEW.md
+- VERITY_CONTEXT_MANAGEMENT.md
+- VERITY_MULTI_AGENT_ARCHITECTURE.md
 
-- Verified facts.
-- Assumptions.
-- Decisions.
-- Pending questions.
-
-6.2 Next-subtask startup procedure
-
-Before starting a new subtask:
-
-1. Read MASTER_CONTEXT.md.
-2. Read the relevant requirements.
-3. Read the architecture and dependency information.
-4. Read the previous subtask HANDOVER.md.
-5. Read the previous subtask TEST_RESULTS.md.
-6. Verify important claims against actual source code.
-7. Check whether any dependencies have changed.
-8. Confirm that the required previous work is actually available.
-9. Only then begin the new subtask.
-
-If the previous subtask is incomplete or blocked, do not pretend that it is complete.
-
-Determine whether the next task can safely proceed independently.
-
-6.3 Handover validation
-
-At the start of each subtask, produce a short context validation:
-
-- What did the previous subtask implement?
-- What outputs are available?
-- What interfaces or contracts must be respected?
-- What is still incomplete?
-- What should this subtask implement?
-- What should this subtask avoid changing?
-
-This ensures the model has correctly understood the previous work.
+These documents must describe the actual implementation, not an assumed architecture.
 
 ---
 
-7. Reorganise Verity Into Controlled Implementation Subtasks
+12. Implementation Work to Perform Now
 
-After the current-state review, create the final implementation plan.
+After the initial review, focus on the missing multi-agent and persistent-context capabilities.
 
-Do not automatically assume every phase is missing. Reuse verified existing work and create subtasks only for missing or incomplete functionality.
+Do not rebuild the Verity testing modules that are already implemented.
 
-Use the following logical sequence as the starting point.
+Use the following order.
 
-Phase 0 – Discovery and architecture correction
+Subtask 1 – Agent runtime discovery
 
-- Complete the current-state review.
-- Verify existing integrations.
-- Review the in-memory context implementation.
-- Define persistent context management.
-- Define task lifecycle and retention.
-- Define API and data contracts.
-- Identify architectural changes required.
+Assign an architecture investigation agent to inspect:
 
-Acceptance: We have an accurate implementation map and an agreed architecture.
+- Current execution harness.
+- Native subagent support.
+- Available agent tools.
+- Agent configuration.
+- Background execution.
+- Context isolation.
+- Agent result handling.
+- Cancellation.
+- Worktree or file isolation support.
 
-Phase 1 – Verity foundation
+Another read-only agent can inspect existing ASEA task infrastructure.
 
-Separate into subtasks:
+The main agent compares the findings and selects the correct architecture.
 
-1. Frontend navigation and page structure.
-2. Project and repository configuration.
-3. Jira and Bitbucket PR/branch inputs.
-4. Environment and testing-category selection.
-5. Dependency and prerequisite selection.
-6. Task creation and persistence.
-7. Task history and task details.
-8. Context workspace creation and retention setting.
+Acceptance: We know which actual delegation mechanism can be used.
 
-Acceptance: A valid Verity task can be configured, created, tracked and safely retained or cleaned up.
+Subtask 2 – Existing memory and context review
 
-Phase 2 – Application understanding
+Assign the Context and Memory Agent.
 
-Separate into subtasks:
+It must inspect the actual existing implementation and document:
 
-1. Bitbucket cumulative PR diff.
-2. Bitbucket cumulative branch diff.
-3. Changed-file analysis.
-4. Angular dependency understanding.
-5. .NET dependency understanding.
-6. Relevant Core Library understanding.
-7. API and database dependency mapping.
-8. Jira requirement extraction.
-9. Task-specific application knowledge.
+- Current memory lifecycle.
+- In-memory context limitations.
+- Token management.
+- Context summarisation.
+- Persistent storage.
+- Task isolation.
+- Agent isolation.
+- Existing Qdrant or retrieval integration.
 
-Acceptance: Verity can explain the actual affected application functionality and provide evidence for its understanding.
+Acceptance: We have a verified design for combining in-memory context and persistent workspace context.
 
-Phase 3 – Existing test intelligence
+Subtask 3 – Context workspace and retention
 
-1. Angular test discovery.
-2. .NET test discovery.
-3. Requirement-to-test mapping.
-4. Coverage gap analysis.
-5. Angular test execution.
-6. .NET test execution.
+Implement:
 
-Acceptance: Existing tests are discovered and their real execution results are persisted.
+- Workspace creation.
+- Jira/task-based folder naming.
+- Context file structure.
+- Context retention selection.
+- Default delete.
+- Keep behaviour.
+- Safe cleanup.
+- Permanent evidence separation.
 
-Phase 4 – Playwright UI testing
+Acceptance: Every Verity task can have a dedicated working context that survives the task and can be safely cleaned up according to the user's choice.
 
-1. Browser execution infrastructure.
-2. Environment and authentication handling.
-3. Actual application opening.
-4. Main menu navigation.
-5. Screen dropdown discovery.
-6. Screen verification.
-7. Shared Core Library control interaction.
-8. Grid and dropdown validation.
-9. Screenshot, trace and evidence collection.
+Subtask 4 – Agent definitions and delegation
 
-Acceptance: Verity can navigate and test a real selected application screen without relying on guessed URLs or fake interactions.
+Implement or configure the main orchestrator and specialised agents using the actual supported runtime.
 
-Phase 5 – API and database validation
+Define:
 
-1. API discovery and contracts.
-2. API test execution.
-3. SQL MCP read-only integration.
-4. Table and stored-procedure mapping.
-5. Dropdown data validation.
-6. Grid data sampling.
-7. API/database/UI consistency.
-8. Save and update persistence verification.
+- Agent roles.
+- Agent responsibilities.
+- Allowed tools.
+- Context requirements.
+- File ownership.
+- Result format.
+- Failure handling.
+- Handover requirements.
 
-Acceptance: API and database tests can execute independently of the browser and provide reliable evidence.
+Acceptance: The main agent can actually launch specialised agents and receive their results.
 
-Phase 6 – AI scenario generation
+Subtask 5 – Task graph and subtask lifecycle
 
-1. Structured scenario schema.
-2. Requirement-based scenario generation.
-3. Positive and negative scenarios.
-4. Boundary and validation scenarios.
-5. Business-rule scenarios.
-6. API and database scenarios.
-7. Regression scenario selection.
-8. Scenario deduplication.
-9. Expected-result evidence and approval handling.
+Implement:
 
-Acceptance: Generated scenarios are structured, traceable and validated before execution.
+- Dependency-aware task graph.
+- Agent assignment.
+- Task status transitions.
+- Parallel execution where safe.
+- Sequential execution where dependencies require it.
+- Retry and failure handling.
+- Main-agent review.
+- Handover generation.
 
-Phase 7 – Unified execution engine
+Acceptance: A larger task can be divided into manageable subtasks and completed through controlled delegation.
 
-1. Module scheduling.
-2. Execution dependencies.
-3. Progress reporting.
-4. Background execution.
-5. Pause/resume where safely supported.
-6. Cancellation and stop.
-7. Failure classification.
-8. Evidence collection.
-9. Task isolation and concurrency.
+Subtask 6 – Context package and handover integration
 
-Acceptance: One Verity task can execute multiple selected categories and accurately report results.
+Implement:
 
-Phase 8 – Reporting and advanced testing
+- Context selection.
+- Relevant document loading.
+- Previous handover retrieval.
+- Source-file retrieval.
+- Token-aware context limits.
+- Agent result persistence.
+- Next-subtask context construction.
 
-1. SQL Script Inspector report infrastructure review and reuse.
-2. Verity report generation.
-3. Failure/root-cause analysis.
-4. Regression testing.
-5. Visual regression.
-6. Accessibility.
-7. Controlled exploratory testing.
-8. Final acceptance testing.
+Acceptance: The next agent receives the correct previous-task information without loading the entire conversation.
 
-Acceptance: Complete reports and evidence are available, with no false PASS results.
+Subtask 7 – Integration and independent review
 
-These phases may be split into smaller subtasks whenever a task is too large for the available model context.
-
-Do not combine several independent modules into one large implementation request merely to reduce the number of subtasks.
-
----
-
-8. Execution Rules for Every Subtask
-
-Every subtask must follow the same lifecycle.
-
-Step 1 – Prepare context
-
-Load the required context files, previous handover and relevant source files.
-
-Step 2 – Define scope
-
-Record:
-
-- Objective.
-- Requirement IDs.
-- Exact files or modules likely to be affected.
-- Dependencies.
-- Expected deliverables.
-- Acceptance criteria.
-- Out-of-scope work.
-
-Step 3 – Inspect before changing
-
-Understand the existing implementation and identify reusable services.
-
-Do not recreate something that already exists.
-
-Step 4 – Produce a small implementation plan
-
-Break the subtask into smaller coding steps.
-
-Identify any database migrations, API changes and frontend/backend dependencies.
-
-Step 5 – Implement
-
-Implement only the approved subtask scope.
-
-Avoid unrelated refactoring and unnecessary dependency changes.
-
-Step 6 – Verify
-
-Run appropriate:
-
-- Unit tests.
-- Integration tests.
-- Build checks.
-- Type checks.
-- Lint and SonarQube checks where applicable.
-- Relevant end-to-end tests.
-
-Record actual commands and results.
-
-Step 7 – Review
+Use the Integration Agent and Independent Review Agent.
 
 Check:
 
-- Does the implementation meet the requirements?
-- Are API contracts compatible?
-- Does the frontend use the correct backend endpoints?
-- Is task isolation maintained?
-- Is context persisted correctly?
-- Are error and cancellation paths handled?
-- Have unrelated features been affected?
+- Agent communication.
+- Context isolation.
+- Task isolation.
+- Parallel execution.
+- Conflicting file changes.
+- Persistent handovers.
+- Cleanup behaviour.
+- Backend restarts.
+- Failed agents.
+- Cancelled tasks.
+- Final report preservation.
 
-Step 8 – Update persistent context
-
-Update the relevant architecture, dependency, decision and progress documents.
-
-Step 9 – Create handover
-
-Create the complete HANDOVER.md for the next subtask.
-
-Step 10 – Proceed
-
-Only start the next dependent subtask when the required acceptance criteria pass.
-
-If blocked, record the blocker and continue only with independent work that is safe to perform.
+Acceptance: The entire orchestration and context workflow passes end-to-end tests.
 
 ---
 
-9. Central Task Orchestrator and Subtask Execution
+13. How to Handle Future Verity Development
 
-Do not make the user manually provide the complete context for every subtask.
+After these missing capabilities are completed, all future significant Verity development should follow the multi-agent approach.
 
-Verity should eventually manage the subtask lifecycle through its task infrastructure.
+For example, if we want to enhance Playwright UI testing:
 
-The orchestrator should know:
+1. Main orchestrator reads the requirements and current architecture.
+2. Requirements Agent identifies the exact changes.
+3. Architecture Agent checks existing Playwright infrastructure.
+4. Frontend and Backend Agents inspect their respective dependencies.
+5. Main orchestrator creates a dependency-aware implementation plan.
+6. Appropriate agents receive focused tasks.
+7. Independent agents work in parallel only when safe.
+8. Integration Agent checks contracts and compatibility.
+9. Testing Agent executes the tests.
+10. Independent Reviewer checks the implementation.
+11. Main orchestrator accepts or rejects the results.
+12. Persistent context and handovers are updated.
+13. The next dependent subtask starts.
 
-- Overall task ID.
-- Current phase.
-- Current subtask.
-- Completed subtasks.
-- Pending subtasks.
-- Dependencies.
-- Failed subtasks.
-- Blocked subtasks.
-- Context folder location.
-- Retention preference.
-- Previous handover location.
-- Current task status.
-
-The orchestrator should construct the context package for the next AI operation.
-
-Important: Do not create a new orchestration system if the existing ASEA task infrastructure can support this.
-
-Extend and reuse existing infrastructure where appropriate.
-
-Keep the AI's reasoning, code execution, task state and evidence persistence as separate responsibilities.
-
-Do not assume that a Qwen conversation itself is a reliable task database.
+The main orchestrator should not blindly delegate everything. It must use judgement about which tasks benefit from parallel execution.
 
 ---
 
-10. Token and Context Efficiency
+14. Security and Repository Boundaries
 
-We need to make this work reliably with the available Qwen models.
+Continue respecting all existing Verity restrictions.
 
-Follow these rules:
+Repositories:
 
-1. Never pass the complete Verity specification repeatedly if a concise requirement summary and relevant sections are sufficient.
-2. Do not pass every source file to every model call.
-3. Do not pass all previous conversation messages as context.
-4. Retrieve relevant files based on the current subtask.
-5. Use concise handover summaries.
-6. Preserve critical technical decisions and API contracts.
-7. Keep test results in persistent files rather than repeatedly pasting long logs.
-8. Store references to large evidence files and retrieve them only when needed.
-9. Split large code changes into smaller implementation tasks.
-10. Use model capabilities and configured context limits correctly.
+- Frontend: "nyboss.nextgen.client"
+- ASEA backend: "nyboss.agent17"
+- Application-under-test .NET repositories: explicitly configured and approved.
+- Bitbucket: Data Center.
 
-If a subtask requires a large amount of source code, divide it into discovery, analysis, implementation and verification operations.
+Only inspect relevant shared Core Libraries that are actual dependencies.
 
-Do not reduce the quality of the implementation just to fit everything into one model call.
+Do not modify unrelated modules.
 
----
+Do not modify SQL Script Inspector, Code Reviewer or chatbot unless an approved shared integration change is necessary.
 
-11. Strict Repository and Security Boundaries
+Do not allow subagents to:
 
-Continue following the original Verity restrictions.
+- Read credentials unnecessarily.
+- Expose secrets in prompts or context files.
+- Execute unrestricted SQL writes.
+- Execute production operations.
+- Modify unrelated repositories.
+- Delete other agents' workspaces.
+- Override the main orchestrator's final integration decision.
 
-- Frontend repository: "nyboss.nextgen.client".
-- ASEA backend repository: "nyboss.agent17".
-- Application-under-test backend: explicitly configured and approved .NET repository.
-- Bitbucket Data Center, not Bitbucket Cloud.
-- Only inspect relevant shared Core Libraries that are actual dependencies.
-- Do not crawl unrelated repositories.
-- Do not modify SQL Script Inspector, Code Reviewer or chatbot unless a specifically approved shared integration change is necessary.
-- Do not modify shared Core Libraries.
-- Do not introduce a second database or vector database without a verified architectural reason.
-- Reuse existing SQL Server, Qdrant, task infrastructure and model gateway where appropriate.
-- Do not expose credentials or sensitive information in model prompts, context files or reports.
-- Do not allow unrestricted SQL writes.
-- Keep database validation read-only.
-- Do not execute production operations.
-- Do not generate arbitrary executable commands from AI-generated scenarios.
-- Validate all structured scenarios before execution.
+Use read-only investigation agents wherever possible.
+
+Restrict write access to the assigned scope.
+
+The main agent must review all changes before integration.
 
 ---
 
-12. Required Documents and Progress Management
+15. Testing Requirements
 
-Maintain these main documents:
+Do not test only the happy path.
 
-- "VERITY_CURRENT_STATE_REVIEW.md"
-- "VERITY_IMPLEMENTATION_PLAN.md"
-- "VERITY_ARCHITECTURE.md"
-- "VERITY_CONTEXT_MANAGEMENT.md"
-- "VERITY_DATA_MODEL.md"
-- "VERITY_API_CONTRACTS.md"
-- "VERITY_TEST_MATRIX.md"
-- "VERITY_PROGRESS.md"
+Test at least these scenarios:
 
-Keep detailed task-specific context and handovers in the dedicated workspace.
+Agent execution
 
-Do not duplicate complete documents unnecessarily. Main repository documents should contain durable architecture and project-level information. Workspace files should contain task-specific execution context.
+- One subagent completes successfully.
+- Multiple independent agents run in parallel.
+- A dependent agent waits for its prerequisite.
+- An agent returns an incomplete result.
+- An agent fails.
+- An agent times out.
+- An agent is cancelled.
+- The main orchestrator retries an eligible task.
+- Two agents attempt to modify the same file.
+- A subagent returns an unsupported or incorrect result.
 
-For progress tracking, every item should have:
+Context
 
-- Status.
-- Requirement IDs.
-- Subtask ID.
-- Dependencies.
-- Evidence.
-- Test results.
-- Remaining work.
+- Context is loaded correctly.
+- Previous handover is loaded.
+- Context is isolated between tasks.
+- Context is isolated between agents where supported.
+- Large context is split or retrieved selectively.
+- Important decisions survive context compaction.
+- Backend restart does not destroy persistent context.
+- Stale context is identified.
+- Source code is rechecked when necessary.
 
-Use checkboxes only when the actual status is known.
+Retention
 
-Never mark an item complete just because an implementation was attempted.
+- Default delete is selected.
+- Keep can be selected.
+- Completed task cleanup succeeds.
+- Failed task cleanup is handled.
+- Cancelled task cleanup is handled.
+- Cleanup does not affect other workspaces.
+- Final reports and evidence survive deletion of temporary context.
+
+End-to-end
+
+Create a test workflow with multiple dependent subtasks.
+
+Verify that:
+
+1. Main agent creates the task.
+2. Subagents receive correct assignments.
+3. Independent tasks execute concurrently.
+4. Results are returned to the main agent.
+5. The main agent reviews them.
+6. A dependent agent receives the correct handover.
+7. The next subtask completes.
+8. Results are persisted.
+9. The final summary is generated.
+10. Workspace cleanup or retention follows the user's choice.
+
+Use actual execution evidence. Do not simulate successful agent execution.
 
 ---
 
-13. What I Want You to Do NOW
+16. Required Working Behaviour
 
-Do not immediately start implementing all remaining features.
+From now on, operate as a supervisor-led multi-agent engineering system.
 
-Perform the following in order:
+Do not perform every subtask in one enormous model call.
 
-Action 1: Read the original Verity specification and inspect all existing Verity-related implementation.
+Do not ask every subagent to understand the entire project.
 
-Action 2: Produce "VERITY_CURRENT_STATE_REVIEW.md" with an accurate requirement-by-requirement status.
+Do not give two agents conflicting write responsibilities.
 
-Action 3: Inspect the existing in-memory context mechanism and document how it works, its limitations and the proposed persistent context integration.
+Do not accept unverified claims.
 
-Action 4: Create the dedicated Verity working-context folder using the available Jira issue number or a unique task ID.
+Do not lose previous work.
 
-Action 5: Create the workspace files and define the default-delete/user-selectable-keep retention behaviour.
+Do not silently skip requirements.
 
-Action 6: Create a complete dependency-aware implementation plan. Split large phases into small subtasks with explicit inputs, outputs and acceptance criteria.
+Do not mark a phase complete before its acceptance criteria pass.
 
-Action 7: Define the context loading and handover process so that every next subtask receives the correct previous-subtask information.
+Before every new subtask:
 
-Action 8: Review the proposed architecture and identify any conflicts with the existing ASEA infrastructure.
+- Load the correct context.
+- Read the previous handover.
+- Verify dependencies.
+- Assign the appropriate agent.
+- Define its scope and expected output.
 
-Action 9: Present the current-state review, context architecture, folder structure, implementation sequence and identified issues before making large architectural or implementation changes.
+After every subtask:
 
-Do not stop merely because a few features are already implemented. Reuse them and plan the remaining work.
-
-After the review, proceed with the first safe and approved implementation subtask. Do not try to complete the entire project in one model operation.
+- Review the result.
+- Run or delegate verification.
+- Persist the outcome.
+- Update the task graph.
+- Generate the handover.
+- Decide what should happen next.
 
 ---
 
-14. Final Expectations
+17. Immediate Actions
 
-I want Verity to be implemented as a properly engineered feature, not as a collection of disconnected AI-generated modules.
+Start now with the following:
 
-The most important expectations are:
+1. Inspect the actual Qwen/OpenCode/agent harness and establish which real subagent capabilities are available.
+2. In parallel, use read-only investigation agents to inspect the existing Verity implementation, memory mechanism and task infrastructure.
+3. Consolidate the findings in the main orchestrator.
+4. Create the Jira-based or task-ID-based working context folder.
+5. Produce the current-state, multi-agent architecture and context-management documents.
+6. Build the dependency-aware implementation task graph for the missing work.
+7. Implement the context workspace, memory integration and multi-agent orchestration in small subtasks.
+8. Test each subtask and update its handover.
+9. Perform an independent end-to-end review.
+10. Preserve or delete the temporary workspace according to the user's selected retention preference.
 
-1. Preserve all original Verity requirements.
-2. Understand existing ASEA code before changing anything.
-3. Reuse existing infrastructure wherever possible.
-4. Maintain persistent, task-isolated context.
-5. Use in-memory context efficiently rather than depending on it as the only source of truth.
-6. Pass correct previous-subtask information into every new subtask.
-7. Create a proper handover after every subtask.
-8. Keep the context workspace by default only when the user chooses Keep; otherwise delete it safely after final persistence.
-9. Execute and verify each subtask before marking it complete.
-10. Keep the user informed of actual progress, blockers and decisions.
+Do not ask me to repeat the original Verity specification.
 
-The final result must be a working, tested Verity implementation. A completed plan, generated files or a visually complete UI alone do not mean the feature is finished.
+It has already been provided and the major implementation has already been created.
+
+Use the existing code and documentation as the starting point.
+
+If you discover an architectural issue that requires a significant change to existing working functionality, document the issue and explain the impact before making that change.
+
+The objective is to transform the existing Verity implementation into a properly organised multi-agent development and execution workflow, with a main supervisor, specialised subagents, reliable context transfer, persistent task memory and verified completion.
