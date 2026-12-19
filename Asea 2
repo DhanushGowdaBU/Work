@@ -1,32 +1,19 @@
-Additional requirement – Deep Playwright implementation audit
+I want to understand the UI structure of our existing NYBOSS ASEA application before deciding whether to use PrimeNG.
 
-Before executing the Cashman tests, thoroughly inspect how Playwright is implemented and integrated into Verity.
+Please inspect our existing Angular frontend and give me a short summary of what we have implemented.
 
-Verify:
+For each screen or feature, mention:
 
-- Browser launch and shutdown lifecycle.
-- Browser and page creation.
-- Authentication and session handling.
-- Environment-specific base URLs.
-- Navigation and menu interaction logic.
-- Element locators and selector reliability.
-- Dropdown and dynamic element handling.
-- Wait conditions and timeout configuration.
-- Screenshot and trace capture.
-- Browser console errors.
-- Network failures.
-- Retry and failure handling.
-- Browser cleanup after success, failure and cancellation.
-- Parallel browser execution, if supported.
-- Isolation between multiple tasks.
-- Persistence and accessibility of screenshots and traces.
+- Screen/feature name.
+- Main UI components and elements used.
+- How the layout is structured.
+- Which Angular Material/CDK components or other libraries are used.
+- Any custom HTML/CSS components we have created.
 
-Verify that Playwright uses actual UI interactions and reliable locators rather than hardcoded assumptions or guessed navigation URLs.
+Cover all major screens, including the dashboard, sidebar/navigation, New Task, Overall Analysis, Code Reviewers, Chatbot, SQL Script Validator, Settings, task details and execution history, along with any other screens you find.
 
-Check whether generated UI scenarios are converted into valid, executable Playwright steps and whether actual execution results are correctly mapped back to individual scenarios.
+Keep it simple and concise. Give just 2–4 lines per screen. Mention the actual components we use, such as cards, buttons, tabs, dropdowns, dialogs, input fields, forms, panels, menus, status indicators, chat messages, code blocks and progress indicators, wherever applicable.
 
-Test positive, negative, validation, navigation, loading, empty-state and failure scenarios.
+Do not assume we use any component. Inspect the actual HTML, TypeScript and CSS/SCSS files before reporting.
 
-If Playwright fails, capture the actual error, screenshot and trace where available. Identify the root cause and fix the Verity implementation where appropriate.
-
-Do not claim Playwright testing is successful unless the browser actually launched and the intended interactions were executed.
+Do not modify any files or make any changes. I only need an inventory of our existing UI.
