@@ -1,1358 +1,1253 @@
-NYBOSS ASEA – VERITY: Complete UI Redesign, Functional Audit and End-to-End Validation
+NYBOSS ASEA – VERITY: Complete Implementation Audit, Bug Fixing, Functional Testing and End-to-End Validation
 
 1. Objective
 
-Verity has already been implemented with the major features, backend services, integrations, task infrastructure, AI functionality and multi-agent architecture discussed previously.
+I want you to perform a complete audit and testing exercise for everything we have implemented in Verity so far.
 
-However, after reviewing the current application, I can see that the UI is not properly organised and the overall experience does not look professional.
+Do not immediately start clicking through the UI or running random tests.
 
-I now want you to perform a complete review of the existing Verity implementation.
+Follow this sequence strictly:
 
-Your responsibilities are:
+1. Understand the complete Verity implementation and its architecture.
+2. Inspect the actual code you have written and understand how every feature works.
+3. Verify whether the implementation is correct, complete, consistent and properly integrated.
+4. Identify bugs, missing functionality, incorrect assumptions, incomplete implementations and UI issues.
+5. Fix the issues you identify.
+6. Run appropriate code-level, unit, integration and functional tests.
+7. Finally, perform a complete end-to-end test using the Cashman application, its actual client and server repositories, their respective Cashman branches and the DEV environment.
+8. Verify the results, evidence, reports, task history, context management and all other implemented functionality.
 
-1. Inspect the entire existing Verity frontend and backend implementation.
-2. Understand every feature that has already been implemented.
-3. Redesign the UI to make it professional, clean, consistent and easy to use.
-4. Correct the project-selection and Bitbucket branch-selection workflow described below.
-5. Verify every existing feature against its original requirements.
-6. Test all frontend/backend integrations.
-7. Test all individual features and their interactions.
-8. Fix the issues you identify.
-9. Perform complete end-to-end testing.
-10. Provide evidence of what works, what was fixed and what remains incomplete.
+I do not want you to simply report that everything is working because the code looks correct. I want actual execution and evidence.
 
-Do not create another Verity implementation. Do not replace working functionality unnecessarily. Improve and validate the implementation that already exists.
-
-Use the main orchestrator and specialised subagents wherever available.
-
-The main orchestrator is responsible for coordinating the complete review, assigning tasks, reviewing agent results and verifying the final implementation.
+Important: Do not skip any implemented feature. Do not limit testing to the main happy path.
 
 ---
 
-2. First Understand the Existing Implementation
+2. First, understand the actual project structure correctly
 
-Before modifying anything, inspect the actual source code.
+This distinction is extremely important. Do not confuse ASEA's own code with the application code that Verity analyses.
 
-Repositories:
+A. ASEA – the application we are developing
 
-- Frontend: "nyboss.nextgen.client"
-- ASEA backend: "nyboss.agent17"
-- Application-under-test backend: explicitly configured and approved .NET repository.
-- Source control: Bitbucket Data Center.
+ASEA is currently available in my local machine.
 
-Inspect:
+- ASEA is not stored in a Bitbucket repository for this workflow.
+- ASEA does not have a Bitbucket branch that you need to select.
+- Do not search for an ASEA repository in Bitbucket.
+- Do not treat ASEA as the application-under-test.
+- Inspect the actual local ASEA source code and understand all the Verity features implemented there.
+- Identify the local frontend, backend, configuration, database, services, agents, task orchestration and other components from the actual project structure.
 
-- All Verity frontend pages and components.
-- All Verity backend routes, controllers and services.
-- Project and repository configuration.
-- Bitbucket connection and API integration.
+All Verity implementation auditing, bug fixing and application-level testing must be performed against this local ASEA codebase.
+
+B. Application code retrieved through Bitbucket
+
+Verity connects to Bitbucket to retrieve the source code of the application we want to analyse and test.
+
+For this workflow, there are two separate application repositories:
+
+1. Client repository
+
+- Contains the NYBOSS Angular frontend code.
+- This is where Verity must retrieve the client-side application source.
+- It contains Angular components, modules, services, routing, forms, screens, validations, UI logic and frontend tests.
+
+2. Server repository
+
+- Contains the NYBOSS .NET backend code.
+- This is where Verity must retrieve the server-side application source.
+- It contains controllers, APIs, services, business logic, repositories, models, database interactions and backend tests.
+
+These are two different repositories. Their branch names must be independently selected and validated.
+
+Do not assume the client and server branches always have the same name.
+
+C. Cashman – the application used for end-to-end testing
+
+Cashman is the example application we will use to test Verity.
+
+You must identify the actual Cashman client repository and Cashman server repository using the existing ASEA configuration and Bitbucket project/repository mappings.
+
+Do not guess repository names or branch names.
+
+Retrieve the Cashman branch from each respective repository:
+
+- Cashman client branch from the Angular client repository.
+- Cashman server branch from the .NET server repository.
+
+Verify both branches independently through Bitbucket.
+
+Use the DEV environment for the actual application testing.
+
+If the Cashman branches are named differently in the two repositories, that is acceptable. Verity must support this correctly.
+
+---
+
+3. Phase 1 – Complete implementation discovery
+
+Before changing anything, inspect the entire existing Verity implementation.
+
+I want you to understand what has already been built, not redesign it based on assumptions.
+
+Inspect the following areas, wherever implemented.
+
+3.1 ASEA local application architecture
+
+- Frontend structure and navigation.
+- Backend architecture and API endpoints.
+- Database tables and persistence.
+- Existing task execution infrastructure.
+- Background task handling.
+- Qwen/model gateway integration.
+- Existing agent and multi-agent orchestration.
+- Context and memory management.
+- Bitbucket integration.
 - Jira integration.
-- Branch retrieval and source-code analysis.
-- Application understanding.
-- Angular and .NET analysis.
-- Existing test discovery and execution.
-- Playwright infrastructure.
-- API testing.
+- Playwright integration.
 - SQL MCP integration.
-- AI-generated scenarios.
-- Task orchestration.
-- Subagent delegation.
-- In-memory context and persistent context.
 - Qdrant integration.
-- Workspace retention and cleanup.
-- Task history and details.
-- Reports and evidence.
-- Existing database structures.
-- Logging and error handling.
+- Report generation and storage.
+- Existing application configuration and environment handling.
 
-Do not assume that a button or page works just because it exists.
+3.2 Verity UI
 
-Trace the actual frontend interaction to its backend implementation and verify the resulting behaviour.
+Inspect every Verity screen and component:
 
-Create an audit matrix:
+- Verity landing page.
+- Project selection.
+- Bitbucket connection status.
+- Client repository and branch selection.
+- Server repository and branch selection.
+- Optional Jira issue selection.
+- Project analysis screen.
+- Analysis progress and results.
+- Test category selection.
+- Environment selection.
+- Screen selection.
+- Test configuration and review.
+- Task creation.
+- Task details and progress.
+- Agent activity and task timeline.
+- Browser execution and screenshots.
+- Test results.
+- Reports.
+- Task history.
+- Context retention options.
+- Error and empty states.
 
-Feature| UI exists| Backend exists| Integration works| Tested| Status
+Also inspect every dropdown, checkbox, button, tab, filter, modal, tooltip, menu, toggle and other interactive element.
 
-Use the following statuses:
+For every UI control, verify:
 
-- PASS
-- PARTIAL
-- FAIL
-- NOT IMPLEMENTED
-- BLOCKED
-- NOT VERIFIED
+1. Is it displayed in the correct place?
+2. Does it show the correct options?
+3. Are the options populated from actual configuration or source data?
+4. Does selecting an option update the correct state?
+5. Does the backend receive the correct value?
+6. Does the selected value persist when expected?
+7. Does the control handle loading, empty and error states?
+8. Does it prevent invalid selections?
+9. Does it behave correctly when navigating backwards and forwards?
+10. Does it work on different screen sizes?
 
-Do not mark anything PASS without actual verification.
+Do not consider a button functional simply because clicking it changes the UI. Verify the actual backend operation and resulting state.
 
----
+3.3 Backend and integration audit
 
-3. Multi-Agent Execution Strategy
+Inspect all Verity-specific endpoints, services, repositories, agents, models and database interactions.
 
-Use the main orchestrator with specialised subagents.
+Verify:
 
-Do not make one agent perform the entire review.
+- Correct request and response contracts.
+- Correct validation.
+- Correct exception handling.
+- Correct authentication and authorization.
+- Correct environment handling.
+- Correct task lifecycle.
+- Correct database persistence.
+- Correct status transitions.
+- Correct cancellation behaviour.
+- Correct retry behaviour, if implemented.
+- Correct background execution.
+- Correct cleanup and retention.
+- Correct integration between frontend and backend.
+- No duplicate or conflicting implementations.
+- No placeholder implementations being presented as completed features.
+- No mocked data being used where actual integrations are expected.
+- No hardcoded project, repository, branch, screen or environment values unless explicitly intended by existing configuration.
 
-Suggested assignments:
+Check logs for errors, warnings and failed operations.
 
-Agent 1 – UI/UX Audit Agent
+3.4 Create an implementation inventory
 
-Responsible for:
+Before proceeding, create a complete inventory of all implemented Verity functionalities.
 
-- Reviewing all Verity pages.
-- Identifying layout problems.
-- Identifying inconsistent spacing, typography and alignment.
-- Reviewing forms, dropdowns, cards, tables and navigation.
-- Proposing the complete improved UI structure.
-- Verifying responsive behaviour.
+For each functionality, document:
 
-Agent 2 – Frontend Functional Agent
+- Feature name.
+- Frontend components.
+- Backend services and APIs.
+- Database dependencies.
+- External integrations.
+- Current implementation status.
+- Existing tests.
+- Missing tests.
+- Known limitations.
+- Issues identified.
 
-Responsible for:
+Use the actual source code as the authority.
 
-- Reviewing Angular components.
-- Checking form validation.
-- Checking frontend state management.
-- Checking API integration.
-- Checking loading, error and empty states.
-- Fixing frontend functional issues.
-
-Agent 3 – Backend and Integration Agent
-
-Responsible for:
-
-- Checking backend APIs.
-- Checking Bitbucket integration.
-- Checking Jira integration.
-- Checking project/repository mapping.
-- Checking task creation and execution.
-- Checking database persistence.
-
-Agent 4 – Testing and Automation Agent
-
-Responsible for:
-
-- Running frontend and backend tests.
-- Testing actual UI workflows.
-- Testing Playwright.
-- Testing API and DB validation.
-- Testing task execution and cancellation.
-- Testing reports and evidence.
-
-Agent 5 – Independent Review Agent
-
-Responsible for:
-
-- Reviewing the completed changes independently.
-- Checking requirement coverage.
-- Identifying regressions.
-- Verifying that UI controls are functional.
-- Checking security and correctness.
-- Challenging unsupported PASS claims.
-
-The main orchestrator must integrate the results.
-
-Do not allow multiple agents to modify the same files simultaneously. Define file ownership and use isolated worktrees if the actual harness supports them. Otherwise, serialize conflicting changes.
-
-Every agent must produce a handover with files changed, tests executed, results, evidence and remaining work.
+Do not mark something as implemented merely because it appears in a UI or implementation plan.
 
 ---
 
-4. Completely Reorganise the Verity User Interface
+4. Phase 2 – Deep code review and bug fixing
 
-The UI must look like a professional enterprise application.
+Now review the actual implementation in detail.
 
-Do not simply add more cards, boxes and sections to the existing layout.
+I want you to check whether the code you have written is correct and whether the overall implementation works as intended.
 
-Review the entire information hierarchy and redesign it logically.
+Look specifically for:
 
-4.1 Overall visual standards
+Code correctness
 
-Follow these requirements:
+- Incorrect business logic.
+- Incorrect conditions and branching.
+- Missing null checks.
+- Incorrect asynchronous handling.
+- Race conditions.
+- Incorrect state management.
+- Incorrect API parameters.
+- Incorrect response parsing.
+- Incorrect database queries.
+- Incorrect transaction handling.
+- Incorrect task status updates.
+- Incorrect error propagation.
 
-- Clean and professional enterprise UI.
-- Consistent spacing throughout the application.
-- Consistent typography and font weights.
-- Consistent button sizes and styles.
-- Consistent input and dropdown heights.
-- Proper alignment of labels and controls.
-- Clear visual hierarchy.
-- Appropriate whitespace.
-- No unnecessarily large empty sections.
-- No overcrowded forms.
-- No unnecessary decorative elements.
-- No excessive borders or shadows.
-- No random colours.
-- Consistent icon sizes and placement.
-- Properly designed loading and error states.
-- Responsive layouts.
-- Proper scrolling behaviour.
-- Consistent styling with the existing ASEA application.
+Integration problems
 
-Use the existing design system and shared components wherever possible.
+- Frontend calling incorrect endpoints.
+- Mismatched request/response models.
+- Incorrect repository or branch mapping.
+- Incorrect Bitbucket pagination.
+- Incorrect Jira integration.
+- Incorrect environment configuration.
+- Incorrect agent communication.
+- Missing dependencies between execution stages.
+- Incorrect report data mapping.
+- Missing persistence of task results.
 
-Do not introduce a new UI library merely to make the page look different.
+Multi-agent problems
 
-Inspect existing ASEA design conventions and follow them.
+- Agents receiving incorrect context.
+- Agents working on conflicting files.
+- Missing task dependencies.
+- Incorrect assignment of work.
+- Main agent failing to integrate agent results.
+- Incorrect handling of failed or blocked agents.
+- Missing handover documents.
+- Incorrect progress reporting.
+- Agents claiming completion without evidence.
+- Context being lost between agents.
 
-Avoid:
+Context and workspace problems
 
-- Too many cards inside cards.
-- Oversized headings.
-- Randomly aligned labels.
-- Uneven spacing.
-- Different widths for similar input fields.
-- Unnecessary horizontal scrolling.
-- Excessive vertical scrolling.
-- Large blank areas.
-- Buttons that appear active but do nothing.
-- Placeholder content presented as real data.
+- Incorrect workspace creation.
+- Duplicate workspace creation.
+- Incorrect task-to-workspace mapping.
+- Context from one project appearing in another project.
+- Incorrect Delete/Keep behaviour.
+- Temporary files being deleted too early.
+- Permanent reports or evidence being deleted accidentally.
+- Sensitive information being stored in context or logs.
 
-The interface must be usable on normal desktop resolutions and remain responsive on smaller screens.
+UI problems
 
-4.2 Navigation
+- Misaligned elements.
+- Inconsistent spacing.
+- Incorrect labels.
+- Confusing options.
+- Missing loading indicators.
+- Incorrect disabled states.
+- Buttons that do nothing.
+- Dropdowns with stale values.
+- Incorrect validation messages.
+- Inconsistent visual styling.
+- Poor responsive behaviour.
 
-Verity must appear as a proper feature in the main ASEA navigation.
+Fix genuine issues instead of just documenting them.
 
-Check:
+Do not perform unnecessary rewrites of working code. Preserve the existing architecture and reuse existing ASEA infrastructure.
 
-- Verity navigation item.
-- Correct icon.
-- Expand/collapse sidebar behaviour.
-- Active navigation state.
-- Page title and breadcrumb.
-- Consistent navigation behaviour when switching pages.
-- No duplicate navigation entries.
+If you find a design or implementation issue that requires a major architectural change, explain the problem and proposed change before making a risky rewrite.
 
-Do not create unnecessary additional menu sections.
+After each meaningful fix, run the relevant tests.
+
+Maintain a record of:
+
+- Issue identified.
+- Root cause.
+- Files changed.
+- Fix applied.
+- Test executed.
+- Actual result.
+
+Do not hide unresolved issues.
 
 ---
 
-5. Correct the Main Verity Workflow
+5. Phase 3 – Validate the complete Verity workflow and all options
 
-This is the most important UI requirement.
-
-The current project-selection workflow must be reviewed and corrected.
-
-I want the workflow to be:
-
-1. Establish Bitbucket connection using the existing integration.
-2. Enter or select the application project.
-3. Optionally enter the related Jira issue.
-4. Provide the client-side branch name.
-5. Provide the server-side branch name.
-6. Validate the project and branches in Bitbucket.
-7. Analyse the selected branches and their repositories.
-8. Present the discovered project information and analysis results.
-9. Allow the user to configure testing.
-10. Create the Verity task.
-
-Do not combine different concepts into one field.
+Now test every feature and option individually.
 
 5.1 Bitbucket connection
 
-Use the existing configured Bitbucket Data Center integration.
-
-Do not ask the user to enter passwords or tokens directly into the Verity form.
-
-The connection should use the existing secure authentication and configuration.
-
-Show connection status clearly:
-
-- Connected.
-- Not configured.
-- Authentication failed.
-- Connection unavailable.
-- Checking connection.
-
-Provide a meaningful way to configure or resolve the connection using the existing ASEA settings.
-
-Verify the connection before attempting repository discovery.
-
-5.2 Project selection
-
-The project selection area must be designed carefully.
-
-First inspect how existing Bitbucket projects, repositories and ASEA application mappings are stored.
-
-Do not assume that a Bitbucket project key and an application project name are the same thing.
-
-The UI should distinguish:
-
-Application Project
-
-The actual application the user wants to analyse and test.
-
-For example, Cashman.
-
-Bitbucket Project
-
-The Bitbucket Data Center project containing the repositories.
-
-Repositories
-
-The client-side and server-side repositories belonging to the selected application.
-
-Use the existing configured project/repository mappings where available.
-
-The application project input should support a searchable dropdown populated from verified configured projects.
-
-Each project entry should display useful information such as:
-
-- Application project name.
-- Client repository.
-- Server repository.
-- Bitbucket project key.
-- Configuration status.
-
-Do not show unrelated repositories.
-
-If a project is not configured, provide a clear configuration path rather than silently selecting an unrelated repository.
-
-If dynamic Bitbucket project discovery is supported, use it appropriately.
-
-Do not hardcode project names or repository names.
-
-If both configured projects and Bitbucket-discovered projects are available, make their distinction clear.
-
-The selected project must determine the relevant client and server repositories.
-
-5.3 Jira issue – Optional
-
-Jira is optional.
-
-The user may enter a Jira issue number if one is associated with the work.
-
-For example:
-
-"PROJECT-15575"
-
-Requirements:
-
-- Clearly mark Jira as optional.
-- Do not prevent analysis when Jira is empty.
-- Validate the issue format.
-- If provided, verify the issue through the existing Jira integration.
-- Display the issue summary and status after successful retrieval.
-- Allow the user to correct or remove it.
-- Use Jira acceptance criteria and comments as additional analysis context.
-- Do not treat Jira information as the only source of expected behaviour.
-
-If Jira is unavailable, report the issue and allow the user to continue without Jira if the remaining required inputs are valid.
-
-5.4 Separate client and server branch selection
-
-This is mandatory.
-
-Do not provide one generic branch field for both repositories.
-
-The selected application project must determine its configured client and server repositories.
-
-Provide two separate sections.
-
-Client-side branch
-
-- Repository name.
-- Searchable branch dropdown or branch input with suggestions.
-- Branch name.
-- Branch retrieval status.
-- Validation status.
-
-Server-side branch
-
-- Repository name.
-- Searchable branch dropdown or branch input with suggestions.
-- Branch name.
-- Branch retrieval status.
-- Validation status.
-
-Example:
-
-Application: Cashman
-
-Client Repository:
-nyboss.nextgen.client
-
-Client Branch:
-feature/cashman-migration
-
-Server Repository:
-nyboss.nextgen.server
-
-Server Branch:
-feature/cashman-api-changes
-
-The names above are examples only. Always use the actual configured repository mappings.
-
-The user must be able to select different branches for client and server.
-
-Do not assume both branch names are identical.
-
-If the selected project genuinely has no client or no server repository, represent that based on verified project configuration and explain the available analysis scope.
-
-Do not fabricate a missing repository.
-
-5.5 Branch retrieval and validation
-
-When a project is selected:
-
-1. Resolve its actual client and server repository mappings.
-2. Retrieve branches from the correct Bitbucket repositories.
-3. Display branch suggestions separately for each repository.
-4. Allow the user to search or enter a branch name.
-5. Validate the selected branch against the correct repository.
-6. Display clear validation results.
-
-The backend must verify the actual branch exists.
-
-Do not validate a client branch against the server repository or vice versa.
-
-Handle:
-
-- Branch does not exist.
-- Repository not found.
-- No permission.
-- Authentication failure.
-- Bitbucket unavailable.
-- Pagination.
-- Large branch lists.
-- Renamed branches.
-- Deleted branches.
-- Empty branch list.
-
-If a branch is typed manually, verify it before enabling analysis.
-
-5.6 What if the user wants to analyse only one side?
-
-Support this only if the existing project configuration and analysis architecture allow it safely.
-
-If only one repository is selected or configured:
-
-- Clearly show which side will be analysed.
-- Explain what coverage will be unavailable.
-- Do not claim full application analysis.
-
-For projects with both repositories, the normal workflow should support both client and server branch selection.
+Test:
+
+1. Bitbucket connection status is displayed correctly.
+2. Connected state is shown when credentials and connectivity are valid.
+3. Disconnected state is shown when connectivity fails.
+4. Invalid credentials are handled correctly.
+5. Permission failures are handled correctly.
+6. Repository discovery works.
+7. Pagination works when there are many repositories.
+8. Repository names and project keys are mapped correctly.
+9. The correct client and server repositories are displayed.
+10. Unrelated repositories are not presented as application repositories.
+11. Refreshing or reconnecting does not create duplicate configuration.
+
+Verify that the displayed connection status reflects a real connection check, not a hardcoded value.
+
+5.2 Application project selection
+
+Test:
+
+- Project list loads correctly.
+- Project names are meaningful.
+- Client and server repository mappings are correct.
+- Project configuration is displayed correctly.
+- Missing client repository is handled.
+- Missing server repository is handled.
+- Incomplete project configuration is clearly explained.
+- Empty project list is handled.
+- Search and filtering work, if implemented.
+- Changing the project clears stale branch selections.
+- The selected project is sent correctly to the backend.
+
+Do not confuse the application project name with the Bitbucket project key or repository slug.
+
+5.3 Client and server branch selection
+
+Test these scenarios independently:
+
+1. Valid client branch and valid server branch.
+2. Different client and server branch names.
+3. Invalid client branch.
+4. Invalid server branch.
+5. Client branch exists but server branch does not.
+6. Server branch exists but client branch does not.
+7. Empty branch selection.
+8. Branch list loading failure.
+9. Branch list pagination.
+10. Branch list refresh.
+11. Branch deleted after it was selected.
+12. User does not have permission to access one repository.
+13. Repository contains many branches.
+14. Branch names containing special characters.
+15. Changing the application project after selecting branches.
+
+Verify that:
+
+- Client branches are fetched from the client repository only.
+- Server branches are fetched from the server repository only.
+- The application does not silently substitute another branch.
+- The selected branch values remain independent.
+- The correct repository and branch are passed to the analysis process.
+
+5.4 Optional Jira integration
+
+Test:
+
+- Valid Jira issue.
+- Invalid Jira issue.
+- Jira issue not found.
+- Jira permission failure.
+- Jira service unavailable.
+- Jira issue without attachments.
+- Jira issue with attachments.
+- Jira issue with comments.
+- Jira issue with requirements and acceptance criteria.
+- No Jira issue supplied.
+
+The no-Jira workflow must work correctly.
+
+When Jira is provided, Verity should use actual issue details and relevant attachments/comments where supported.
+
+Do not invent requirements from an invalid or inaccessible Jira issue.
+
+5.5 Analyse Project functionality
+
+This is a critical feature.
+
+Test:
+
+1. Valid project, client branch and server branch.
+2. Valid branches with different names.
+3. Analysis without Jira.
+4. Analysis with valid Jira.
+5. Invalid client branch.
+6. Invalid server branch.
+7. Missing repository configuration.
+8. Bitbucket connection failure.
+9. Partial repository access.
+10. Large branch differences.
+11. No changes between selected branch and comparison baseline.
+12. Deleted files.
+13. Renamed files.
+14. Added files.
+15. Modified files.
+16. Analysis interrupted by an error.
+17. Analysis cancellation, if supported.
+18. Retrying a failed analysis.
+
+Verify that Verity:
+
+- Retrieves the correct source from each repository.
+- Uses the intended branch comparison semantics.
+- Analyses cumulative changes, not only the latest commit.
+- Correctly handles added, modified, deleted and renamed files.
+- Does not mix client and server source.
+- Understands Angular and .NET code separately.
+- Identifies relevant dependencies.
+- Identifies relevant APIs and business logic.
+- Includes relevant shared libraries only when they are actual dependencies.
+- Does not crawl unrelated repositories.
+- Distinguishes verified relationships from inferred relationships.
+- Does not fabricate API, database or dependency mappings.
+- Produces a meaningful analysis result.
+- Clearly reports incomplete or unavailable analysis.
+
+Inspect whether the analysis output is actually persisted and associated with the correct task/project/branch combination.
+
+5.6 Analysis result display
+
+Test:
+
+- Loading state.
+- Successful analysis.
+- Partial analysis.
+- Failed analysis.
+- Empty analysis.
+- Long analysis output.
+- Dependency mapping display.
+- Client/server separation.
+- API mapping.
+- Database mapping.
+- Existing test discovery.
+- Warnings and limitations.
+- Navigation to the next configuration stage.
+
+Make sure users can understand what Verity actually discovered.
+
+Do not display invented metrics or fake completion percentages.
 
 ---
 
-6. Branch Analysis Workflow
+6. Phase 4 – Test configuration and option validation
 
-Once the user provides the project, optional Jira issue and separate client/server branches, provide an explicit action:
+After project analysis, Verity should present the available testing options based on what was actually discovered.
 
-Analyse Project
+Test every category and its dependencies.
 
-When clicked, the application must perform real backend operations.
+6.1 Environment selection
 
-The analysis should:
-
-1. Validate the selected application project.
-2. Validate the client repository and branch.
-3. Validate the server repository and branch.
-4. Retrieve cumulative branch changes using the correct merge-base/source-target logic already implemented.
-5. Retrieve changed files.
-6. Handle added, modified, deleted and renamed files.
-7. Analyse Angular client changes.
-8. Analyse .NET server changes.
-9. Map affected frontend components to backend APIs where possible.
-10. Identify relevant shared Core Libraries.
-11. Analyse related Jira requirements if supplied.
-12. Identify existing tests relevant to the changes.
-13. Build a verified application dependency map.
-14. Record unresolved mappings and analysis limitations.
-
-Do not analyse only the latest commit.
-
-Do not assume the source and target branches.
-
-Inspect the existing Bitbucket implementation and preserve its correct cumulative-diff semantics.
-
-Do not show fake analysis progress.
-
-Progress must reflect actual backend stages.
-
-6.1 Analysis result screen
-
-After successful analysis, show a concise, structured summary:
-
-- Application project.
-- Client repository and branch.
-- Server repository and branch.
-- Jira issue, if provided.
-- Changed file counts.
-- Angular files analysed.
-- .NET files analysed.
-- Relevant Core Libraries.
-- Identified API dependencies.
-- Identified database dependencies.
-- Existing test files discovered.
-- Analysis warnings.
-- Unresolved dependencies.
-
-Provide expandable details for technical information.
-
-The user should be able to inspect what Verity discovered before starting tests.
-
-Clearly distinguish verified findings from inferred findings.
-
-Do not present an inferred dependency as a verified dependency.
-
----
-
-7. Testing Configuration UI
-
-Once project analysis is complete, allow the user to choose the testing scope.
-
-Do not display every configuration option on the initial project-selection screen.
-
-Keep the configuration screen organised into clear sections.
-
-7.1 Environment
-
-Allow:
+Supported environments:
 
 - DEV
 - UAT1
 - UAT2
 
-Do not add other environments unless explicitly approved.
+Test:
 
-Allow one or more environment selections if the existing execution infrastructure supports it.
+1. Select DEV.
+2. Select UAT1.
+3. Select UAT2.
+4. Select multiple environments, if supported.
+5. Switch environments.
+6. No environment selected.
+7. Environment unavailable.
+8. Environment configuration failure.
+9. Incorrect application URL.
+10. Missing credentials or access.
 
-Display environment availability and configuration status.
+Verify that the selected environment is passed through every relevant execution stage.
 
-Do not expose production environments.
+Never execute against production.
 
-7.2 Testing categories
+6.2 Test categories
 
-Provide clear selectable testing categories:
+Test every category that is actually implemented.
 
-1. Application Understanding.
-2. Existing Test Analysis.
-3. UI / Functional Testing.
-4. API Testing.
-5. Database Validation.
-6. Angular Test Execution.
-7. .NET Test Execution.
-8. Regression Testing.
-9. AI Exploratory Testing.
-10. Visual Regression.
-11. Accessibility Testing.
+A. UI / Functional Testing
 
-Application Understanding and Existing Test Analysis are mandatory foundation stages.
+Verify:
 
-At least one executable test category must be selected.
+- UI testing option appears correctly.
+- Screens are populated from actual application configuration or discovery.
+- Screen names are correct.
+- Screen selection works.
+- Multiple screens can be selected, if supported.
+- No screens are available.
+- Invalid screen selection is handled.
+- UI testing prerequisites are selected automatically.
+- Users cannot accidentally remove mandatory prerequisites.
 
-Do not treat the foundation stages alone as an executable test selection.
+B. API Testing
 
-7.3 Dependency selection
+Verify:
 
-If UI testing is selected:
+- API testing option appears correctly.
+- Discovered APIs are displayed correctly.
+- API request construction uses actual contracts.
+- Correct HTTP methods are used.
+- Required parameters are handled.
+- Authentication is handled correctly.
+- Expected and actual responses are compared.
+- Invalid response handling works.
+- API execution failures are reported correctly.
 
-- Playwright must be available.
-- Environment must be selected.
-- A valid screen must be selected.
-- Application navigation and authentication must be configured.
+C. Database Validation
 
-If API testing is selected, browser setup must not be required.
+Verify:
 
-If database validation is selected, use the existing SQL MCP integration with the correct read-only controls.
+- Database testing option appears correctly.
+- Correct environment database is selected.
+- SQL MCP is used as intended.
+- Queries are read-only.
+- Actual database values are compared against the relevant API/UI results.
+- Null values are handled.
+- Date and timezone differences are handled.
+- Formatting differences are handled.
+- Pagination is considered.
+- Sampling limitations are disclosed.
+- Database connection failures are handled.
 
-If Regression is selected, use change-impact analysis to identify relevant tests rather than running every project test indiscriminately.
+Do not execute arbitrary write queries or destructive SQL.
 
-Prerequisites should be automatically selected and locked when required.
+D. Existing Angular test execution
 
-If a user deselects a category, remove its prerequisites only when no other selected category requires them.
+Verify:
 
-Explain why a prerequisite is selected.
+- Actual Angular test files are discovered.
+- Relevant tests are mapped to changed functionality.
+- Test commands are correct for the project.
+- Tests are executed in the intended environment.
+- Failures are captured.
+- Missing tests are reported.
+- Test results are not fabricated.
 
-7.4 Screen selection
+E. Existing .NET test execution
 
-Only show screen selection when UI testing requires it.
+Verify:
 
-Screen names must come from actual project/application configuration or verified discovery.
+- Actual .NET test projects are discovered.
+- Relevant tests are identified.
+- Correct test commands are executed.
+- Test failures are captured.
+- Build failures are distinguished from test failures.
+- Results are associated with the correct task.
 
-Do not hardcode screen names.
+F. Regression Testing
 
-The user should be able to search and select one or more relevant screens if supported.
+Verify:
 
-Show the selected screen clearly.
+- Relevant impacted functionality is identified.
+- Dependencies are considered.
+- Regression scenarios are generated from actual application understanding.
+- Unrelated screens are not unnecessarily included.
+- Results identify what was tested and what was not.
 
-During execution, Playwright must navigate through the real application UI:
+G. AI Exploratory Testing
 
-- Open the selected environment.
-- Authenticate through the supported mechanism.
-- Navigate to the Main menu.
-- Open the relevant dropdown.
-- Select the correct screen.
-- Verify the screen actually opened.
+Verify:
 
-Do not use guessed direct URLs as a substitute for the required navigation workflow.
+- Scenarios are generated using actual application context.
+- Scenarios have clear steps.
+- Expected results are defined.
+- Scenarios are relevant to the selected changes.
+- Duplicate scenarios are controlled.
+- Invalid or unsupported scenarios are rejected.
+- Generated tests are not blindly executed without validation.
+
+H. Visual Regression Testing
+
+Verify:
+
+- Baseline screenshots are handled correctly.
+- Actual screenshots are captured.
+- Comparisons are meaningful.
+- Dynamic content and expected variations are handled.
+- Differences are reported with evidence.
+- Missing baselines are handled correctly.
+
+I. Accessibility Testing
+
+Verify:
+
+- Accessibility checks actually execute.
+- Violations are captured.
+- Severity and affected elements are reported.
+- Unsupported checks are clearly marked.
+- Results are not presented as passed when no checks ran.
+
+6.3 Dependency and selection behaviour
+
+Test combinations such as:
+
+1. UI only.
+2. API only.
+3. Database only.
+4. Angular tests only.
+5. .NET tests only.
+6. Regression only.
+7. AI Exploratory only.
+8. UI + API.
+9. API + Database.
+10. UI + API + Database.
+11. UI + Regression.
+12. All supported categories.
+13. No category selected.
+14. A category whose prerequisite is unavailable.
+15. A category that depends on application understanding.
+
+Verify that mandatory prerequisites are automatically selected and locked only when necessary.
+
+Do not silently select unsupported categories.
+
+If a selected category cannot execute because a prerequisite is missing, explain why before task execution.
 
 ---
 
-8. Working Context Retention UI
+7. Phase 5 – Playwright and actual application UI testing
 
-Verify the existing retention feature.
+This is one of the most important parts of the end-to-end test.
 
-Provide a clear option:
+For the Cashman DEV test, do not assume that navigating directly to a guessed URL proves that the application works.
 
-Working Context Retention
+Use the actual application UI.
 
-- Delete after task completion – selected by default.
-- Keep working context.
+Verify:
 
-The setting must be saved against the task.
+1. DEV application opens.
+2. Authentication works.
+3. Main application navigation is visible.
+4. Main menu opens.
+5. Correct dropdowns and menu options are displayed.
+6. Cashman screen navigation follows the actual UI.
+7. The selected screen opens.
+8. The screen renders correctly.
+9. Actual controls are available.
+10. Forms and dropdowns work.
+11. Required validations execute.
+12. Relevant user interactions work.
+13. Grid data loads where applicable.
+14. Errors are handled correctly.
+15. Screenshots and traces are captured.
 
-The UI must explain that temporary context files are separate from permanent task history, results and reports.
+For every UI test, verify that the actual browser interaction happened.
 
-Verify that:
+Do not mark a UI test as passed based only on source-code analysis or an API response.
 
-- Default is Delete.
-- Keep retains the workspace.
-- Delete removes only the correct workspace.
-- Permanent evidence and reports survive.
-- Active agents are stopped or completed before cleanup.
-- Cleanup errors are recorded.
+Use existing Playwright infrastructure. Do not introduce a second browser automation framework unnecessarily.
 
-Do not add this option in a way that makes the main configuration screen unnecessarily complicated. Place it in an appropriate advanced or task-settings section.
+If the DEV environment is unavailable, credentials are missing or the application cannot be accessed, report the exact blocker. Do not fabricate a successful execution.
 
 ---
 
-9. Task Creation and Execution UI
+8. Phase 6 – Multi-agent execution validation
 
-After configuration, show a review summary before task creation.
+We have implemented multi-agent capabilities in Verity. Test whether they actually work.
 
-The summary should include:
+First inspect the actual implementation and identify which agents exist and what responsibilities they have.
 
+Do not assume that an agent exists just because it was discussed in a plan.
+
+Test:
+
+1. Main agent receives the overall task.
+2. Main agent creates a task plan.
+3. Appropriate subtasks are generated.
+4. Dependencies are correctly identified.
+5. Independent tasks can run in parallel where supported.
+6. Dependent tasks wait until prerequisites complete.
+7. Correct context is provided to each agent.
+8. Agent assignments are correct.
+9. Agents return meaningful results.
+10. Main agent integrates their results.
+11. Agent failures are handled.
+12. Blocked agents are reported.
+13. Cancellation works.
+14. Progress reflects actual agent activity.
+15. Final results include the contributions and status of the agents.
+
+Also verify:
+
+- No duplicate execution of the same task.
+- No conflicting file modifications.
+- No agent claims success without evidence.
+- No lost handovers.
+- No false progress updates.
+- No fake parallel execution.
+
+If native subagents are supported by the actual execution harness, verify that they are genuinely being used. Do not describe ordinary sequential model calls as parallel subagents.
+
+---
+
+9. Phase 7 – Context, memory and workspace validation
+
+Test every context-management option.
+
+Context creation
+
+- Correct workspace is created for the Verity task.
+- Correct project and task identifiers are associated.
+- Workspace contains the expected context files.
+- No duplicate workspaces are created unnecessarily.
+
+Context isolation
+
+- Cashman context does not mix with another project.
+- Client and server context are correctly separated where necessary.
+- Previous task context is not incorrectly reused.
+- Agents receive the correct task-specific context.
+- Stored information is retrieved accurately.
+
+Retention options
+
+Test both:
+
+Delete after completion
+
+- Temporary task workspace is deleted only after the task has completed and required results have been saved.
+- Permanent task history remains.
+- Reports remain accessible.
+- Screenshots and evidence remain accessible.
+- Database task records remain intact.
+
+Keep workspace
+
+- Workspace remains available after task completion.
+- Context files remain accessible.
+- The correct workspace is associated with the completed task.
+- A later task does not overwrite the existing workspace.
+
+Also test cancellation and failure scenarios.
+
+Never delete source code, permanent reports, evidence, other workspaces or unrelated user data.
+
+---
+
+10. Phase 8 – Task lifecycle, progress and cancellation
+
+Test the complete task lifecycle.
+
+Verify:
+
+- Task creation.
+- Task identifier generation.
+- Task persistence.
+- Queued state.
+- Running state.
+- Waiting for dependencies.
+- Agent execution.
+- Test execution.
+- Failed state.
+- Blocked state.
+- Cancelled state.
+- Completed state.
+- Partial completion.
+- Retry, if implemented.
+
+Test:
+
+1. Create a task successfully.
+2. Refresh the page during execution.
+3. Reopen the task.
+4. Verify progress is restored.
+5. Navigate away and return.
+6. Cancel a running task.
+7. Cancel a queued task.
+8. Simulate an agent failure.
+9. Simulate an API failure.
+10. Simulate a browser execution failure.
+11. Retry a failed task where supported.
+12. Verify task history after completion.
+
+The UI must show actual backend task status, not locally simulated progress.
+
+A task must not be marked successful when required selected tests have failed or remain blocked.
+
+Use clear statuses such as PASS, FAIL, BLOCKED, NOT RUN, INCONCLUSIVE and PARTIALLY VALIDATED wherever applicable.
+
+---
+
+11. Phase 9 – Reporting and evidence
+
+Inspect the complete report-generation implementation.
+
+Verify that reports contain:
+
+- Task ID.
 - Application project.
 - Client repository and branch.
 - Server repository and branch.
-- Jira issue, if any.
-- Environments.
-- Screens.
-- Selected testing categories.
-- Automatically selected prerequisites.
-- Working context retention preference.
+- Jira issue, if provided.
+- Selected environment.
+- Selected test categories.
+- Analysis summary.
+- Discovered application dependencies.
+- Test scenarios.
+- Actual execution results.
+- Passed tests.
+- Failed tests.
+- Blocked tests.
+- Not-run tests.
+- Inconclusive tests.
+- Screenshots and traces, where applicable.
+- API request/response evidence, where appropriate.
+- Database validation evidence, where appropriate.
+- Agent execution summary.
+- Errors and limitations.
+- Final execution summary.
 
-Provide a clear Start Verity Task action.
+Test:
 
-Validate all mandatory inputs before task creation.
+1. Report generation after successful completion.
+2. Report generation after partial completion.
+3. Report generation after failures.
+4. Report generation when some categories were not selected.
+5. Report reopening.
+6. Report download, if supported.
+7. Report persistence after workspace deletion.
+8. Report consistency with actual task records.
 
-When a task is created:
+Reuse the existing SQL Script Inspector report infrastructure and conventions where appropriate, but do not copy SQL-only report sections into Verity.
 
-- Create a real persisted task.
-- Assign a unique task ID.
-- Save the complete task configuration.
-- Create the dedicated working context if required.
-- Start the actual background execution process.
-- Navigate to the task details page.
-
-Do not block the UI while lengthy analysis or tests execute.
+Do not display a green overall PASS when important selected tests failed or were blocked.
 
 ---
 
-10. Task Details UI
+12. Phase 10 – Complete end-to-end testing using Cashman
 
-Redesign the task details page.
+Now perform a real end-to-end test of Verity.
 
-The information should be arranged in a clear hierarchy.
+This is the main practical validation.
 
-10.1 Task header
+Step 1: Open local ASEA
 
-Show:
+- Start the existing local ASEA application.
+- Verify the frontend and backend are running.
+- Verify database connectivity.
+- Verify required integrations are available.
+- Open Verity.
+- Check the actual Bitbucket connection.
 
-- Task ID.
-- Application project.
-- Overall status.
-- Creation time.
+Remember: ASEA itself is local. Do not look for an ASEA Bitbucket branch.
+
+Step 2: Select Cashman
+
+Use the existing project configuration and Bitbucket integration to identify Cashman.
+
+Confirm:
+
+- Correct Cashman application project.
+- Correct Angular client repository.
+- Correct .NET server repository.
+
+Show the repository names clearly so that we can verify that the correct repositories are selected.
+
+Step 3: Select branches independently
+
+Retrieve the Cashman branch from the Angular client repository.
+
+Separately retrieve the Cashman branch from the .NET server repository.
+
+Verify both exist.
+
+Display the selected client branch and server branch independently.
+
+Do not assume their names are identical.
+
+If you cannot find the correct Cashman branches, stop and report the available verified options rather than guessing.
+
+Step 4: Jira
+
+For the initial end-to-end run, test the workflow without Jira if that is supported.
+
+Then perform a separate validation using a real, accessible Jira issue only if a suitable Cashman issue is available.
+
+Do not invent a Jira issue.
+
+Step 5: Analyse Cashman
+
+Click Analyse Project.
+
+Verify that Verity retrieves the correct client and server code.
+
+Verify that it understands:
+
+- Angular screens and components.
+- Frontend services.
+- Backend APIs.
+- .NET controllers and services.
+- Business logic.
+- Data models.
+- Database dependencies.
+- Relevant shared libraries.
+- Existing Angular tests.
+- Existing .NET tests.
+
+Review the complete analysis result.
+
+If something cannot be verified, it must be identified as unknown or inferred rather than presented as fact.
+
+Step 6: Configure testing
+
+Use the DEV environment.
+
+For the first practical run, configure:
+
+- UI / Functional Testing.
+- API Testing.
+- Database Validation.
+- Existing Angular Test Execution, if supported.
+- Existing .NET Test Execution, if supported.
+- Regression Testing, if supported.
+
+Select a real DEV screen from the actual discovered Cashman screen list.
+
+Do not invent a screen name.
+
+Also verify that the UI displays the correct available options and mandatory prerequisites.
+
+Step 7: Review and start the task
+
+Before execution, verify the review screen shows:
+
+- Cashman project.
+- Client repository.
 - Client branch.
+- Server repository.
 - Server branch.
-- Jira issue if present.
-- Environment selection.
+- Jira issue, if supplied.
+- DEV environment.
+- Selected categories.
+- Selected screens.
+- Required prerequisites.
+- Context retention option.
 
-Provide appropriate task controls:
+Confirm that the values match the selections made earlier.
 
-- Cancel/Stop.
-- Pause/Resume, only if genuinely supported.
-- View Report.
-- View Evidence.
+Start the Verity task.
 
-Do not display unsupported controls.
+Step 8: Monitor actual execution
 
-10.2 Execution progress
+Verify:
 
-Show progress by actual stage:
+- Task is persisted.
+- Actual task stages are displayed.
+- Agents execute their assigned work.
+- Dependencies are respected.
+- Playwright opens the real Cashman DEV application.
+- Browser navigation follows the actual Main menu.
+- Selected screen is opened.
+- UI interactions are performed.
+- API tests execute.
+- Database validation executes using read-only access.
+- Existing test suites execute where supported.
+- Evidence is collected.
+- Errors and blocked stages are displayed correctly.
 
-- Project understanding.
-- Existing test analysis.
-- UI testing.
-- API testing.
-- Database validation.
-- Angular test execution.
-- .NET test execution.
-- Regression.
-- Visual regression.
-- Accessibility.
-- Reporting.
+Step 9: Verify final output
 
-Only show stages relevant to the selected task.
+When execution finishes:
 
-Show actual status:
+- Review the complete task timeline.
+- Review all test results.
+- Open screenshots and traces.
+- Inspect failures.
+- Open the final report.
+- Verify task history.
+- Verify permanent evidence.
+- Verify the selected workspace retention behaviour.
 
-- QUEUED
-- RUNNING
-- PASS
-- FAIL
-- BLOCKED
-- NOT RUN
-- INCONCLUSIVE
-- PARTIALLY VALIDATED
-- CANCELLED
-
-Do not show arbitrary percentage progress unless it is based on real execution information.
-
-10.3 Live activity timeline
-
-Show real events such as:
-
-- Task created.
-- Bitbucket repositories validated.
-- Client branch analysed.
-- Server branch analysed.
-- Jira retrieved.
-- Scenarios generated.
-- Browser started.
-- Screen opened.
-- API tests executed.
-- SQL checks executed.
-- Tests passed or failed.
-- Report generated.
-
-Events must come from actual backend execution.
-
-Do not fabricate timeline messages.
-
-10.4 Live browser area
-
-If UI testing is selected:
-
-- Show the actual browser session if supported.
-- Otherwise show periodically refreshed real screenshots.
-- Provide useful browser status.
-- Show the current screen.
-- Preserve screenshots and traces as evidence.
-
-If UI testing is not selected, do not display an empty browser panel.
-
-Use that area for relevant API, database or test execution information.
+The final result must reflect actual execution.
 
 ---
 
-11. Task History UI
+13. Additional test scenarios – test each functionality separately
 
-Verify the complete history implementation.
+Apart from the main Cashman run, execute the following test scenarios wherever the required configuration and environment are available.
 
-Provide:
+ID| Scenario| Expected result
+V01| Open Verity| All implemented sections load correctly
+V02| Bitbucket connected| Actual connection status is displayed
+V03| Bitbucket disconnected| Clear connection error is displayed
+V04| Load application projects| Correct configured projects appear
+V05| Select Cashman| Correct client/server mappings appear
+V06| Select client branch| Branch comes from client repository
+V07| Select server branch| Branch comes from server repository
+V08| Different branch names| Both are accepted independently
+V09| Invalid client branch| Clear validation error
+V10| Invalid server branch| Clear validation error
+V11| No Jira| Analysis continues without Jira
+V12| Valid Jira| Correct issue information is retrieved
+V13| Invalid Jira| Correct error is shown
+V14| Analyse project| Actual source analysis is executed
+V15| Empty diff| No-change state is handled
+V16| Large diff| Analysis handles pagination and size limits
+V17| Deleted/renamed files| Diff and analysis handle file statuses
+V18| Select DEV| Correct DEV configuration is used
+V19| Select UAT1/UAT2| Correct environment configuration is used
+V20| Select UI testing| Actual screens are offered
+V21| Select API testing| Discovered APIs are available
+V22| Select DB validation| Read-only database checks run
+V23| Select Angular tests| Actual Angular tests execute
+V24| Select .NET tests| Actual .NET tests execute
+V25| Select Regression| Relevant regression scenarios are identified
+V26| Select AI Exploratory| Relevant scenarios are generated and validated
+V27| Select Visual Regression| Screenshot comparison is executed where configured
+V28| Select Accessibility| Actual accessibility checks run where configured
+V29| Select multiple categories| Dependencies and execution are correct
+V30| Select no category| Start is prevented with a clear message
+V31| Select UI screen| Correct screen is selected and tested
+V32| Run Playwright| Real browser interaction occurs
+V33| API failure| Failure is captured correctly
+V34| DB mismatch| Mismatch is reported with evidence
+V35| Angular test failure| Actual failure is displayed
+V36| .NET test failure| Actual failure is displayed
+V37| Multi-agent task| Agents execute and report correctly
+V38| Agent failure| Main task handles failure correctly
+V39| Cancel task| Cancellation is reflected correctly
+V40| Refresh during task| Actual progress is restored
+V41| Delete workspace| Permanent results remain
+V42| Keep workspace| Workspace remains accessible
+V43| Generate report| Report reflects actual execution
+V44| Open task history| Previous tasks and statuses appear
+V45| Reopen completed task| Results and evidence remain available
 
-- Search by task ID.
-- Filter by project.
-- Filter by Jira.
-- Filter by client branch.
-- Filter by server branch.
-- Filter by environment.
-- Filter by status.
-- Filter by date.
-- Sort by recent activity.
+For each test, record the actual result, not just the expected result.
 
-Display:
-
-- Task ID.
-- Project.
-- Client branch.
-- Server branch.
-- Jira issue.
-- Environment.
-- Selected testing categories.
-- Status.
-- Started time.
-- Completed time.
-- Report availability.
-
-Opening a task must retrieve its persisted information from the backend.
-
-History must survive page refresh and backend restart.
-
-Do not rely on frontend-only state.
-
----
-
-12. Report UI and Report Validation
-
-Inspect the actual SQL Script Inspector reporting infrastructure.
-
-Reuse appropriate report components and conventions.
-
-Do not copy SQL-only report sections into Verity.
-
-The Verity report should contain:
-
-1. Executive summary.
-2. Application and branch information.
-3. Jira context if supplied.
-4. Application understanding.
-5. Existing test analysis.
-6. Generated test scenarios.
-7. UI test results.
-8. API test results.
-9. Database validation.
-10. Angular test execution.
-11. .NET test execution.
-12. Regression results.
-13. Visual and accessibility results, if selected.
-14. Failure classification.
-15. Root-cause analysis.
-16. Evidence and screenshots.
-17. Final validation summary.
-
-Every result must contain expected and actual behaviour where applicable.
-
-Include source references and evidence.
-
-Clearly disclose sampling when only selected database records were validated.
-
-Do not present partial validation as complete validation.
-
-Do not report PASS when required selected tests failed or were blocked.
-
-Ensure the report is downloadable and remains available in task history.
+Use additional test cases whenever you discover more implemented functionality.
 
 ---
 
-13. Complete Functional Audit of Every Implemented Feature
-
-Do not limit testing to the new UI changes.
-
-Verify the entire Verity feature set one by one.
-
-Use the original Verity requirements and the actual source code.
-
-At minimum, test the following areas.
-
-A. Navigation and UI
-
-- Verity menu appears correctly.
-- Sidebar expansion and collapse.
-- Active page state.
-- Page routing.
-- Responsive layout.
-- All input fields.
-- All dropdowns.
-- All buttons.
-- Validation messages.
-- Loading states.
-- Empty states.
-- Error states.
-- Refresh behaviour.
-- Browser back/forward behaviour.
-
-B. Bitbucket integration
-
-- Connection status.
-- Authentication.
-- Project discovery.
-- Repository mapping.
-- Client branch listing.
-- Server branch listing.
-- Manual branch entry.
-- Branch validation.
-- Invalid branch.
-- Missing repository.
-- Permissions failure.
-- Pagination.
-- Deleted branches.
-- Cumulative PR/branch diff.
-- Multiple commits.
-- Added, modified, deleted and renamed files.
-
-C. Jira integration
-
-- Optional Jira field.
-- Valid issue.
-- Invalid issue.
-- Missing issue.
-- Jira unavailable.
-- Acceptance criteria retrieval.
-- Comments retrieval.
-- No-Jira workflow.
-
-The application must still work when Jira is not supplied.
-
-D. Application understanding
-
-- Angular component analysis.
-- Angular services.
-- Models and validators.
-- Routing.
-- RxJS/state dependencies.
-- .NET controllers.
-- Services.
-- DTOs.
-- Validators.
-- Repositories.
-- SQL and stored procedures.
-- Relevant Core Libraries.
-- API and DB dependency mapping.
-- Verified versus inferred relationships.
-
-E. Existing test intelligence
-
-- Angular test discovery.
-- .NET test discovery.
-- Test mapping.
-- Coverage gap analysis.
-- Test execution.
-- Build failure handling.
-- Timeout handling.
-- Skipped tests.
-- Failed test reporting.
-
-F. Playwright
-
-- Browser launch.
-- Authentication.
-- Environment handling.
-- Main menu navigation.
-- Dropdown selection.
-- Correct screen verification.
-- Shared Core Library controls.
-- Grid interactions.
-- Form validation.
-- Error handling.
-- Screenshots.
-- Traces.
-- Browser failure.
-- Cancellation.
-
-G. API testing
-
-- Endpoint discovery.
-- Positive requests.
-- Negative requests.
-- Invalid inputs.
-- Authentication.
-- Response validation.
-- Error responses.
-- Timeout handling.
-- Data consistency.
-
-H. Database validation
-
-- SQL MCP connection.
-- Read-only enforcement.
-- Table mapping.
-- Stored procedure mapping.
-- Lookup values.
-- Dropdown comparisons.
-- Grid sampling.
-- Null values.
-- Boundary values.
-- Date/time handling.
-- Save/update persistence verification.
-- SQL errors.
-- Data masking.
-
-I. AI scenario generation
-
-- Structured scenario generation.
-- Expected-result evidence.
-- Duplicate detection.
-- Missing requirements.
-- Ambiguous requirements.
-- Invalid AI output.
-- Unsupported actions.
-- Scenario approval.
-- Scenario execution.
-
-J. Task orchestration and multi-agent execution
-
-- Main orchestrator.
-- Agent assignment.
-- Independent parallel tasks.
-- Dependent tasks.
-- Agent failure.
-- Agent timeout.
-- Retry.
-- Agent cancellation.
-- Context package.
-- Handover.
-- Task isolation.
-- Integration review.
-
-K. Context and memory
-
-- Workspace creation.
-- Jira-based folder naming.
-- Task-based folder naming when Jira is absent.
-- Master context.
-- Subtask context.
-- Previous handover retrieval.
-- Token-aware context loading.
-- Memory isolation.
-- Persistent storage.
-- Backend restart.
-- Stale context detection.
-- Context retention.
-
-L. Retention and cleanup
-
-- Delete selected by default.
-- Keep selection.
-- Delete after completion.
-- Keep after completion.
-- Failed task.
-- Cancelled task.
-- Cleanup failure.
-- Active agent protection.
-- Permanent report preservation.
-- Permanent evidence preservation.
-- Other workspace protection.
-
-M. Task history and reporting
-
-- Task creation.
-- Task persistence.
-- Running task.
-- Completed task.
-- Failed task.
-- Cancelled task.
-- Search.
-- Filters.
-- Sorting.
-- Task details.
-- Report generation.
-- Report download.
-- Evidence retrieval.
-- Backend restart.
-
----
-
-14. Real End-to-End Test Scenarios
-
-Execute actual end-to-end tests wherever the configured environment and access permit.
-
-Do not claim that a test was performed if it was only reviewed statically.
-
-Scenario 1 – Full client and server analysis
-
-1. Connect using the existing Bitbucket integration.
-2. Select a configured application project.
-3. Enter an optional Jira issue.
-4. Select the client branch.
-5. Select the server branch.
-6. Validate both branches.
-7. Analyse the project.
-8. Verify client and server changed-file analysis.
-9. Verify dependency mapping.
-10. Review the analysis summary.
-
-Expected: Both repositories are analysed correctly and their findings are kept distinct and connected where verified.
-
-Scenario 2 – No Jira
-
-1. Select a project.
-2. Leave Jira empty.
-3. Select valid client and server branches.
-4. Analyse.
-
-Expected: The task succeeds without Jira.
-
-Scenario 3 – Different branch names
-
-1. Select a client branch.
-2. Select a different server branch.
-3. Analyse both repositories.
-
-Expected: Each branch is validated and analysed against its own repository.
-
-Scenario 4 – Invalid branch
-
-Enter an invalid client branch or server branch.
-
-Expected: Correct field-specific error. No task should be created with invalid required branch information.
-
-Scenario 5 – Client-only project
-
-If supported by actual configuration, select a project with only a client repository.
-
-Expected: The interface clearly indicates the available scope and does not invent a server repository.
-
-Scenario 6 – API and database only
-
-Select API and database testing without UI testing.
-
-Expected: No browser or screen selection is required.
-
-Scenario 7 – UI testing
-
-Select a screen and UI testing.
-
-Expected: Playwright opens the selected environment, navigates through the actual Main menu and verifies the selected screen.
-
-Scenario 8 – Multi-category execution
-
-Select UI, API, database, Angular and .NET testing where supported.
-
-Expected: Each module executes according to its dependencies and reports actual results.
-
-Scenario 9 – Multi-agent task
-
-Create a task with multiple independent subtasks.
-
-Expected: Main orchestrator delegates to specialised agents, receives results, verifies handovers and coordinates dependent tasks.
-
-Scenario 10 – Context deletion
-
-Leave retention at its default setting.
-
-Expected: Temporary workspace is safely removed after all results are persisted, while permanent reports and evidence remain accessible.
-
-Scenario 11 – Context retention
-
-Select Keep.
-
-Expected: Workspace remains accessible after task completion.
-
-Scenario 12 – Failure and cancellation
-
-Introduce a controlled test failure or cancel a running task.
-
-Expected: Correct status, actual stop behaviour, persisted results and correct retention handling.
-
----
-
-15. Visual UI Verification
-
-Do not rely only on reading Angular code.
-
-Open the actual application and inspect the rendered UI.
-
-Use the available browser automation or computer-use capability.
-
-Capture screenshots of:
-
-1. Verity initial page.
-2. Project selection.
-3. Jira field.
-4. Client/server branch selection.
-5. Analysis loading.
-6. Analysis results.
-7. Testing configuration.
-8. Task review.
-9. Task details.
-10. Task history.
-11. Report view.
-12. Error and empty states.
-
-Review the screenshots for:
-
-- Alignment.
-- Spacing.
-- Typography.
-- Input consistency.
-- Dropdown sizing.
-- Button placement.
-- Visual hierarchy.
-- Content density.
-- Scrolling.
+14. UI and user experience review
+
+I want you to inspect the UI as a real user would.
+
+The interface must look professional and be easy to understand.
+
+Check:
+
+- Consistent spacing and alignment.
+- Consistent typography.
+- Proper section hierarchy.
+- Clear labels.
+- Correct button placement.
+- Appropriate dropdown sizes.
+- Properly aligned cards.
+- No unnecessary empty spaces.
+- No overcrowded sections.
+- No horizontal overflow.
+- Consistent loading indicators.
+- Proper error and success messages.
+- Clear selected and disabled states.
 - Responsive behaviour.
-- Clipping and overlapping.
-- Accessibility.
+- Consistent colours and component styling.
+- Clear distinction between client and server information.
 
-Fix the actual problems.
+Use actual screenshots of the application to review the UI.
 
-Do not merely provide screenshots and leave obvious UI issues unresolved.
+Check the important screens at desktop and smaller viewport sizes.
 
-Do not alter the overall ASEA design system unnecessarily.
+Pay particular attention to whether users can easily understand:
 
----
+1. Which application project they selected.
+2. Which client repository and branch they selected.
+3. Which server repository and branch they selected.
+4. What Verity discovered during analysis.
+5. Which testing options are available.
+6. Which options are selected and why.
+7. What is currently executing.
+8. What passed, failed or was blocked.
 
-16. Testing Rules and Safety
+Fix visual and interaction problems you identify.
 
-Use approved DEV, UAT1 and UAT2 environments only.
-
-Do not execute production operations.
-
-Use read-only SQL validation.
-
-Do not trigger irreversible financial or settlement operations.
-
-Use dedicated test accounts and approved test data.
-
-Do not expose credentials in screenshots, logs, context files or reports.
-
-Do not allow AI-generated arbitrary shell commands or SQL writes to execute without validation.
-
-Do not modify shared Core Libraries.
-
-Do not modify unrelated ASEA modules.
-
-If a test cannot be executed because an environment or dependency is unavailable, mark it BLOCKED or NOT VERIFIED and explain why.
-
-Do not replace a failed test with a successful mock and claim the feature passed.
-
-Do not suppress failures to produce a green report.
+Do not make cosmetic changes that break existing functionality.
 
 ---
 
-17. Required Documentation and Evidence
+15. Security and execution boundaries
 
-Use the existing Verity workspace and context-management approach.
+All practical application testing in this exercise must use DEV.
 
-Do not create another workspace if one already exists for this task.
+- Do not use production.
+- Do not execute destructive database operations.
+- Keep database validation read-only.
+- Do not expose credentials or tokens in reports, prompts, logs or Qdrant.
+- Do not execute arbitrary SQL generated by the model.
+- Do not execute uncontrolled shell commands or arbitrary URLs.
+- Do not modify Cashman application source code just to make Verity tests pass.
+- Do not modify unrelated application repositories.
+- Do not delete source files or permanent user data.
+- Do not change external environment configuration without understanding the impact.
 
-Update:
-
-- VERITY_CURRENT_STATE_REVIEW.md
-- VERITY_IMPLEMENTATION_PLAN.md
-- VERITY_PROGRESS.md
-- VERITY_TEST_MATRIX.md
-- VERITY_TEST_RESULTS.md
-- VERITY_ARCHITECTURE.md
-- Relevant subtask HANDOVER.md files.
-
-Create a dedicated UI review document:
-
-"VERITY_UI_UX_REVIEW.md"
-
-It should contain:
-
-- Current UI problems.
-- Proposed layout.
-- Implemented UI corrections.
-- Screenshots before and after where available.
-- Responsive verification.
-- Accessibility observations.
-
-Create a functional audit:
-
-"VERITY_FUNCTIONAL_AUDIT.md"
-
-It should contain every feature, test scenario, result, evidence and unresolved issue.
-
-Every test record should identify:
-
-- Test ID.
-- Requirement ID.
-- Test scenario.
-- Environment.
-- Actual execution method.
-- Expected result.
-- Actual result.
-- Status.
-- Evidence reference.
-- Failure details where applicable.
-
-Use real test execution results.
+If a test requires a potentially destructive action, use a safe alternative or report it as blocked.
 
 ---
 
-18. Definition of Done
+16. How I expect you to execute this work
 
-Do not declare Verity fully verified merely because the UI looks good.
+Follow this order:
 
-The work is complete only when:
+Stage 1 – Discovery
 
-1. The initial project-selection workflow is correct.
-2. Application project and Bitbucket project are distinguished.
-3. Client and server repositories are mapped correctly.
-4. Client and server branches are entered and validated independently.
-5. Jira remains optional.
-6. Cumulative branch analysis works.
-7. Analysis results are based on real source code.
-8. Testing configuration works.
-9. All selected testing modules execute correctly or report a genuine blocker.
-10. Task progress and history are persisted.
-11. Multi-agent orchestration works where supported.
-12. Context handovers work.
-13. Retention and cleanup work safely.
-14. Reports and evidence are available.
-15. All visible UI controls perform their advertised actions.
-16. Frontend and backend tests pass where required.
-17. No major regressions are introduced.
-18. Independent review has been completed.
+- Inspect local ASEA.
+- Identify all implemented Verity functionalities.
+- Build the implementation inventory.
+- Understand the current architecture.
 
-Use the statuses:
+Stage 2 – Code audit
 
-- PASS
-- FAIL
-- BLOCKED
-- NOT VERIFIED
-- PARTIALLY VALIDATED
+- Review frontend and backend code.
+- Review integrations.
+- Review task execution and persistence.
+- Review multi-agent and context handling.
+- Identify all issues.
 
-A task with failed or blocked required tests must not receive an overall PASS.
+Stage 3 – Fixes
+
+- Fix confirmed bugs.
+- Correct incorrect integrations.
+- Correct UI problems.
+- Add missing validation and error handling.
+- Avoid unnecessary rewrites.
+
+Stage 4 – Code-level tests
+
+- Run available unit tests.
+- Run backend tests.
+- Run frontend tests.
+- Run build and static checks.
+- Run relevant integration tests.
+
+Stage 5 – Feature-level functional tests
+
+- Test every option and feature independently.
+- Test invalid inputs.
+- Test empty states.
+- Test failures.
+- Test dependencies.
+- Test persistence.
+
+Stage 6 – Cashman end-to-end
+
+- Select Cashman.
+- Retrieve the actual client branch.
+- Retrieve the actual server branch.
+- Analyse the application.
+- Select DEV.
+- Select an actual Cashman screen.
+- Configure testing.
+- Execute the complete workflow.
+- Review results and evidence.
+
+Stage 7 – Final verification
+
+- Re-run relevant tests after fixes.
+- Verify reports and task history.
+- Verify workspace retention.
+- Verify no regressions.
+- Prepare the final audit report.
+
+Use genuine subagents if the existing execution harness supports them and doing so is appropriate. Keep the main agent responsible for integration, final verification and reporting. Do not create fake parallel execution.
 
 ---
 
-19. Execution Order
+17. Required deliverables
 
-Follow this order.
+Create or update a dedicated Verity testing/audit workspace using the existing workspace conventions.
 
-Step 1 – Current-state audit
+Maintain these documents:
 
-Use read-only agents to inspect the existing implementation and produce the feature audit.
+1. "IMPLEMENTATION_INVENTORY.md" – All existing Verity features and their actual implementation.
+2. "ARCHITECTURE_REVIEW.md" – Actual frontend/backend/integration architecture.
+3. "CODE_AUDIT.md" – Issues identified and their root causes.
+4. "FIX_LOG.md" – All fixes made.
+5. "TEST_PLAN.md" – Complete test cases.
+6. "TEST_EXECUTION_RESULTS.md" – Actual execution results and evidence references.
+7. "CASHMAN_E2E_RESULTS.md" – Complete Cashman DEV end-to-end execution.
+8. "UI_REVIEW.md" – Screenshots, visual issues and corrections.
+9. "KNOWN_LIMITATIONS.md" – Remaining unsupported or blocked functionality.
+10. "FINAL_SUMMARY.md" – Final outcome.
 
-Step 2 – UI/UX review
+Use the existing task persistence and report infrastructure wherever possible. Do not create a separate unnecessary reporting system.
 
-Have the UI/UX agent inspect all current pages and propose a complete layout.
+Final report format
 
-The main orchestrator reviews and approves the layout direction.
+For every functionality, classify it as:
 
-Step 3 – Project workflow correction
+- PASS – Implemented and successfully tested.
+- FAIL – A defect was found.
+- FIXED – Defect was identified, corrected and retested successfully.
+- BLOCKED – Could not be tested due to a genuine dependency or access issue.
+- NOT IMPLEMENTED – Feature is not actually implemented.
+- PARTIALLY VALIDATED – Only some aspects could be tested.
+- NOT APPLICABLE – The functionality does not apply to the current configuration.
 
-Implement and verify:
+For each failure or blocker, provide the reason and supporting evidence.
 
-- Bitbucket connection.
-- Application project selection.
-- Repository mapping.
-- Optional Jira.
-- Separate client branch.
-- Separate server branch.
-- Branch validation.
-- Project analysis.
+Include:
 
-Step 4 – Remaining UI improvements
+- Total functionalities identified.
+- Total functionalities tested.
+- Total test cases executed.
+- Passed test cases.
+- Failed test cases.
+- Fixed and retested issues.
+- Blocked test cases.
+- Not implemented functionalities.
+- Remaining known limitations.
+- Actual Cashman DEV end-to-end outcome.
 
-Correct the testing configuration, task details, history, reports and all other pages.
+Do not count a test as passed if it was only inspected in source code without execution when runtime execution was required.
 
-Step 5 – Functional audit
+Do not count a feature as fully tested if only its happy path was tested.
 
-Test each existing feature independently and fix defects.
+---
 
-Step 6 – End-to-end testing
+18. Important instructions
 
-Run the full scenarios in this specification.
+1. First understand the complete existing implementation before making changes.
+2. ASEA is local. It is not an application repository or branch in Bitbucket.
+3. The client repository contains the NYBOSS Angular application.
+4. The server repository contains the NYBOSS .NET application.
+5. Cashman is the example application for end-to-end testing.
+6. Retrieve Cashman client and server branches independently.
+7. Use DEV for practical application testing.
+8. Do not assume that a feature is working because it has been implemented.
+9. Do not use mock data to claim successful integration testing.
+10. Do not silently skip test categories.
+11. Do not invent screen names, APIs, repositories, branches, test results or evidence.
+12. Fix confirmed issues and retest them.
+13. Preserve existing working functionality.
+14. Do not mark blocked or unexecuted tests as passed.
+15. Verify every UI option and every backend operation.
+16. Ensure the final report is based on actual execution.
 
-Step 7 – Independent review
+My expectation: I want you to treat this as a complete quality-assurance exercise for Verity, not a superficial code review.
 
-The review agent inspects the final changes and verifies the results.
+By the end, I should have confidence that every implemented feature works correctly, the UI options behave as expected, the integrations are genuinely functional, and the complete Cashman client + server workflow works through DEV.
 
-Step 8 – Final report
-
-Produce a concise but complete summary of:
-
-- What was already working.
-- What was incorrect.
-- What was redesigned.
-- What was fixed.
-- What was tested.
-- What passed.
-- What failed.
-- What was blocked.
-- Remaining issues.
-- Overall completion status.
-
-Do not stop after producing a plan. Perform the actual review, UI corrections and testing.
-
-If a major issue requires a change outside the approved scope, document it and explain the impact before proceeding.
-
-Final objective: I want a professional, properly structured Verity application with a correct Bitbucket-first project workflow, separate client/server branch analysis, reliable execution and a complete evidence-backed verification of every implemented feature.
+Start with Phase 1: inspect the local ASEA codebase and produce the complete implementation inventory. Then continue through the remaining phases in order. Do not stop after producing a plan; carry out the audit, fixes and testing.
