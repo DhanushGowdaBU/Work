@@ -1,19 +1,236 @@
-I want to understand the UI structure of our existing NYBOSS ASEA application before deciding whether to use PrimeNG.
+NYBOSS ASEA – Complete UI Redesign and Component Migration
 
-Please inspect our existing Angular frontend and give me a short summary of what we have implemented.
+I have decided that I want to completely redesign the UI of NYBOSS ASEA.
 
-For each screen or feature, mention:
+The current application uses handwritten HTML/CSS, inline SVG icons and custom CSS classes. The existing light-green appearance is boring, and the application does not have a consistent, professional visual identity.
 
-- Screen/feature name.
-- Main UI components and elements used.
-- How the layout is structured.
-- Which Angular Material/CDK components or other libraries are used.
-- Any custom HTML/CSS components we have created.
+I want to migrate the existing UI to a modern Angular component library and establish a proper design system.
 
-Cover all major screens, including the dashboard, sidebar/navigation, New Task, Overall Analysis, Code Reviewers, Chatbot, SQL Script Validator, Settings, task details and execution history, along with any other screens you find.
+1. Component library selection
 
-Keep it simple and concise. Give just 2–4 lines per screen. Mention the actual components we use, such as cards, buttons, tabs, dropdowns, dialogs, input fields, forms, panels, menus, status indicators, chat messages, code blocks and progress indicators, wherever applicable.
+My preferred choice is Taiga UI because:
 
-Do not assume we use any component. Inspect the actual HTML, TypeScript and CSS/SCSS files before reporting.
+- It is open source under Apache 2.0 and free for commercial use.
+- It is built for Angular.
+- It provides reusable components for forms, buttons, inputs, navigation, cards, notifications and other common UI requirements.
+- It provides AI-friendly documentation, MCP support and agent skills.
 
-Do not modify any files or make any changes. I only need an inventory of our existing UI.
+Before installing anything:
+
+1. Inspect our exact Angular and TypeScript versions.
+2. Determine the compatible Taiga UI version.
+3. Check the required dependencies and peer dependencies.
+4. Check availability in our internal Artifactory.
+5. Verify the actual package licence.
+6. Investigate Taiga UI's official MCP server, llms.txt and agent skills. Determine what can be used in our restricted OpenCode environment.
+7. Check whether any existing dependency, especially Bootstrap 5.3, can be removed safely.
+
+If Taiga UI is incompatible with our application or unavailable through Artifactory, stop and report the issue. Do not silently substitute another library.
+
+Do not use paid components, commercial themes, paid templates or components requiring a subscription.
+
+2. Complete visual redesign
+
+I do not want the current green-based design with minor colour adjustments.
+
+Create a modern, premium-quality enterprise application design.
+
+The new UI should have:
+
+- A professional application shell.
+- Consistent sidebar and navigation.
+- Proper page headers and content hierarchy.
+- Well-designed cards and panels.
+- Consistent spacing and alignment.
+- Modern typography.
+- Appropriate border radii and shadows.
+- Consistent buttons, inputs, dropdowns, checkboxes and toggles.
+- Attractive status and severity indicators.
+- Smooth but subtle transitions.
+- Proper empty, loading, success and error states.
+- Responsive behaviour.
+
+Avoid excessive gradients, oversized cards, unnecessary decorations and inconsistent styling.
+
+The result should look like a carefully designed professional developer productivity platform, not a generic generated admin dashboard.
+
+3. Multiple themes
+
+I want more than just Light and Dark.
+
+Implement these six theme families:
+
+1. Ocean Blue
+2. Midnight
+3. Graphite
+4. Emerald
+5. Violet
+6. Arctic
+
+Every theme must support:
+
+- Light appearance.
+- Dark appearance.
+
+Also provide a System appearance option.
+
+This means users can select a theme family independently from the appearance mode.
+
+Create a central theme engine using CSS custom properties/design tokens.
+
+Define tokens for:
+
+- Primary and secondary colours.
+- Page backgrounds.
+- Surface and card backgrounds.
+- Sidebar and header.
+- Primary, secondary and muted text.
+- Borders and dividers.
+- Buttons and interactive states.
+- Inputs and dropdowns.
+- Hover, focus and selected states.
+- Success, warning, error and informational states.
+- Shadows, radii and typography.
+
+Every screen and every component must consume these shared tokens.
+
+Do not hardcode theme colours separately in individual components.
+
+Theme changes must update the entire application immediately, including all existing and newly migrated components.
+
+Persist user preferences and restore them on application startup without a flash of the default theme.
+
+The theme selector must be accessible through Settings and show clear visual previews of each theme.
+
+4. Complete component migration
+
+Inspect all existing components and migrate the common UI controls to Taiga UI wherever suitable.
+
+This includes:
+
+- Buttons and icon buttons.
+- Form fields and textareas.
+- Dropdowns and model selectors.
+- Checkboxes and radio controls.
+- Tabs.
+- Dialogs and confirmation modals.
+- Notifications and alerts.
+- Tooltips.
+- Progress indicators.
+- Loading indicators.
+- Navigation and other suitable components.
+
+Build reusable ASEA-specific components on top of the library where needed.
+
+Do not force specialised features into generic components.
+
+The chatbot, SQL editor, custom execution browser, activity timeline and workflow-specific visualisations can remain custom implementations, but they must follow the new design system.
+
+Remove duplicate and obsolete CSS only after verifying that no existing component depends on it.
+
+5. Redesign every existing screen
+
+Do not limit the redesign to the dashboard.
+
+Inspect and migrate every actual screen, including:
+
+- Application shell, sidebar and navigation.
+- Loading screen.
+- Dashboard.
+- Tasks.
+- New Task modal.
+- Chatbot.
+- Code Review.
+- PR and SonarQube.
+- SQL Script Inspector.
+- Verity Create.
+- Verity History.
+- Verity Task Details.
+- All Settings tabs: General, Models, Connections, Knowledge Base and Security.
+- Any additional routes or components discovered during inspection.
+
+Use the actual application routes and component structure. Do not invent screens.
+
+6. Preserve existing functionality
+
+This is a UI redesign, not a backend rewrite.
+
+Do not change:
+
+- API endpoints or request/response contracts.
+- Backend logic.
+- Authentication and authorisation.
+- Repository and branch selection behaviour.
+- Task execution logic.
+- SQL validation behaviour.
+- Code reviewer functionality.
+- Chatbot logic.
+- Existing business validations.
+- Routing and navigation behaviour.
+
+Preserve existing functionality while migrating the UI.
+
+Where an existing component is custom-built, understand its behaviour before replacing its presentation.
+
+7. Visual quality and testing
+
+I want you to verify the actual rendered application, not just check whether the Angular code compiles.
+
+Use Playwright if it is available in our environment and compatible with our existing setup.
+
+Test:
+
+- Every screen.
+- Every theme family.
+- Both Light and Dark appearance modes.
+- Theme changes without page reload.
+- Persistence after browser refresh.
+- All forms and validation states.
+- Dialogs, dropdowns, tabs and buttons.
+- Chatbot interaction.
+- SQL Inspector interactions.
+- Verity task execution screens.
+- Responsive layouts.
+- No broken icons, overflow, overlapping elements or misaligned content.
+
+Capture screenshots of the screens and inspect them. Fix visual problems instead of simply reporting them.
+
+Also run the existing automated tests, Angular build, linting and relevant type checks.
+
+8. Implementation instructions
+
+Work systematically and do not perform a superficial migration.
+
+First inspect the entire frontend and prepare a detailed migration plan showing:
+
+- Files/components to modify.
+- New dependencies.
+- Shared design-system architecture.
+- Theme architecture.
+- Component migration mapping.
+- Risks and compatibility concerns.
+- Testing strategy.
+
+Once the plan is ready, proceed with implementation using the selected free library, provided compatibility and internal availability are confirmed.
+
+Implement in manageable phases. After each phase, run checks and fix issues before continuing.
+
+Do not leave screens using the old theme while other screens use the new theme.
+
+Do not create duplicate components or multiple competing styling systems.
+
+Do not use placeholder functionality or mock UI in place of existing working functionality.
+
+At completion, provide:
+
+1. Complete list of migrated components and screens.
+2. New dependencies and their licences.
+3. Theme implementation details.
+4. Functionality preserved.
+5. Build and test results.
+6. Playwright screenshots or visual verification results.
+7. Remaining issues, if any.
+
+The final application must have a consistent, modern, professional appearance across every screen and all six themes.
+
+The priority is correctness, visual consistency, maintainability and preserving all existing ASEA functionality.
