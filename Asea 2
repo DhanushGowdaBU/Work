@@ -1,140 +1,181 @@
-NYBOSS ASEA – Complete UI Redesign and Component Migration
+NYBOSS ASEA – Complete Visual Redesign and Theme Correction
 
-I have decided that I want to completely redesign the UI of NYBOSS ASEA.
+The Taiga UI migration has been completed, but after inspecting the actual application in both Light and Dark modes, I am not satisfied with the visual result.
 
-The current application uses handwritten HTML/CSS, inline SVG icons and custom CSS classes. The existing light-green appearance is boring, and the application does not have a consistent, professional visual identity.
+I have attached screenshots of the current Code Review screen in both modes.
 
-I want to migrate the existing UI to a modern Angular component library and establish a proper design system.
+Study these screenshots carefully and inspect the actual Angular implementation before making changes.
 
-1. Component library selection
+The current design looks monotonous and unfinished:
 
-My preferred choice is Taiga UI because:
+- Dark mode uses almost the same dark navy/blue colour across the entire screen.
+- Most text, including headings and labels, is white or nearly white.
+- There is very little distinction between page background, cards, panels and input fields.
+- Green appears mainly on primary buttons and the active sidebar item.
+- Light mode is mostly white, with weak separation between cards and the page background.
+- Some form fields and sections are poorly arranged.
+- The layout has unnecessary empty space.
+- The overall application lacks a distinct professional design identity.
 
-- It is open source under Apache 2.0 and free for commercial use.
-- It is built for Angular.
-- It provides reusable components for forms, buttons, inputs, navigation, cards, notifications and other common UI requirements.
-- It provides AI-friendly documentation, MCP support and agent skills.
+I want a significant improvement in visual quality. Do not just adjust a few colours or make the existing background slightly lighter.
 
-Before installing anything:
+1. Establish a new ASEA design identity
 
-1. Inspect our exact Angular and TypeScript versions.
-2. Determine the compatible Taiga UI version.
-3. Check the required dependencies and peer dependencies.
-4. Check availability in our internal Artifactory.
-5. Verify the actual package licence.
-6. Investigate Taiga UI's official MCP server, llms.txt and agent skills. Determine what can be used in our restricted OpenCode environment.
-7. Check whether any existing dependency, especially Bootstrap 5.3, can be removed safely.
+Use a Forest Green and Sage design as the default ASEA theme.
 
-If Taiga UI is incompatible with our application or unavailable through Artifactory, stop and report the issue. Do not silently substitute another library.
+The green should be sophisticated and professional, not bright or overpowering.
+use primary forest green as of. now. 
 
-Do not use paid components, commercial themes, paid templates or components requiring a subscription.
+Suggested starting colours:
 
-2. Complete visual redesign
+- Primary forest green: #176B4D
+- Secondary green: #338565
+- Soft sage: #E4F0E8
+- Light page background: #F5F8F5
+- Light card background: #FFFFFF
+- Dark page background: #111B17
+- Dark card background: #1C2922
+- Dark elevated surface: #25352C
+- Dark border: #35483D
 
-I do not want the current green-based design with minor colour adjustments.
+You may refine these values based on contrast, accessibility and the actual rendered result.
 
-Create a modern, premium-quality enterprise application design.
+The green colour must not be used everywhere.
 
-The new UI should have:
+Use neutral surfaces and controlled green accents. Make primary buttons green, while secondary actions remain neutral. Preserve clear semantic colours for success, warning, error and information.
 
-- A professional application shell.
-- Consistent sidebar and navigation.
-- Proper page headers and content hierarchy.
-- Well-designed cards and panels.
-- Consistent spacing and alignment.
-- Modern typography.
-- Appropriate border radii and shadows.
-- Consistent buttons, inputs, dropdowns, checkboxes and toggles.
-- Attractive status and severity indicators.
-- Smooth but subtle transitions.
-- Proper empty, loading, success and error states.
-- Responsive behaviour.
+2. Implement six complete theme families
 
-Avoid excessive gradients, oversized cards, unnecessary decorations and inconsistent styling.
+I want these six theme families:
 
-The result should look like a carefully designed professional developer productivity platform, not a generic generated admin dashboard.
-
-3. Multiple themes
-
-I want more than just Light and Dark.
-
-Implement these six theme families:
-
-1. Ocean Blue
-2. Midnight
-3. Graphite
-4. Emerald
+1. Forest Green – DEFAULT
+2. Ocean Blue
+3. Midnight
+4. Graphite
 5. Violet
 6. Arctic
 
-Every theme must support:
+Every theme family must support:
 
-- Light appearance.
-- Dark appearance.
+- Light
+- Dark
 
-Also provide a System appearance option.
+Also support System mode if practical.
 
-This means users can select a theme family independently from the appearance mode.
+The first-time application default must be Forest Green + Light.
 
-Create a central theme engine using CSS custom properties/design tokens.
+When a user changes the theme in Settings, the entire application must update immediately.
 
-Define tokens for:
+Persist the selected theme family and appearance across browser refreshes and new sessions.
 
-- Primary and secondary colours.
-- Page backgrounds.
-- Surface and card backgrounds.
-- Sidebar and header.
-- Primary, secondary and muted text.
-- Borders and dividers.
-- Buttons and interactive states.
-- Inputs and dropdowns.
-- Hover, focus and selected states.
-- Success, warning, error and informational states.
-- Shadows, radii and typography.
+Apply the saved theme before the main application renders to prevent a flash of another theme.
 
-Every screen and every component must consume these shared tokens.
+Do not implement six unrelated CSS stylesheets with duplicated component rules.
 
-Do not hardcode theme colours separately in individual components.
+Build one central design-token/theme architecture.
 
-Theme changes must update the entire application immediately, including all existing and newly migrated components.
+3. Correct the dark-mode design
 
-Persist user preferences and restore them on application startup without a flash of the default theme.
+The current dark mode is not acceptable.
 
-The theme selector must be accessible through Settings and show clear visual previews of each theme.
+Do not use one dark navy background across the entire application.
 
-4. Complete component migration
+Create multiple visually distinguishable surface levels:
 
-Inspect all existing components and migrate the common UI controls to Taiga UI wherever suitable.
+- Application background.
+- Sidebar background.
+- Main content background.
+- Standard card surface.
+- Elevated card or dialog surface.
+- Input surface.
+- Hovered surface.
+- Selected navigation surface.
 
-This includes:
+Use different text levels:
 
-- Buttons and icon buttons.
-- Form fields and textareas.
-- Dropdowns and model selectors.
-- Checkboxes and radio controls.
+- Primary text for page titles and important content.
+- Secondary text for descriptions and field labels.
+- Muted text for supporting information.
+- Appropriate disabled text.
+
+Not every text element should be pure white.
+
+Use readable contrast while maintaining a sophisticated dark appearance.
+
+Make sure headings, labels, descriptions, input placeholders and status indicators have clear visual hierarchy.
+
+4. Correct the light-mode design
+
+Do not make the entire screen pure white.
+
+Use a very subtle neutral/sage-tinted application background, white or appropriately tinted card surfaces, visible borders and clear separation between sections.
+
+Make labels, headings, descriptions and helper text readable.
+
+Avoid weak grey text on white backgrounds.
+
+5. Improve the overall component design
+
+Review every Taiga UI component already migrated.
+
+Create consistent visual rules for:
+
+- Buttons.
+- Inputs.
+- Textareas.
+- Dropdowns.
+- Model selectors.
+- Checkboxes.
+- Radio buttons.
+- Cards.
+- Modals.
 - Tabs.
-- Dialogs and confirmation modals.
-- Notifications and alerts.
-- Tooltips.
-- Progress indicators.
+- Sidebar navigation.
+- Notifications.
+- Alerts.
+- Status badges.
+- Severity indicators.
+- Progress bars.
 - Loading indicators.
-- Navigation and other suitable components.
+- Empty states.
+- Tooltips.
 
-Build reusable ASEA-specific components on top of the library where needed.
+Do not simply accept Taiga UI's default appearance.
 
-Do not force specialised features into generic components.
+Customise its CSS variables and appearance styles to match the ASEA design system.
 
-The chatbot, SQL editor, custom execution browser, activity timeline and workflow-specific visualisations can remain custom implementations, but they must follow the new design system.
+Do not create a different style for the same type of component on different screens.
 
-Remove duplicate and obsolete CSS only after verifying that no existing component depends on it.
+6. Improve the actual page layouts
 
-5. Redesign every existing screen
+The screenshots show that changing the theme alone is not sufficient.
 
-Do not limit the redesign to the dashboard.
+Inspect the actual HTML structure, layout CSS, component styles and responsive rules.
 
-Inspect and migrate every actual screen, including:
+Use proper spacing, alignment, grouping and content hierarchy.
 
-- Application shell, sidebar and navigation.
+For the Code Review page specifically:
+
+- Review the current Start a Review card layout.
+- Give repository selection appropriate space.
+- Group related fields logically.
+- Ensure Reviewer and Reviewer Model fields have adequate space.
+- Avoid unnecessarily stretched form controls.
+- Make the Start Review button visually prominent without making it oversized.
+- Improve the PR Preview empty state.
+- Position Review History appropriately.
+- Investigate why the History section appears pushed towards the far right in the supplied Light-mode screenshot.
+- Fix any horizontal overflow or unnecessary unused space.
+
+Do not redesign this as a table-heavy dashboard. ASEA is primarily a workflow and developer productivity application.
+
+Focus on cards, panels, forms, chat interfaces, workflow stages, settings sections, execution details and configuration controls.
+
+7. Apply the redesign consistently across ASEA
+
+The redesign must cover every existing screen and route:
+
+- Application shell and sidebar.
 - Loading screen.
 - Dashboard.
 - Tasks.
@@ -146,91 +187,102 @@ Inspect and migrate every actual screen, including:
 - Verity Create.
 - Verity History.
 - Verity Task Details.
-- All Settings tabs: General, Models, Connections, Knowledge Base and Security.
-- Any additional routes or components discovered during inspection.
+- Settings and all its tabs.
+- Any other existing routes discovered during inspection.
 
-Use the actual application routes and component structure. Do not invent screens.
+Do not fix only the Code Review page.
 
-6. Preserve existing functionality
+Every screen must look like part of the same application.
 
-This is a UI redesign, not a backend rewrite.
+8. Settings theme selector
 
-Do not change:
+Redesign the Appearance section in Settings.
 
-- API endpoints or request/response contracts.
-- Backend logic.
-- Authentication and authorisation.
-- Repository and branch selection behaviour.
-- Task execution logic.
-- SQL validation behaviour.
-- Code reviewer functionality.
-- Chatbot logic.
-- Existing business validations.
-- Routing and navigation behaviour.
+Show six selectable theme previews:
 
-Preserve existing functionality while migrating the UI.
+- Forest Green.
+- Ocean Blue.
+- Midnight.
+- Graphite.
+- Violet.
+- Arctic.
 
-Where an existing component is custom-built, understand its behaviour before replacing its presentation.
+Allow Light, Dark and System appearance selection.
 
-7. Visual quality and testing
+The selected theme should have a clear selection indicator.
 
-I want you to verify the actual rendered application, not just check whether the Angular code compiles.
+Show a small preview of the colours and surfaces for each theme.
 
-Use Playwright if it is available in our environment and compatible with our existing setup.
+Do not make users guess what a theme will look like.
 
-Test:
+9. Important: inspect the existing implementation first
 
-- Every screen.
-- Every theme family.
-- Both Light and Dark appearance modes.
-- Theme changes without page reload.
-- Persistence after browser refresh.
-- All forms and validation states.
-- Dialogs, dropdowns, tabs and buttons.
-- Chatbot interaction.
-- SQL Inspector interactions.
-- Verity task execution screens.
+Before changing anything:
+
+- Inspect the current Taiga UI package versions.
+- Inspect the theme configuration and CSS variables currently in use.
+- Identify why headings and labels are all white in Dark mode.
+- Identify why the page, cards and input surfaces look almost identical.
+- Identify any hardcoded colours overriding the theme.
+- Check whether Taiga UI's theme directive or root theme configuration is being used correctly.
+- Check whether custom components are using the same design tokens.
+- Identify any CSS conflicts and unnecessary overrides.
+
+Do not assume that Taiga UI itself is responsible for every visual issue.
+
+10. Visual testing is mandatory
+
+Do not judge the result from source code alone.
+
+Run the application and inspect actual browser screenshots.
+
+Use Playwright if it is available in our environment.
+
+Verify:
+
+- All six themes.
+- Both Light and Dark modes.
+- Theme switching without refreshing.
+- Theme persistence after refreshing.
+- All application screens.
+- Sidebar and navigation.
+- Forms and input controls.
+- Modals, tabs and dropdowns.
+- Chatbot and SQL Inspector.
+- Empty, loading, error and success states.
 - Responsive layouts.
-- No broken icons, overflow, overlapping elements or misaligned content.
+- Text readability and colour contrast.
+- No overlapping, clipped or misaligned elements.
+- No horizontal scrolling unless explicitly required.
 
-Capture screenshots of the screens and inspect them. Fix visual problems instead of simply reporting them.
+Capture screenshots and inspect them. If the result still looks monotonous, unbalanced or unfinished, improve it and test again.
 
-Also run the existing automated tests, Angular build, linting and relevant type checks.
+11. Preserve all existing functionality
 
-8. Implementation instructions
+This is a visual and UI architecture improvement.
 
-Work systematically and do not perform a superficial migration.
+Do not modify backend logic, API contracts, task execution, code reviewer logic, chatbot functionality, SQL validation logic, repository selection or existing business rules.
 
-First inspect the entire frontend and prepare a detailed migration plan showing:
+Preserve all existing functionality while improving the presentation.
 
-- Files/components to modify.
-- New dependencies.
-- Shared design-system architecture.
-- Theme architecture.
-- Component migration mapping.
-- Risks and compatibility concerns.
-- Testing strategy.
+Do not remove working components simply to make the layout simpler.
 
-Once the plan is ready, proceed with implementation using the selected free library, provided compatibility and internal availability are confirmed.
+12. Completion requirements
 
-Implement in manageable phases. After each phase, run checks and fix issues before continuing.
+I want a genuinely professional application, not just a successful Angular build.
 
-Do not leave screens using the old theme while other screens use the new theme.
+At completion, report:
 
-Do not create duplicate components or multiple competing styling systems.
+- All theme families and appearance modes implemented.
+- The default theme and initial application behaviour.
+- All screens visually migrated.
+- Common component styles standardised.
+- Any hardcoded colours removed or justified.
+- Functional test results.
+- Build and type-check results.
+- Playwright visual verification results.
+- Remaining issues.
 
-Do not use placeholder functionality or mock UI in place of existing working functionality.
+Do not declare the redesign complete just because the code compiles.
 
-At completion, provide:
-
-1. Complete list of migrated components and screens.
-2. New dependencies and their licences.
-3. Theme implementation details.
-4. Functionality preserved.
-5. Build and test results.
-6. Playwright screenshots or visual verification results.
-7. Remaining issues, if any.
-
-The final application must have a consistent, modern, professional appearance across every screen and all six themes.
-
-The priority is correctness, visual consistency, maintainability and preserving all existing ASEA functionality.
+The final result should be visually consistent, polished, modern, readable and professional across all ASEA screens and all themes.
