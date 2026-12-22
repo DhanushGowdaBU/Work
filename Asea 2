@@ -1,288 +1,698 @@
-NYBOSS ASEA – Complete Visual Redesign and Theme Correction
+ASEA – Complete Knowledge Base UI Redesign, Database Intelligence and Code Indexing Workflow
 
-The Taiga UI migration has been completed, but after inspecting the actual application in both Light and Dark modes, I am not satisfied with the visual result.
+I want you to completely analyze, redesign and improve the existing Knowledge Base functionality in ASEA.
 
-I have attached screenshots of the current Code Review screen in both modes.
+This is not just a UI styling task. I want you to understand the existing backend architecture, frontend implementation, Qdrant storage, database indexing, Bitbucket code chunking, model configuration and execution flow before making any changes.
 
-Study these screenshots carefully and inspect the actual Angular implementation before making changes.
+The objective is to create a professional, well-organized Knowledge Base management workspace where users can configure database indexing, source-code indexing, model selection, database-to-code intelligence, live execution monitoring and source-specific data management.
 
-The current design looks monotonous and unfinished:
+IMPORTANT: Do not immediately start changing files. First perform a complete investigation and prepare an implementation plan. Then implement the approved architecture consistently throughout the frontend and backend.
 
-- Dark mode uses almost the same dark navy/blue colour across the entire screen.
-- Most text, including headings and labels, is white or nearly white.
-- There is very little distinction between page background, cards, panels and input fields.
-- Green appears mainly on primary buttons and the active sidebar item.
-- Light mode is mostly white, with weak separation between cards and the page background.
-- Some form fields and sections are poorly arranged.
-- The layout has unnecessary empty space.
-- The overall application lacks a distinct professional design identity.
+---
 
-I want a significant improvement in visual quality. Do not just adjust a few colours or make the existing background slightly lighter.
+PHASE 1 – UNDERSTAND THE EXISTING IMPLEMENTATION
 
-1. Establish a new ASEA design identity
+Before writing code, inspect the actual repository.
 
-Use a Forest Green and Sage design as the default ASEA theme.
+Frontend:
 
-The green should be sophisticated and professional, not bright or overpowering.
-use primary forest green as of. now. 
+- Settings page component and HTML/template.
+- Settings page TypeScript.
+- Existing Taiga UI implementation and theme configuration.
+- Settings store/service.
+- Model configuration and model-fetching APIs.
+- Environment and database dropdown implementations.
+- Existing progress indicators, polling and cancellation mechanisms.
+- Existing API clients, interfaces and types.
 
-Suggested starting colours:
+Backend:
 
-- Primary forest green: #176B4D
-- Secondary green: #338565
-- Soft sage: #E4F0E8
-- Light page background: #F5F8F5
-- Light card background: #FFFFFF
-- Dark page background: #111B17
-- Dark card background: #1C2922
-- Dark elevated surface: #25352C
-- Dark border: #35483D
+- services/knowledge_service.py
+- knowledge/vector_store.py
+- knowledge/embedding_pipeline.py
+- knowledge/ingestion.py
+- services/database_knowledge_service.py
+- services/source_code_knowledge_service.py
+- Code reference indexing implementation.
+- SQL Server discovery and integration.
+- Database Knowledge API.
+- Source Code Knowledge API.
+- Settings API.
+- Knowledge API.
+- Bitbucket integration.
+- Qdrant initialization and storage configuration.
+- Job status, cancellation and checkpoint implementations.
 
-You may refine these values based on contrast, accessibility and the actual rendered result.
+Trace the complete execution path for every existing button in the current Knowledge Base settings page.
 
-The green colour must not be used everywhere.
+Understand which APIs are already available, which operations are asynchronous, how progress is reported and how the frontend obtains the latest status.
 
-Use neutral surfaces and controlled green accents. Make primary buttons green, while secondary actions remain neutral. Preserve clear semantic colours for success, warning, error and information.
+Do not assume that an endpoint supports an operation just because a similar endpoint exists.
 
-2. Implement six complete theme families
+Document:
 
-I want these six theme families:
+1. Existing functionality.
+2. Existing API contracts.
+3. Existing data structures.
+4. Existing model configuration.
+5. Existing limitations.
+6. What can be reused.
+7. What requires backend enhancement.
+8. What requires new frontend functionality.
 
-1. Forest Green – DEFAULT
-2. Ocean Blue
-3. Midnight
-4. Graphite
-5. Violet
-6. Arctic
+Do not unnecessarily rewrite working services.
 
-Every theme family must support:
+PHASE 2 – PRESERVE THE EXISTING KNOWLEDGE ARCHITECTURE
 
-- Light
-- Dark
+The Knowledge Base currently uses a single shared Qdrant collection:
 
-Also support System mode if practical.
+Collection: asea_knowledge
 
-The first-time application default must be Forest Green + Light.
+Vector dimensions: 1024
 
-When a user changes the theme in Settings, the entire application must update immediately.
+Distance: COSINE
 
-Persist the selected theme family and appearance across browser refreshes and new sessions.
+Default embedding model: bge-m3-ITG.
 
-Apply the saved theme before the main application renders to prevent a flash of another theme.
+Storage is local and must use the existing centralized data-directory configuration.
 
-Do not implement six unrelated CSS stylesheets with duplicated component rules.
+Preserve the following knowledge sources:
 
-Build one central design-token/theme architecture.
+1. database object
+2. source code
+3. sql procedure / sql view
+4. verity knowledge
+5. verity project knowledge
+6. document and other supported sources.
 
-3. Correct the dark-mode design
+Do not introduce separate Qdrant collections for database and code merely to simplify the UI.
 
-The current dark mode is not acceptable.
+Preserve:
 
-Do not use one dark navy background across the entire application.
+- Deterministic point IDs.
+- Content hashing.
+- Deduplication.
+- Incremental indexing.
+- Fingerprinting.
+- Revision-based source-code synchronization.
+- Existing payload structure.
+- Existing payload indexes.
+- Mass-deletion safeguards.
+- No-delete-on-partial-failure behavior.
+- Single-job locking.
+- Cooperative cancellation.
+- Checkpoint recovery.
 
-Create multiple visually distinguishable surface levels:
+The current Qdrant implementation has a local-client-per-storage-folder constraint. Do not create multiple independent local clients for the same storage directory.
 
-- Application background.
-- Sidebar background.
-- Main content background.
-- Standard card surface.
-- Elevated card or dialog surface.
-- Input surface.
-- Hovered surface.
-- Selected navigation surface.
+Also preserve the existing distinction between semantic embeddings and hash-based fallback embeddings.
 
-Use different text levels:
+Never silently mix incompatible embedding dimensions or models in the same collection. If embedding model migration is necessary, design a controlled migration/reindex mechanism.
 
-- Primary text for page titles and important content.
-- Secondary text for descriptions and field labels.
-- Muted text for supporting information.
-- Appropriate disabled text.
+PHASE 3 – COMPLETE KNOWLEDGE BASE UI REDESIGN
 
-Not every text element should be pure white.
+Completely reorganize the existing Knowledge Base settings page.
 
-Use readable contrast while maintaining a sophisticated dark appearance.
+Use the already installed Taiga UI components and existing ASEA theme system.
 
-Make sure headings, labels, descriptions, input placeholders and status indicators have clear visual hierarchy.
+Do not introduce another UI library.
 
-4. Correct the light-mode design
+The UI must be modern, professional, clean, responsive and consistent in both light and dark modes.
 
-Do not make the entire screen pure white.
+Avoid:
 
-Use a very subtle neutral/sage-tinted application background, white or appropriately tinted card surfaces, visible borders and clear separation between sections.
+- Excessive empty space.
+- Large unnecessary cards.
+- Repeated information.
+- Overly bright buttons.
+- Too many borders.
+- Unnecessary tables and grids.
+- Excessive gradients.
+- Unorganized form controls.
+- Long descriptions that make the page difficult to navigate.
 
-Make labels, headings, descriptions and helper text readable.
+Use proper spacing, visual hierarchy, section headers, concise descriptions, icons, status indicators and contextual help.
 
-Avoid weak grey text on white backgrounds.
+The page should contain these four main sections.
 
-5. Improve the overall component design
+SECTION 1 – VECTOR DATABASE
 
-Review every Taiga UI component already migrated.
+Keep this at the top.
 
-Create consistent visual rules for:
+Display:
 
+- Qdrant connection status.
+- Storage location.
+- Collection name.
+- Total indexed points.
+- Vector dimensions.
+- Distance metric.
+- Current embedding model.
+- Storage usage, if available.
+
+Use actual backend values.
+
+The storage path must be informational and must not accidentally change the backend storage directory.
+
+Display the embedding model separately from the knowledge analysis model.
+
+Provide a clear explanation:
+
+Embedding model:
+Converts text into numerical vectors for semantic search and retrieval.
+
+Knowledge analysis model:
+Understands database definitions and relevant server-side implementation to generate functional and technical descriptions.
+
+Use the existing model configuration API.
+
+Do not hardcode available models.
+
+If model selection is supported, persist the configuration correctly and ensure the selected model is actually used by the backend.
+
+Changing an embedding model must trigger dimension compatibility validation and an appropriate migration/reindex warning where necessary.
+
+SECTION 2 – BUILD KNOWLEDGE
+
+This should be the main interactive section.
+
+Organize the configuration into clear steps.
+
+STEP A – Environment and Database Selection
+
+Provide:
+
+Environment dropdown.
+
+Use existing supported environment configurations.
+
+Add a separate Fetch Databases button.
+
+Expected interaction:
+
+1. User selects an environment.
+2. User clicks Fetch Databases.
+3. Show loading state.
+4. Fetch available databases through the existing backend API.
+5. Display returned databases dynamically.
+6. Allow individual database selection.
+7. Provide Select All / Deselect All.
+8. Show the number of available and selected databases.
+
+Do not hardcode database names.
+
+When the environment changes, invalidate the old database list and selections.
+
+Handle API errors, unavailable environments, empty results and connection failures.
+
+Allow multiple individual databases or all available databases.
+
+STEP B – Select Knowledge Sources
+
+Provide three clearly differentiated selectable options.
+
+OPTION 1: DATABASE ONLY
+
+Indexes the selected SQL Server databases.
+
+Includes:
+
+- Database discovery.
+- Table metadata.
+- View metadata and definitions.
+- Stored procedure definitions.
+- Function definitions.
+- Trigger metadata.
+- Business purpose.
+- Technical purpose.
+- Dependencies.
+- Code-reference discovery where available.
+
+OPTION 2: CODE ONLY
+
+Indexes the selected Bitbucket server repository and branch.
+
+Includes:
+
+- Repository discovery.
+- Branch selection.
+- Source-code retrieval.
+- File discovery.
+- Code chunking.
+- Embedding generation.
+- Qdrant ingestion.
+- Incremental synchronization.
+
+OPTION 3: DATABASE + CODE
+
+This is the combined workflow.
+
+The execution order must be:
+
+1. Database discovery and indexing.
+2. Server-side repository indexing.
+3. Database-object-to-code relationship analysis/enrichment.
+4. Final Qdrant verification.
+
+Do not execute both pipelines simultaneously when the required order is database first and code second.
+
+Clearly explain the differences between the three options.
+
+When Database Only is selected, hide irrelevant repository configuration.
+
+When Code Only is selected, hide irrelevant database selection.
+
+When Database + Code is selected, display both configurations.
+
+The selection controls must be mutually understandable and must not produce conflicting configurations.
+
+STEP C – Bitbucket Repository Configuration
+
+Show this section when code indexing is selected.
+
+Provide:
+
+- Repository dropdown.
+- Branch dropdown.
+- Refresh repositories.
+- Refresh branches.
+- Repository information.
+- Last indexed commit.
+- Last successful synchronization.
+
+Fetch actual repositories and branches through the existing Bitbucket integration.
+
+Respect the existing repository allowlist.
+
+Do not allow arbitrary repositories that the backend does not support.
+
+Use the existing source-code chunking implementation initially:
+
+- 60-line windows.
+- 12-line overlap.
+- Existing content-size limits.
+- Existing file-size and file-count limits.
+- Revision-based incremental synchronization.
+
+Do not change chunking behavior unnecessarily.
+
+STEP D – MODEL CONFIGURATION
+
+Provide two clearly separated model selectors.
+
+1. Knowledge Analysis Model.
+2. Embedding Model.
+
+Fetch models using the existing Models settings configuration.
+
+Do not create another model registry.
+
+The Knowledge Analysis Model is responsible for generating database-object explanations and analyzing relevant server implementation.
+
+The Embedding Model is responsible for converting content into vectors.
+
+Display:
+
+- Model name.
+- Model provider.
+- Model role.
+- Vector dimensions for embedding models.
+- A short explanation of what the selected model does.
+
+Only show models that are compatible with the relevant task.
+
+If the existing backend does not support dynamically selecting the analysis model, investigate and implement the necessary configuration/API changes.
+
+Ensure the selected analysis model is passed to the actual generation operation, not merely saved in the frontend.
+
+Do not assume the embedding model and analysis model are interchangeable.
+
+STEP E – CONFIGURATION SUMMARY
+
+Before execution, show a compact summary containing:
+
+- Selected environment.
+- Selected databases.
+- Number of databases.
+- Selected indexing mode.
+- Repository.
+- Branch.
+- Knowledge analysis model.
+- Embedding model.
+- Expected execution stages.
+
+Provide a clear Build Knowledge Base button.
+
+Disable it when mandatory configuration is missing or an incompatible job is running.
+
+PHASE 4 – DATABASE AND SERVER CODE INTELLIGENCE
+
+This is a major requirement.
+
+I do not want the Database Knowledge Base to store only basic object metadata and a generic LLM-generated purpose.
+
+I want ASEA to understand how database objects are actually used in the NYBOSS server-side implementation.
+
+Inspect the existing code-reference indexing implementation first.
+
+Extend it rather than duplicating functionality.
+
+The intended flow is:
+
+1. Discover database objects from SQL Server.
+2. Retrieve their metadata and definitions.
+3. Generate or update their business and technical purpose.
+4. Discover actual references in the server repository.
+5. Identify relevant service classes, methods, data-access code and SQL execution paths.
+6. Analyze relevant implementation code using the selected knowledge analysis model.
+7. Enrich the corresponding database-object knowledge record.
+8. Store searchable, evidence-backed information in Qdrant.
+
+For example, for a stored procedure, the system should try to identify:
+
+- Which server-side class calls it.
+- Which method invokes it.
+- Whether it is executed through direct SQL, a repository, an ORM or another mechanism.
+- Which parameters are passed, when verifiable.
+- How the returned data is consumed, when verifiable.
+- Which business operation it participates in.
+- Relevant source files.
+- Relevant line ranges.
+- Related database tables and dependencies.
+
+Apply similar analysis to tables, views and other supported objects.
+
+Important correctness requirements:
+
+- A database object must still be indexed even if no server-side reference is found.
+- Clearly indicate when no reference exists.
+- Never invent code references.
+- Never assume that matching names prove a relationship.
+- Use actual code evidence.
+- Distinguish verified facts from LLM-generated interpretations.
+- Keep source paths and line references.
+- Do not analyze unrelated server files for every object.
+- Avoid sending unnecessary repository content to the LLM.
+- Reuse existing fingerprinting and incremental analysis.
+
+Store concise searchable knowledge, not entire repository files or unnecessarily large SQL definitions.
+
+Keep live SQL Server detail retrieval as the authoritative source for current schema information.
+
+Do not create duplicate database-object records during enrichment. Update the existing record using its stable identity.
+
+PHASE 5 – LIVE EXECUTION MONITOR
+
+This is mandatory.
+
+After clicking Build Knowledge Base, display a dedicated live execution panel.
+
+Do not show only a spinner.
+
+For database indexing, display:
+
+- Current environment.
+- Current database.
+- Current schema.
+- Current object name.
+- Current object type.
+- Objects discovered.
+- Objects processed.
+- New objects.
+- Updated objects.
+- Unchanged objects.
+- Failed objects.
+- Current processing stage.
+- Embedding progress.
+- Qdrant ingestion progress.
+
+For code indexing, display:
+
+- Repository.
+- Branch.
+- Current file.
+- Files discovered.
+- Files processed.
+- Files skipped.
+- Chunks generated.
+- Chunks inserted.
+- Chunks updated.
+- Chunks removed.
+- Embedding progress.
+- Errors.
+
+For combined indexing, show separate database and code progress panels and an overall workflow indicator.
+
+Show clear stages such as:
+
+Database:
+
+- Discovering objects.
+- Reading metadata.
+- Retrieving definitions.
+- Analyzing purpose.
+- Discovering code references.
+- Generating embeddings.
+- Updating Qdrant.
+
+Code:
+
+- Connecting to Bitbucket.
+- Fetching repository changes.
+- Discovering files.
+- Reading source files.
+- Generating chunks.
+- Generating embeddings.
+- Updating Qdrant.
+
+Enrichment:
+
+- Resolving object references.
+- Analyzing relevant implementation.
+- Updating object knowledge.
+- Verifying stored records.
+
+These stages must reflect actual backend execution.
+
+Do not fabricate percentages, counts, filenames or progress messages.
+
+If existing backend APIs cannot provide the required information, implement proper job-progress reporting.
+
+Use existing polling and cancellation mechanisms where possible.
+
+Provide:
+
+- Cancel.
+- Refresh status.
+- Expand execution details.
+- View errors.
+- Final execution summary.
+
+Cancellation must preserve the existing safety mechanisms and must not leave the index in an inconsistent state.
+
+PHASE 6 – KNOWLEDGE MANAGEMENT AND DATA CLEANUP
+
+Add a dedicated Knowledge Management section.
+
+Display statistics separately for:
+
+- Database objects.
+- Source-code chunks.
+- SQL statement knowledge.
+- Verity knowledge.
+- Other supported sources.
+
+Use actual Qdrant payload filters and statistics.
+
+Provide the following cleanup options:
+
+1. Clear selected database knowledge.
+2. Clear all database knowledge.
+3. Clear selected repository knowledge.
+4. Clear all source-code knowledge.
+5. Clear entire Knowledge Base.
+
+The source-specific cleanup must preserve all unrelated sources in the shared collection.
+
+Examples:
+
+Clearing database knowledge must not remove source-code chunks or Verity knowledge.
+
+Clearing one repository must not remove another repository's knowledge.
+
+Clearing all knowledge must remove all intended source records and reset corresponding ingestion checkpoints safely.
+
+Use existing delete-by-filter and delete-by-source implementations.
+
+Never implement a source-specific clear operation by calling the global clear() method.
+
+Add confirmation dialogs.
+
+Before confirmation, display the exact target and expected record count whenever available.
+
+Keep Clear Entire Knowledge Base inside a visually separate Danger Zone.
+
+Do not allow conflicting indexing and cleanup jobs.
+
+PHASE 7 – BACKEND API AND STATE MANAGEMENT
+
+Inspect the existing APIs and reuse them wherever possible.
+
+Potentially required enhancements:
+
+- Environment/database discovery.
+- Source-selection configuration.
+- Analysis-model selection.
+- Embedding-model selection.
+- Combined indexing orchestration.
+- Object-to-code enrichment.
+- Detailed job progress.
+- Source-specific statistics.
+- Source-specific cleanup.
+- Job cancellation and status.
+
+Do not create unnecessary duplicate endpoints.
+
+Maintain consistent request/response schemas.
+
+Ensure the backend validates all requested environments, databases, repositories, branches and models.
+
+Ensure model failures, SQL connection failures, Bitbucket failures, embedding failures and Qdrant failures are reported accurately.
+
+Do not mark a build successful when an important stage has failed.
+
+Preserve partial-failure safety.
+
+Ensure frontend state remains consistent after refresh or navigation.
+
+If a build is already running, the UI should recover its current status from the backend instead of incorrectly displaying an idle state.
+
+Persist configuration only through the appropriate existing settings mechanism.
+
+PHASE 8 – DESIGN AND RESPONSIVENESS
+
+The final interface should look like a polished enterprise developer tool.
+
+Use the existing Taiga UI implementation.
+
+Make proper use of:
+
+- Select components.
+- Multi-select components.
 - Buttons.
-- Inputs.
-- Textareas.
-- Dropdowns.
-- Model selectors.
-- Checkboxes.
-- Radio buttons.
-- Cards.
-- Modals.
-- Tabs.
-- Sidebar navigation.
-- Notifications.
-- Alerts.
+- Cards or panels.
+- Progress indicators.
 - Status badges.
-- Severity indicators.
-- Progress bars.
-- Loading indicators.
-- Empty states.
+- Confirmation dialogs.
 - Tooltips.
+- Tabs or collapsible sections where useful.
 
-Do not simply accept Taiga UI's default appearance.
+Ensure all components work correctly in both light and dark modes.
 
-Customise its CSS variables and appearance styles to match the ASEA design system.
+Do not apply the same dark background and white text to every element in dark mode.
 
-Do not create a different style for the same type of component on different screens.
+Use the actual ASEA theme tokens.
 
-6. Improve the actual page layouts
+Keep the main Build Knowledge workflow prominent.
 
-The screenshots show that changing the theme alone is not sufficient.
+Place secondary operations and destructive actions away from the primary workflow.
 
-Inspect the actual HTML structure, layout CSS, component styles and responsive rules.
+The page should be easy to understand for someone who has never seen the backend architecture.
 
-Use proper spacing, alignment, grouping and content hierarchy.
+Avoid unnecessary grids and tables because this page is primarily a configuration and monitoring workspace.
 
-For the Code Review page specifically:
+PHASE 9 – TESTING AND VERIFICATION
 
-- Review the current Start a Review card layout.
-- Give repository selection appropriate space.
-- Group related fields logically.
-- Ensure Reviewer and Reviewer Model fields have adequate space.
-- Avoid unnecessarily stretched form controls.
-- Make the Start Review button visually prominent without making it oversized.
-- Improve the PR Preview empty state.
-- Position Review History appropriately.
-- Investigate why the History section appears pushed towards the far right in the supplied Light-mode screenshot.
-- Fix any horizontal overflow or unnecessary unused space.
+After implementation, thoroughly test the entire workflow.
 
-Do not redesign this as a table-heavy dashboard. ASEA is primarily a workflow and developer productivity application.
+Frontend:
 
-Focus on cards, panels, forms, chat interfaces, workflow stages, settings sections, execution details and configuration controls.
-
-7. Apply the redesign consistently across ASEA
-
-The redesign must cover every existing screen and route:
-
-- Application shell and sidebar.
-- Loading screen.
-- Dashboard.
-- Tasks.
-- New Task modal.
-- Chatbot.
-- Code Review.
-- PR and SonarQube.
-- SQL Script Inspector.
-- Verity Create.
-- Verity History.
-- Verity Task Details.
-- Settings and all its tabs.
-- Any other existing routes discovered during inspection.
-
-Do not fix only the Code Review page.
-
-Every screen must look like part of the same application.
-
-8. Settings theme selector
-
-Redesign the Appearance section in Settings.
-
-Show six selectable theme previews:
-
-- Forest Green.
-- Ocean Blue.
-- Midnight.
-- Graphite.
-- Violet.
-- Arctic.
-
-Allow Light, Dark and System appearance selection.
-
-The selected theme should have a clear selection indicator.
-
-Show a small preview of the colours and surfaces for each theme.
-
-Do not make users guess what a theme will look like.
-
-9. Important: inspect the existing implementation first
-
-Before changing anything:
-
-- Inspect the current Taiga UI package versions.
-- Inspect the theme configuration and CSS variables currently in use.
-- Identify why headings and labels are all white in Dark mode.
-- Identify why the page, cards and input surfaces look almost identical.
-- Identify any hardcoded colours overriding the theme.
-- Check whether Taiga UI's theme directive or root theme configuration is being used correctly.
-- Check whether custom components are using the same design tokens.
-- Identify any CSS conflicts and unnecessary overrides.
-
-Do not assume that Taiga UI itself is responsible for every visual issue.
-
-10. Visual testing is mandatory
-
-Do not judge the result from source code alone.
-
-Run the application and inspect actual browser screenshots.
-
-Use Playwright if it is available in our environment.
-
-Verify:
-
-- All six themes.
-- Both Light and Dark modes.
-- Theme switching without refreshing.
-- Theme persistence after refreshing.
-- All application screens.
-- Sidebar and navigation.
-- Forms and input controls.
-- Modals, tabs and dropdowns.
-- Chatbot and SQL Inspector.
-- Empty, loading, error and success states.
+- Environment selection.
+- Fetch databases.
+- Individual database selection.
+- Select all.
+- Deselect all.
+- Environment changes.
+- Database Only.
+- Code Only.
+- Database + Code.
+- Repository selection.
+- Branch selection.
+- Model fetching.
+- Model selection.
+- Configuration validation.
+- Build button.
+- Progress rendering.
+- Cancellation.
+- Refresh.
+- Error display.
+- Cleanup confirmations.
+- Light theme.
+- Dark theme.
 - Responsive layouts.
-- Text readability and colour contrast.
-- No overlapping, clipped or misaligned elements.
-- No horizontal scrolling unless explicitly required.
 
-Capture screenshots and inspect them. If the result still looks monotonous, unbalanced or unfinished, improve it and test again.
+Backend:
 
-11. Preserve all existing functionality
+- Database discovery.
+- Individual database builds.
+- Multiple database builds.
+- All-database builds.
+- Source-code indexing.
+- Combined execution order.
+- Object-to-code enrichment.
+- Model selection propagation.
+- Embedding dimension validation.
+- Qdrant insertion and updates.
+- Duplicate prevention.
+- Incremental indexing.
+- Failed-stage handling.
+- Cancellation.
+- Recovery after refresh/restart.
+- Source-specific deletion.
+- Complete reset.
+- Preservation of Verity and unrelated knowledge.
 
-This is a visual and UI architecture improvement.
+Verify that all displayed statistics correspond to actual backend data.
 
-Do not modify backend logic, API contracts, task execution, code reviewer logic, chatbot functionality, SQL validation logic, repository selection or existing business rules.
+Verify that the combined workflow does not produce duplicate database-object records or duplicate code chunks.
 
-Preserve all existing functionality while improving the presentation.
+Check for API contract mismatches, race conditions, incorrect polling, stale UI state, unhandled exceptions and memory/resource issues.
 
-Do not remove working components simply to make the layout simpler.
+Run the existing tests and add appropriate tests for newly implemented behavior.
 
-12. Completion requirements
+Do not introduce breaking changes to the chatbot, Verity, existing Knowledge APIs or other ASEA functionality.
 
-I want a genuinely professional application, not just a successful Angular build.
+FINAL EXPECTATION
 
-At completion, report:
+I expect a complete, working Knowledge Base redesign, not just a frontend mockup.
 
-- All theme families and appearance modes implemented.
-- The default theme and initial application behaviour.
-- All screens visually migrated.
-- Common component styles standardised.
-- Any hardcoded colours removed or justified.
-- Functional test results.
-- Build and type-check results.
-- Playwright visual verification results.
-- Remaining issues.
+First provide a detailed analysis of the existing implementation and your proposed changes.
 
-Do not declare the redesign complete just because the code compiles.
+Then implement the frontend and backend changes.
 
-The final result should be visually consistent, polished, modern, readable and professional across all ASEA screens and all themes.
+After implementation, provide:
+
+1. Summary of the redesigned UI.
+2. Components changed or created.
+3. Backend services changed.
+4. APIs added or modified.
+5. Database and code execution flow.
+6. Model configuration behavior.
+7. Progress monitoring implementation.
+8. Cleanup behavior.
+9. Tests executed and their results.
+10. Any remaining limitations.
+
+IMPORTANT FINAL RULES:
+
+- Do not replace working backend functionality with dummy implementations.
+- Do not hardcode environments, databases, repositories, branches or models.
+- Do not create fake progress.
+- Do not duplicate indexing logic.
+- Do not silently change the Qdrant schema or collection.
+- Do not break existing knowledge consumers.
+- Do not claim functionality is implemented unless it has actually been tested.
+
+Prioritize correctness, maintainability, usability and a clean enterprise UI.
+
+The end result should make ASEA's Knowledge Base a proper database-and-code intelligence management workspace.
