@@ -1,322 +1,1387 @@
-Complete Technical Discovery: Existing ASEA Chatbot, Qwen Delegate, Conversation History, Context Management and AI Architecture
+ASEA — Complete Intelligent Assistant Transformation
 
-I am planning to replace the existing chatbot in NYBOSS ASEA with a much more capable intelligent engineering assistant named ASEA.
+Full Chat + Jarvis-Style Voice Assistant + Real Multi-Agent Orchestration + Live Investigation + Security + Complete UI Redesign
 
-Before designing or implementing the replacement, I want you to thoroughly understand and document everything we have already developed.
+1. Project objective
 
-This is a discovery and technical assessment task ONLY.
+We are transforming the existing ASEA chatbot into a complete intelligent engineering assistant for the NYBOSS project.
 
-Do not modify any code, configuration, database, UI, or existing functionality. Do not implement anything.
+This is a major architectural and UI transformation.
 
-Your job is to inspect the actual project and explain how everything currently works.
+ASEA must become a conversational engineering assistant that users can interact with through:
 
-1. Existing Chatbot: Complete Architecture
+1. A full-featured text chat interface.
+2. A natural, Jarvis-like voice conversation interface.
 
-First, thoroughly investigate the existing chatbot.
+Both experiences must operate through the same assistant, same conversation engine, same memory, same selected AI model, same investigation orchestrator and same specialist agents.
 
-Explain:
+The assistant must understand NYBOSS, investigate repositories, database objects, Jira issues, Knowledge Base information and user-approved local resources.
 
-1. Where the chatbot is implemented in the Angular frontend and Python backend.
-2. Its complete architecture and execution flow.
-3. Which LLM/model we use and how Qwen is integrated.
-4. How model configuration, API calls, prompts and responses are managed.
-5. How streaming responses work, if supported.
-6. How the frontend communicates with the backend.
-7. Which APIs, services, classes and functions are involved.
-8. How errors, timeouts, retries and failed model calls are handled.
-9. What chatbot capabilities have already been implemented.
-10. Which existing components and services are reusable.
+It must be able to create multiple specialist agents, execute independent investigations concurrently, collect findings, synthesize results and show actual live progress.
 
-Trace an actual user message from the frontend all the way through the backend, model invocation, tools (if any), response processing and final UI rendering.
+The application currently runs locally. The architecture must be prepared for future authenticated multi-user deployment on a shared server.
 
-2. Conversation History and Context Management — Extremely Important
+The final result should feel like a polished, premium AI engineering assistant, not a basic chatbot with a few extra features.
 
-I particularly want a detailed explanation of how we maintain conversation history and context.
+2. Mandatory architectural decisions
 
-Investigate the actual implementation and answer:
+2.1 Discontinue the existing Qwen Delegate
 
-Conversation management
+We are discontinuing the existing Qwen Delegate skill.
 
-- How are conversations created?
-- Does each conversation have a unique ID?
-- Where are conversations stored?
-- Are they stored in SQL Server, SQLite, JSON files, browser storage, memory, or somewhere else?
-- What information is saved for every conversation?
-- How are individual messages stored?
-- Are user and assistant messages stored separately?
-- Are timestamps, message IDs, status and metadata maintained?
-- How does conversation history load when the user reopens the chatbot?
-- Can users continue an older conversation?
-- How are conversations renamed, deleted or cleared?
-- Is there any conversation search functionality?
+Do not use it anywhere in the new implementation.
 
-Context construction
+Specifically:
 
-- When the user sends a new message, how does the backend construct the prompt?
-- Does it retrieve all previous messages?
-- Is there a maximum conversation-history window?
-- How are previous user messages and assistant responses included?
-- Are system instructions, project information and tool descriptions included?
-- Does the chatbot remember information from earlier messages?
-- How does it understand follow-up questions such as:
-  "Explain this stored procedure."
-  "Which tables does it use?"
-  "What about the second table?"
-- Does it use conversation summaries or simply append previous messages?
-- How is context maintained when the model's context window becomes large?
+- Do not invoke the Qwen Delegate skill.
+- Do not execute its shell or PowerShell scripts.
+- Do not depend on OpenCode headless execution for agent management.
+- Do not use its brief-file mechanism.
+- Do not use the Claude subagent mechanism.
+- Do not build the new orchestration around the existing Verity Delegate execution layer.
 
-Memory and summarization
+I will handle deleting the Qwen Delegate skill separately.
 
-- Do we currently have short-term memory?
-- Do we have long-term memory?
-- Are conversation summaries generated?
-- If summaries exist, when and how are they generated?
-- Are older messages removed, compressed or retained?
-- Does the chatbot maintain any user-specific or project-specific memory?
-- Does it retrieve previous conversation information from Qdrant?
-- Is there any distinction between conversation memory and the Knowledge Base?
+You may inspect relevant existing code to understand reusable components, but the new ASEA assistant must have its own backend-managed orchestration and agent execution architecture.
 
-Context isolation
+Do not recreate the same broken architecture under a different name.
 
-- Can one conversation accidentally receive information from another conversation?
-- Is context isolated per user or session?
-- How are concurrent conversations handled?
-- Are there any risks of duplicated messages, stale context or inconsistent history?
+2.2 One user-selected AI model for the entire assistant
 
-For every answer, identify the actual database tables, models, schemas, files, functions and APIs involved.
+This requirement is extremely important.
 
-3. Qwen Delegate: Complete Investigation
+There must be exactly ONE user-selectable AI reasoning model for ASEA.
 
-Now investigate the existing Qwen Delegate implementation in depth.
+The user selects the model once from the existing configured models.
 
-Do not assume it is equivalent to a standard Qwen sub-agent feature. Inspect our actual implementation.
+That selected model must be used for:
 
-Explain:
+- Main assistant reasoning.
+- Understanding the user's message.
+- Investigation planning.
+- Specialist agent execution.
+- Tool-related reasoning.
+- Result analysis.
+- Final synthesis.
+- Final response generation.
 
-1. What Qwen Delegate is in our ASEA application.
-2. Where it is implemented.
-3. How it receives tasks.
-4. How tasks are interpreted and delegated.
-5. How agents or child tasks are created.
-6. How agent prompts are generated.
-7. Whether agents have separate contexts.
-8. Whether they share conversation history or receive selected context.
-9. Whether multiple agents can run concurrently.
-10. Whether execution is sequential, parallel or both.
-11. How agents select their tools.
-12. How agents access Qdrant, SQL MCP, Jira, Bitbucket and other integrations.
-13. How results are returned to the parent agent.
-14. How the parent agent combines results.
-15. Whether there is a final synthesis stage.
-16. Whether agents can delegate to other agents.
-17. How task dependencies are managed.
-18. Whether retries, cancellation, timeouts and failure recovery exist.
-19. Whether there are limits on the number of agents or concurrent tasks.
-20. How execution status and progress are exposed to the frontend.
+Do not create separate model selectors for the planner, Repository Agent, Database Agent, Jira Agent, Knowledge Agent or other workers.
 
-Also investigate:
+Do not independently choose a different model for different agents.
 
-- Agent configuration and registration.
-- Model selection for parent and child agents.
-- Token and context-window management.
-- Tool permissions.
-- Logging and debugging.
-- Error handling.
-- Task IDs and execution IDs.
-- Result persistence.
-- Whether delegated tasks can be resumed.
-- Whether results are stored in conversation history.
+Do not silently switch to another model.
 
-Very important: Show me an actual execution trace of Qwen Delegate. Follow the code from the initial request to task creation, agent execution and final result aggregation.
+All workers inherit the selected conversation model.
 
-Clearly identify which capabilities are implemented and which are only partially implemented or absent.
+The selected model must be preserved when the user switches between chat and voice.
 
-4. Existing Integrations and Tool Architecture
+If the user changes the model, apply the new selection according to a clearly defined policy, preferably for subsequent requests, without corrupting an active investigation.
 
-Investigate every integration currently used by the chatbot and Qwen Delegate.
+Model capability handling
 
-Include:
+Although only one model is selected, different models have different capabilities.
 
-- Qwen model integration.
-- Qdrant vector database.
-- Knowledge Base.
-- SQL MCP server.
-- Jira.
-- Bitbucket Data Center.
-- SharePoint or documentation access, if integrated.
-- Local file access, if implemented.
-- Any other MCP servers, APIs or tools.
+Implement capability detection or a verified capability registry for the configured models.
 
-For each integration explain:
+Consider:
 
-- Where it is configured.
-- Which backend module calls it.
-- Whether the chatbot can access it directly.
-- Whether Qwen Delegate agents can access it.
-- How authentication works.
-- How results are formatted.
-- Whether it supports read-only access.
-- Whether there are existing permission checks.
+- Context-window size.
+- Streaming support.
+- Native function/tool calling.
+- Structured JSON output.
+- Reliable instruction following.
+- Image input where applicable.
+- Other capabilities needed by ASEA.
 
-Also explain whether tools are exposed through a common gateway or called directly by individual services.
+Do not assume that a model supports function calling or structured output just because it is available in the model configuration.
 
-5. Existing Knowledge Base and Qdrant Relationship
+The backend must adapt its execution strategy to the selected model.
 
-Investigate how the chatbot currently uses the Knowledge Base and Qdrant.
+For example:
 
-Explain:
+- If native tool calling is supported, use it where appropriate.
+- If it is unsupported, let the backend manage tool selection and execution using validated structured task requests.
+- If JSON output is unreliable, validate the result and use bounded recovery.
+- If context is limited, retrieve and summarize only the relevant information.
+- If streaming is unsupported, communicate that limitation accurately rather than pretending that model tokens are streaming.
 
-- How documents and technical information are indexed.
-- How retrieval works.
-- How chunks and metadata are structured.
-- How searches are performed.
-- Whether results are injected into the model's context.
-- Whether the chatbot can distinguish retrieved knowledge from live repository information.
-- Whether Qwen Delegate can independently query the Knowledge Base.
-- Whether conversation history is ever mixed with Knowledge Base content.
+The backend owns the orchestration, tool execution and security decisions. The selected model supplies reasoning.
 
-Do not assume that the planned database-object Knowledge Base functionality is already implemented. Verify the actual current state.
+Audio services are separate from the reasoning model
 
-6. Frontend Architecture
+Speech-to-text and text-to-speech may use separate audio services or models.
 
-Investigate the existing chatbot UI.
+These must not become additional user-selectable reasoning-model dropdowns.
 
-Explain:
+The user selects one ASEA AI model. Voice recognition and speech generation operate as supporting audio capabilities configured through the application's voice settings or approved backend configuration.
 
-- Angular components and services.
-- Conversation history UI.
-- Message rendering.
-- Markdown and code rendering.
-- Streaming response rendering.
-- Loading and thinking indicators.
-- Stop/cancel functionality.
-- Message actions.
-- Tool execution status.
-- Error states.
-- Settings and model configuration.
-- Responsive layout.
-- Existing voice or audio capabilities, if any.
+3. First investigate the existing ASEA implementation
 
-Identify which components could be reused in the new ASEA assistant.
+Before modifying anything, inspect the actual codebase thoroughly.
 
-7. Backend Architecture and Data Flow
+Project root: "nyboss-aseal"
 
-Document the complete backend architecture.
+The discovery report already identified the following areas:
 
-Identify:
+- "src/nyboss_asea/"
+- "api/chatbot.py"
+- Existing API modules.
+- "llm/gateway.py"
+- "llm/registry.py"
+- "llm/providers/"
+- "services/"
+- "knowledge/"
+- "integrations/"
+- "verity/"
+- "models.py"
+- "database.py"
+- "frontend/src/app/features/chatbot/"
+- Angular API services.
+- Existing model-selection components.
+- Existing settings and configuration.
 
-- Main application entry points.
-- Chatbot routes and APIs.
-- Conversation services.
-- LLM clients.
-- Qwen Delegate modules.
-- Agent execution modules.
+Do not assume the discovery report is perfectly complete. Verify everything against the actual source code.
+
+Investigate:
+
+1. Current chatbot request/response flow.
+2. Conversation history and persistence.
+3. Current model-selection implementation.
+4. LLM gateway and provider capabilities.
+5. Existing Qdrant and Knowledge Base services.
+6. Semantic and hybrid retrieval.
+7. Database-object and source-code knowledge ingestion.
+8. SQL Server and SQL MCP integration.
+9. Jira integration.
+10. Bitbucket integration.
+11. Local file access mechanisms.
+12. Existing background job execution and progress tracking.
+13. Existing Verity modules and their dependencies.
+14. Existing Angular theme and component system.
+15. Existing frontend libraries and internal package availability.
+16. Existing application startup and deployment configuration.
+17. Existing authentication and user identity handling.
+18. Existing tests and test infrastructure.
+
+Identify which components can be reused, which require modification, and which should be replaced.
+
+Do not duplicate existing integrations unnecessarily.
+
+Do not remove unrelated ASEA features.
+
+Do not change unrelated development workflows.
+
+4. Overall ASEA architecture
+
+Build one central assistant with two interaction modes and a backend-managed investigation system.
+
+The architecture should have the following logical components.
+
+A. ASEA Assistant Core
+
+Responsible for:
+
+- Understanding messages.
+- Maintaining conversation continuity.
+- Managing the selected model.
+- Accessing context and memory.
+- Deciding whether to answer directly or investigate.
+- Communicating with the planner.
+- Managing text and voice interaction.
+- Producing final responses.
+
+B. Conversation and Context Manager
+
+Responsible for:
+
+- Conversation creation and persistence.
+- Message history.
+- Conversation summaries.
+- Follow-up question understanding.
+- Investigation context.
+- Context budgeting.
+- Model selection persistence.
+- Synchronizing chat and voice sessions.
+
+C. Investigation Orchestrator
+
+Responsible for:
+
+- Creating investigation plans.
+- Creating task graphs.
+- Selecting relevant specialist roles.
+- Dispatching concurrent workers.
+- Managing dependencies.
+- Tracking progress.
+- Collecting results.
+- Handling errors and retries.
+- Cancelling investigations.
+- Starting synthesis.
+
+D. Specialist Agent Workers
+
+Implement reusable specialist roles:
+
+1. Repository Agent.
+2. Database Agent.
+3. Knowledge Agent.
+4. Jira Agent.
+5. Local Files Agent.
+6. Investigation Agent.
+7. Planning Agent.
+
+These are logical worker roles managed by the backend. Do not create unnecessary permanent processes.
+
+E. Central Tool Gateway
+
+Responsible for:
+
 - Tool registry.
-- MCP clients.
-- Database connections.
-- Persistence layer.
-- Event and streaming mechanisms.
-- Background tasks.
-- Configuration and environment variables.
+- Tool schemas.
+- Tool selection.
+- Tool execution.
+- Read-only enforcement.
+- Resource permissions.
+- Audit records.
 
-Show the actual request and response flow.
+F. Result Aggregator and Synthesizer
 
-Include a Mermaid architecture diagram and a separate sequence diagram where useful.
+Responsible for:
 
-8. Security, Permissions and Future Deployment
+- Combining worker findings.
+- Detecting conflicts.
+- Validating evidence.
+- Removing duplicates.
+- Identifying gaps.
+- Producing one coherent final answer.
 
-Our current application runs locally, but we plan to deploy ASEA to a shared server in the future so multiple users can access it.
+G. Voice Interaction Engine
 
-Investigate the existing security model.
+Responsible for:
 
-Explain:
+- Speech recognition.
+- Voice session lifecycle.
+- Text/audio synchronization.
+- Speech synthesis.
+- Interruption.
+- Push-to-talk.
+- Optional wake-word support.
+- Voice settings.
 
-- Authentication and authorization.
-- Whether users and sessions are isolated.
-- How credentials and tokens are stored.
-- How local filesystem access is currently handled.
-- Whether tools can perform write operations.
-- Whether SQL access is read-only.
-- Whether Jira and Bitbucket permissions are restricted.
-- Whether agent tool permissions can be configured separately.
+The voice engine must communicate with the same ASEA assistant core. It must not create a separate chatbot or separate intelligence layer.
 
-Also assess what would need to change to support:
+5. Specialist agent responsibilities
 
-1. Multiple users accessing ASEA from a shared server.
-2. Per-user conversation history and memory.
-3. Secure local file access.
-4. Permission popups before accessing local folders or protected resources.
-5. Permission requests that clearly explain what is being accessed and why.
-6. User-specific approval, denial and revocation.
-7. Read-only enforcement at the backend and tool level.
+Implement specialist roles with clearly defined responsibilities.
 
-Do not implement these features. Just explain the current state and the architectural changes that would eventually be necessary.
+Repository Agent
 
-9. Existing Features, Limitations and Reusable Components
+- Inspect Angular and TypeScript.
+- Inspect .NET and C#.
+- Trace frontend-to-backend execution.
+- Identify API calls and services.
+- Identify relevant code dependencies.
+- Explain screen functionality.
+- Return verified file and line references.
 
-Provide a complete inventory:
+Database Agent
 
-Area| Existing implementation| Current capability| Reusable?| Missing improvements
-Chatbot| | | | 
-Conversation history| | | | 
-Context management| | | | 
-Memory| | | | 
-Qwen integration| | | | 
-Qwen Delegate| | | | 
-Parallel agents| | | | 
-Qdrant| | | | 
-Knowledge Base| | | | 
-SQL MCP| | | | 
-Jira| | | | 
-Bitbucket| | | | 
-Local files| | | | 
-Voice| | | | 
-Streaming| | | | 
-Permissions| | | | 
+- Inspect tables, stored procedures, views and functions.
+- Investigate SQL dependencies.
+- Use existing SQL Server and SQL MCP read-only capabilities.
+- Identify database relationships only when supported by evidence.
+- Explain the purpose and usage of database objects.
 
-Identify duplicate implementations, overlapping modules, unused code and potential architectural problems.
+Knowledge Agent
 
-10. Final Deliverable
+- Retrieve relevant Qdrant records.
+- Search database-object knowledge.
+- Search source-code knowledge.
+- Search available technical documentation.
+- Use semantic/hybrid retrieval where supported.
+- Identify knowledge provenance and freshness.
 
-Prepare a detailed technical report with these sections:
+Jira Agent
 
-1. Existing chatbot overview.
-2. Existing architecture diagram.
-3. Actual chatbot execution flow.
-4. Conversation history and persistence architecture.
-5. Context construction and memory management.
-6. Qwen Delegate architecture.
-7. Actual parallel/sequential delegation behaviour.
-8. Integration and tool architecture.
-9. Knowledge Base and Qdrant integration.
-10. Angular frontend architecture.
-11. Python backend architecture.
-12. Security and permission model.
-13. Multi-user server deployment readiness.
-14. Reusable components and capabilities.
-15. Existing limitations and technical debt.
-16. Recommendations for the future ASEA assistant architecture.
+- Read relevant Jira issues.
+- Inspect descriptions and comments.
+- Identify requirements and acceptance criteria.
+- Find relevant linked information where supported.
 
-For every important technical statement, include:
+Local Files Agent
 
-- Actual file path.
-- Class or function name.
-- Relevant API endpoint, where applicable.
-- Database table or configuration, where applicable.
+- Read explicitly approved folders and documents.
+- Inspect SQL scripts, source files and technical documents.
+- Return relevant file references and line numbers.
+- Never access an unapproved resource.
 
-Use diagrams to make the architecture and execution flows understandable.
+Investigation Agent
 
-Strict instructions
+- Correlate findings.
+- Investigate possible root causes.
+- Identify missing information.
+- Detect conflicting evidence.
+- Identify relevant dependencies.
 
-- This is a discovery-only task.
-- Do not edit, create, delete or refactor any files.
-- Do not change database contents or configuration.
-- Do not install dependencies.
-- Do not introduce a new agent framework.
-- Do not assume that a feature exists because a filename or comment suggests it.
-- Follow actual execution paths and verify implementation.
-- Clearly label findings as IMPLEMENTED, PARTIALLY IMPLEMENTED, NOT IMPLEMENTED or NOT VERIFIED.
-- If something cannot be established from the code, explicitly say so.
-- Do not give me a generic architecture explanation. I want to understand the exact system we have already built.
+Planning Agent
 
-At the end, provide a concise executive summary explaining exactly what we already have, what can be reused, and what needs to be redesigned for the new ASEA assistant.
+- Prepare technical explanations.
+- Prepare migration analysis.
+- Prepare implementation plans.
+- Identify affected screens, APIs, services and database objects.
+
+Every worker must receive:
+
+- Unique worker ID.
+- Investigation ID.
+- Task ID.
+- Specialist role.
+- Task objective.
+- Selected conversation model.
+- Independent working context.
+- Relevant shared project context.
+- Allowed tools.
+- Approved resource scopes.
+- Execution limits.
+- Structured output requirements.
+
+Do not pass the entire conversation history to every worker.
+
+Each worker receives only the information relevant to its task.
+
+6. Real parallel multi-agent execution
+
+This is a mandatory backend feature.
+
+Do not create multiple visual agent cards while executing only one model request.
+
+Implement real concurrent execution using an asynchronous task scheduler or bounded worker pool.
+
+Execution flow:
+
+1. User sends a request.
+2. ASEA understands the request.
+3. Planner determines the required work.
+4. Planner creates a structured task graph.
+5. Backend identifies independent tasks.
+6. Independent workers start concurrently.
+7. Each worker investigates using the same selected AI model and its permitted tools.
+8. Worker results are persisted.
+9. Dependent tasks start when prerequisites finish.
+10. Result aggregator collects the findings.
+11. Synthesizer creates the final answer.
+12. ASEA presents the answer and evidence.
+
+Example:
+
+User asks:
+
+"Explain the complete Collateral Reprice functionality, including the frontend, backend and database dependencies."
+
+Possible concurrent execution:
+
+- Repository Agent: inspect Angular screen and API flow.
+- Database Agent: inspect stored procedures and tables.
+- Knowledge Agent: retrieve relevant indexed knowledge.
+- Jira Agent: only if relevant requirements or Jira context is needed.
+
+These independent investigations should genuinely run simultaneously.
+
+The task graph must support dependencies where needed.
+
+Implement:
+
+- Maximum concurrent workers.
+- Maximum tasks per investigation.
+- Task timeouts.
+- Model request timeouts.
+- Bounded retries.
+- Cancellation.
+- Partial results.
+- Worker failure recovery.
+- Investigation state persistence.
+- Execution IDs.
+- Event sequencing.
+- Audit records.
+
+Do not leave tasks stuck in RUNNING state.
+
+A failed worker must not automatically destroy the results from successful workers.
+
+If some agents fail, synthesize available findings and clearly report the missing information.
+
+Implement real concurrent-execution tests using execution timestamps or equivalent instrumentation.
+
+7. Conversation history, context and memory
+
+Redesign the current basic chatbot context management.
+
+Implement four separate context layers:
+
+1. Recent messages in the current conversation.
+2. Summaries of older conversation messages.
+3. Persistent NYBOSS project knowledge from the Knowledge Base.
+4. Investigation-specific task history and findings.
+
+The assistant must understand follow-up questions naturally.
+
+Example:
+
+User: Explain Pledge Release.
+
+User: Which stored procedures are involved?
+
+User: What does the second one do?
+
+The assistant must understand the references.
+
+Implement token-aware context budgeting based on the selected model.
+
+Preserve:
+
+- User requirements.
+- Technical facts.
+- Important decisions.
+- Unresolved questions.
+- Investigation outcomes.
+- Relevant evidence references.
+
+Do not blindly send every old message to the model.
+
+Fix the existing bug where the oldest 40 messages are loaded instead of the newest messages.
+
+Implement real conversation titles rather than rewriting the first user message.
+
+Preserve existing conversations where practical.
+
+Do not treat old code analysis as current truth. Retrieve live code again when the user asks about current implementation.
+
+Keep project Knowledge Base data separate from user conversation memory.
+
+8. Central tool gateway
+
+Create a common tool registry that reuses existing adapters.
+
+Potential tool categories:
+
+- Qdrant/Knowledge Base.
+- Bitbucket.
+- Jira.
+- SQL Server and SQL MCP.
+- Local files.
+- Technical documentation.
+- Other existing read-only integrations.
+
+Every tool should define:
+
+- Name.
+- Description.
+- Input schema.
+- Output schema.
+- Required permissions.
+- Resource scope.
+- Read/write classification.
+- Timeout.
+- Availability.
+- Permitted specialist roles.
+
+Do not expose every tool to every worker.
+
+Use native function calling when supported by the selected model. Otherwise, use backend-controlled validated tool execution.
+
+The model must never be able to bypass tool permissions.
+
+9. Read-only security
+
+The assistant must be read-only.
+
+It may read and analyze repositories, database metadata, approved data, Jira, Bitbucket, Knowledge Base information and approved local files.
+
+It must not:
+
+- Modify source code.
+- Create or edit files.
+- Create or modify Jira issues.
+- Post Bitbucket comments.
+- Create or merge pull requests.
+- Push commits.
+- Create branches.
+- Execute SQL write operations.
+- Deploy applications.
+- Restore databases.
+- Perform other write operations.
+
+Remove write-capable operations from the assistant's tool registry.
+
+Use read-only credentials where possible.
+
+Enforce read-only permissions in backend code and at the integration level.
+
+Do not rely on prompts or frontend controls.
+
+Keep separate ASEA development tools that intentionally perform writes isolated from the assistant.
+
+10. Local folder and document permissions
+
+Implement a complete local-resource permission broker.
+
+Whenever ASEA needs to inspect a folder or file, request permission before accessing it.
+
+The UI must display:
+
+- Resource name and path.
+- Why access is needed.
+- What will be read.
+- Requested permission type.
+- Scope of access.
+- Allow and Deny actions.
+
+Default permission: read-only.
+
+Backend enforcement is mandatory.
+
+Requirements:
+
+1. No access before approval.
+2. Permission is scoped to the approved resource.
+3. No automatic access to parent or sibling directories.
+4. Validate every file operation against the permission.
+5. Store approval and revocation records.
+6. Support expiry and revocation.
+7. Denied resources remain inaccessible.
+8. Other permitted investigation tasks should continue after denial.
+9. Display when an investigation is incomplete because access was denied.
+10. Never modify approved files.
+
+The current local backend can access files on its host machine when properly authorized.
+
+Prepare an abstraction for future shared-server use, where browser folder selection, explicit uploads or a separately approved local companion may be required.
+
+Do not claim that a shared server can access arbitrary user computer folders.
+
+The consent dialog must represent the actual resource-access mechanism.
+
+11. Live investigation and event architecture
+
+Implement end-to-end live progress.
+
+Use Server-Sent Events initially for assistant response and investigation updates unless a verified existing architecture makes another transport more suitable.
+
+Define real backend events, including:
+
+- "assistant.state"
+- "assistant.plan.created"
+- "investigation.started"
+- "investigation.progress"
+- "agent.created"
+- "agent.started"
+- "agent.progress"
+- "agent.tool.started"
+- "agent.tool.completed"
+- "agent.completed"
+- "agent.failed"
+- "agent.cancelled"
+- "finding.available"
+- "synthesis.started"
+- "synthesis.progress"
+- "assistant.response.delta"
+- "assistant.source"
+- "assistant.completed"
+- "assistant.error"
+- "investigation.cancelled"
+
+Each event should include the relevant IDs, timestamp, status and safe metadata.
+
+Persist enough state to support reconnection and recovery.
+
+Implement a real stop button and cancellation API.
+
+Cancellation must affect pending and active tasks wherever technically possible.
+
+Do not just stop the frontend spinner.
+
+Handle network disconnection, model timeout, task failure, application restart and partial results.
+
+12. Complete UI redesign — two connected experiences
+
+This is a major part of the project.
+
+Do not simply improve the current chatbot page.
+
+Build a professional ASEA workspace with two interaction modes:
+
+1. Chat mode.
+2. Full-screen voice mode.
+
+Both must use the same assistant session and context.
+
+12.1 Overall application shell
+
+Build a polished workspace containing:
+
+- ASEA branding.
+- Conversation sidebar.
+- Main interaction area.
+- Model selector.
+- Settings.
+- Theme selection.
+- Voice controls.
+- Investigation progress surface.
+
+Keep the application clean and spacious.
+
+Do not make the entire interface a collection of cards or tables.
+
+Use cards only when they improve information hierarchy.
+
+12.2 Chat mode UI
+
+The chat experience should include:
+
+Sidebar
+
+- ASEA branding.
+- New conversation.
+- Conversation history.
+- Search conversations.
+- Recent investigations.
+- Settings.
+- Collapse and expand.
+- Clear active conversation context where appropriate.
+
+Main conversation area
+
+- Welcome screen.
+- Suggested prompts.
+- User messages.
+- Assistant messages.
+- Markdown rendering.
+- Headings.
+- Lists.
+- Tables.
+- Code blocks.
+- Syntax highlighting.
+- Diagrams where supported.
+- Evidence references.
+- Expandable technical details.
+- Copy actions.
+- Useful follow-up actions.
+
+Composer
+
+- Multi-line message input.
+- Send.
+- Microphone.
+- Voice-mode entry.
+- Attachment control if supported.
+- One AI model selector.
+- Clear loading and disabled states.
+
+Live investigation panel
+
+When an investigation is running, show:
+
+- Investigation objective.
+- Investigation plan.
+- Agent names and roles.
+- Actual current activities.
+- Running/completed/failed/waiting statuses.
+- Tools in use.
+- Relevant resource access.
+- Findings as they arrive.
+- Synthesis status.
+- Elapsed time.
+- Stop investigation.
+
+Allow users to expand a worker and see its task, concise activity log and findings.
+
+Do not expose private chain-of-thought.
+
+Do not fabricate progress or percentage completion.
+
+The UI must display events received from the real backend.
+
+12.3 Dedicated full-screen voice mode — mandatory
+
+Build a dedicated voice interface that feels like an intelligent, futuristic, Jarvis-like assistant.
+
+This is not optional and must not be left as a future enhancement.
+
+The user must be able to enter full-screen voice mode from the main ASEA workspace.
+
+The interface should include:
+
+Central assistant orb
+
+Create a visually impressive animated central orb or equivalent assistant visualization.
+
+It should be a central element of the voice experience.
+
+It must react to actual assistant states:
+
+- Idle.
+- Listening.
+- Understanding.
+- Planning.
+- Investigating.
+- Speaking.
+- Interrupted.
+- Error.
+
+Use subtle lighting, gradients, depth, glow and animation.
+
+Avoid excessive visual effects that reduce readability or performance.
+
+The orb should not be a static image.
+
+Use real animation driven by assistant state and audio activity.
+
+Audio waveform
+
+Display a live waveform or audio-level visualization when:
+
+- The user is speaking.
+- ASEA is speaking.
+- The voice session is active.
+
+If audio data is available, synchronize the visualization with actual audio levels rather than using an unrelated random animation.
+
+Transcript
+
+Show the user's live transcription.
+
+Show ASEA's response in readable text.
+
+Keep the transcript synchronized with the same underlying conversation messages used by chat mode.
+
+Support partial transcription updates where the selected speech service allows them.
+
+Voice controls
+
+Provide:
+
+- Start listening.
+- Stop listening.
+- Mute/unmute.
+- Push-to-talk.
+- Hands-free conversation mode.
+- Interrupt assistant speech.
+- End voice session.
+- Switch back to chat.
+- Voice selection.
+- Speaking speed.
+- Speech enable/disable.
+
+Make the controls clear and accessible.
+
+Do not confuse ending the voice session with deleting the conversation or cancelling an investigation.
+
+Investigation progress during voice mode
+
+When ASEA launches agents, the voice screen must continue to show investigation activity.
+
+Show:
+
+- Investigation status.
+- Specialist agents.
+- Running/completed/failed status.
+- Short current activity.
+- Findings received.
+- Synthesis progress.
+
+Use a collapsible activity panel or side panel so the central voice interface remains uncluttered.
+
+The user should be able to ask:
+
+"How is the investigation going?"
+
+ASEA must understand the current investigation and respond.
+
+The user must be able to switch to chat and view the same detailed findings.
+
+Voice settings
+
+Include configurable settings for:
+
+- Assistant voice.
+- Speaking speed.
+- Speech volume where supported.
+- Hands-free mode.
+- Push-to-talk behaviour.
+- Wake-word preference where supported.
+- Voice response enabled/disabled.
+
+Voice preferences should persist for the user.
+
+Do not add a second reasoning-model selector in voice settings.
+
+12.4 Voice inside chat mode
+
+The chat composer must include a microphone control.
+
+When activated:
+
+1. Start microphone capture.
+2. Show listening state.
+3. Display live transcription where supported.
+4. Detect the end of speech.
+5. Submit the message to the same assistant conversation.
+6. Display the assistant's text response.
+7. Speak the response when voice output is enabled.
+
+Allow the user to interrupt speech.
+
+Do not create a separate conversation when moving between voice and chat.
+
+12.5 Unified chat and voice behaviour
+
+This requirement is critical.
+
+Both modes must share:
+
+- Conversation ID.
+- Message history.
+- Selected AI model.
+- Context and summaries.
+- Investigation IDs.
+- Agent execution.
+- Findings.
+- Tool permissions.
+- Cancellation state.
+
+Example:
+
+User in chat: "Investigate the Pledge Release screen."
+
+ASEA launches agents.
+
+User switches to voice: "What have you found so far?"
+
+ASEA responds using the current investigation state.
+
+User switches back to chat.
+
+The same investigation and previous messages remain visible.
+
+Do not create two independent assistants.
+
+12.6 Natural voice conversation behaviour
+
+The voice assistant should behave naturally.
+
+Support:
+
+- Push-to-talk.
+- Optional wake-word activation.
+- Hands-free continuous conversation when enabled.
+- Automatic end-of-speech detection.
+- Configurable voice.
+- Interruptible speech.
+- Follow-up questions.
+- Context retention.
+- Text/audio synchronization.
+- Voice mute.
+- Switching to text.
+- Recovery after audio errors.
+
+The assistant must be able to stop speaking immediately when interrupted and listen to the new instruction.
+
+If an investigation is running, do not cancel it simply because the user interrupts speech.
+
+The user must be able to separately stop an investigation.
+
+Wake-word technical investigation
+
+Investigate whether wake-word detection can be implemented reliably with the available browser and local runtime.
+
+Consider browser microphone restrictions, background-tab behaviour, enterprise policies and local processing.
+
+If a browser-only solution cannot reliably support continuous wake-word listening, provide a clearly explained alternative such as a user-activated listening mode or future local companion.
+
+Do not falsely claim that wake-word functionality works when it does not.
+
+12.7 Visual design system
+
+Inspect the current Taiga UI setup and available internal dependencies.
+
+Create a complete design system.
+
+Support:
+
+- Professional light theme.
+- Professional dark theme.
+- Multiple accent palettes.
+- Consistent typography.
+- Semantic text hierarchy.
+- Proper contrast.
+- Balanced spacing.
+- Consistent radii.
+- Restrained borders and shadows.
+- Responsive layouts.
+- Accessible focus states.
+- Smooth transitions.
+- Polished dialogs and menus.
+
+Do not make dark mode dark navy everywhere.
+
+Do not make every text element white.
+
+Do not simply recolour buttons and claim the theme is complete.
+
+Apply theme tokens consistently to all surfaces, inputs, text, dialogs, menus, code blocks and progress components.
+
+The UI should feel modern, premium and intentional.
+
+Avoid unnecessary dashboards, oversized cards and excessive grids.
+
+Inspect the actual available packages and internal Artifactory environment before adding dependencies.
+
+Do not download unsupported packages from external websites.
+
+13. Knowledge Base and Qdrant integration
+
+Reuse the existing Qdrant infrastructure and ingestion services.
+
+Improve retrieval using existing semantic and hybrid search capabilities.
+
+The current chatbot uses basic keyword retrieval and truncates results.
+
+Do not preserve that limitation.
+
+The assistant should retrieve relevant records with:
+
+- Source metadata.
+- Object names and types.
+- Relevant code references.
+- Freshness information.
+- Provenance.
+- Retrieval confidence where available.
+
+Use live repository inspection when current code behaviour must be verified.
+
+Use SQL MCP for appropriate database-level inspection.
+
+Do not claim that Jira or SharePoint ingestion exists if it is not implemented.
+
+Keep conversation memory separate from project knowledge.
+
+14. Audio and voice technical architecture
+
+Inspect the available internal services and supported libraries before choosing speech providers.
+
+Implement modular interfaces for:
+
+- Speech-to-text.
+- Text-to-speech.
+- Audio session management.
+- Audio streaming.
+- Voice activity/end-of-speech detection.
+- Optional wake-word detection.
+
+The voice layer must not contain its own separate reasoning engine.
+
+It must send recognized text to the common ASEA assistant core and receive the same assistant responses used by chat.
+
+Support streaming audio where the selected services allow it.
+
+If streaming TTS or STT is not supported by available infrastructure, implement the best practical fallback and clearly document the limitation.
+
+Do not introduce an unsupported external dependency.
+
+The voice architecture must support future provider changes without rewriting the conversation engine.
+
+15. Persistence and database design
+
+Inspect the current SQLite models and migration setup.
+
+Implement suitable persistent records for:
+
+- Users.
+- Conversations.
+- Messages.
+- Conversation summaries.
+- Investigations.
+- Investigation tasks.
+- Agent executions.
+- Findings.
+- Evidence references.
+- Tool execution records.
+- Permission grants.
+- Approval and revocation events.
+- Voice preferences.
+
+Use proper primary keys, relationships and indexes.
+
+Persist investigation states and execution metadata.
+
+Do not store private chain-of-thought.
+
+Persist useful concise progress, task results, evidence, errors and timing information.
+
+Preserve existing conversation history where practical.
+
+Add a safe migration path.
+
+Do not delete existing user data during schema changes.
+
+16. Future multi-user security
+
+The application currently runs locally.
+
+Prepare the architecture for future authenticated multi-user deployment.
+
+Requirements:
+
+- Real authentication.
+- Server-derived user identity.
+- Per-user conversation isolation.
+- Per-user investigation isolation.
+- Per-user permissions.
+- Per-user voice preferences.
+- Per-user model preferences.
+- Secure secret management.
+- Audit logs.
+- Concurrent user support.
+- Resource isolation.
+
+Do not rely on "whoami" as the identity for all future users.
+
+Do not trust a browser-supplied user ID.
+
+Do not expose plaintext API keys or tokens.
+
+Until real authentication and isolation are implemented, keep the unauthenticated development backend bound to localhost.
+
+17. API and event contract design
+
+Design clean API contracts for:
+
+- Conversation creation and management.
+- Sending messages.
+- Selecting the single assistant model.
+- Starting voice sessions.
+- Receiving voice transcripts.
+- Receiving assistant responses.
+- Starting investigations.
+- Reading investigation status.
+- Reading agent/task details.
+- Streaming investigation events.
+- Cancelling investigations.
+- Approving and denying resource permissions.
+- Revoking permissions.
+- Managing voice settings.
+
+Use appropriate Pydantic schemas.
+
+Ensure the Angular frontend consumes the real APIs.
+
+Avoid duplicate APIs that perform the same function.
+
+Implement consistent validation and error handling.
+
+18. Testing requirements
+
+Test the full implementation, not just whether the application compiles.
+
+Conversation tests
+
+- New conversation.
+- Continue old conversation.
+- Follow-up questions.
+- Conversation summary.
+- Recent-message retrieval.
+- Model selection.
+- Switching chat and voice.
+- Preserving investigation context.
+
+Model compatibility tests
+
+- Model supporting function calling.
+- Model without function calling.
+- Model supporting streaming.
+- Model without streaming.
+- Structured output failure.
+- Context-window limits.
+- Model timeout.
+- Provider failure.
+
+Verify that all agents use the same selected reasoning model.
+
+Multi-agent tests
+
+- Direct answer without agents.
+- Single specialist agent.
+- Multiple concurrent agents.
+- Dependent tasks.
+- Worker failure.
+- Partial results.
+- Retry.
+- Timeout.
+- Cancellation.
+- Recovery after interruption.
+- Synthesis of conflicting findings.
+- Concurrency limits.
+
+Prove actual parallel execution using timestamps or test instrumentation.
+
+Voice tests
+
+- Push-to-talk.
+- Start/stop listening.
+- Speech transcription.
+- Assistant speech output.
+- Interrupt assistant speech.
+- Hands-free mode.
+- Voice settings persistence.
+- Switching between voice and chat.
+- Follow-up questions in voice.
+- Voice session interruption.
+- Investigation progress while speaking.
+- Audio provider failure.
+- Microphone permission denial.
+- Wake-word behaviour if implemented.
+
+Permission tests
+
+- Deny folder access.
+- Allow folder access.
+- Scope enforcement.
+- Parent-directory access rejection.
+- Sibling-directory access rejection.
+- Permission expiry.
+- Permission revocation.
+- Direct backend access without approval.
+- Continue other permitted investigations after denial.
+
+UI tests
+
+- Chat layout.
+- Full-screen voice layout.
+- Orb state changes.
+- Waveform behaviour.
+- Live transcript.
+- Agent progress.
+- Stop investigation.
+- Voice interruption.
+- Conversation history.
+- Model selector.
+- Permission dialog.
+- Light theme.
+- Dark theme.
+- Accent themes.
+- Responsive behaviour.
+- Markdown and code rendering.
+
+Do not claim tests passed unless they actually ran.
+
+19. Mandatory implementation workflow — complete all phases in one continuous effort
+
+This is a large implementation. Work carefully, but do not stop after every phase and wait for my approval.
+
+Follow this sequence:
+
+Phase 1 — Investigate and plan
+
+Inspect all relevant existing code.
+
+Verify the actual architecture.
+
+Identify reusable components, obsolete components, database changes, API changes, security requirements, UI requirements and implementation dependencies.
+
+Create a concrete implementation plan.
+
+Do not stop after producing the plan.
+
+Phase 2 — Conversation and context foundation
+
+Implement:
+
+- Improved conversation persistence.
+- Correct history loading.
+- Context management.
+- Conversation summaries.
+- Single selected model.
+- Model capability handling.
+- Chat/voice shared session design.
+
+Run relevant tests.
+
+Phase 3 — Tool gateway and security
+
+Implement:
+
+- Central tool registry.
+- Specialist-specific tool access.
+- Read-only enforcement.
+- Resource scopes.
+- Audit logging.
+- Secure configuration handling.
+
+Test security restrictions.
+
+Phase 4 — Multi-agent orchestration
+
+Implement:
+
+- Investigation planner.
+- Task graph.
+- Concurrent worker execution.
+- Separate worker contexts.
+- Dependency scheduler.
+- Structured results.
+- Aggregation.
+- Synthesis.
+- Retries.
+- Cancellation.
+- Persistence and recovery.
+
+Verify actual parallel execution.
+
+Phase 5 — Streaming and progress
+
+Implement:
+
+- SSE event system.
+- Event contracts.
+- Progress persistence.
+- Live agent status.
+- Partial findings.
+- Real stop/cancel behaviour.
+- Reconnection and recovery.
+
+Phase 6 — Local resource permissions
+
+Implement:
+
+- Resource access provider.
+- Folder/file selection.
+- Permission dialog.
+- Allow/deny.
+- Backend enforcement.
+- Revocation.
+- Expiry.
+- Audit trail.
+
+Test direct backend access restrictions.
+
+Phase 7 — Chat UI redesign
+
+Implement the complete new ASEA chat workspace.
+
+Connect it to the real backend, conversation APIs and streaming events.
+
+Phase 8 — Jarvis-like voice assistant
+
+Implement:
+
+- Full-screen voice mode.
+- Animated central orb.
+- Listening/speaking states.
+- Waveform.
+- Live transcription.
+- Assistant speech output.
+- Interruptions.
+- Push-to-talk.
+- Hands-free mode.
+- Voice settings.
+- Voice-to-chat continuity.
+- Live investigation status during voice sessions.
+
+Do not leave the voice UI as a static mockup or placeholder.
+
+If an audio provider is unavailable, implement the modular integration and clearly report the specific missing dependency or limitation. Do not fake speech functionality.
+
+Phase 9 — Full integration and testing
+
+Connect all components.
+
+Run backend tests, frontend tests, linting, type checks and production builds.
+
+Start the application and verify complete end-to-end flows.
+
+Test actual chat, actual voice where services are available, actual concurrent agents, actual progress events and actual permission enforcement.
+
+Fix issues before declaring completion.
+
+20. Execution rules
+
+- Investigate first, then implement.
+- Complete all phases consecutively in this implementation run.
+- Do not ask me to approve each phase.
+- Do not stop after preparing the plan.
+- Do not wait for confirmation between phases.
+- Do not use the Qwen Delegate skill.
+- Do not use a model-specific orchestration mechanism.
+- Do not create separate reasoning-model selectors for agents.
+- Do not create fake agents.
+- Do not create fake progress.
+- Do not create a fake voice UI.
+- Do not claim microphone, wake-word, STT or TTS support without verifying actual functionality.
+- Do not bypass resource permissions.
+- Do not expose write operations through the assistant.
+- Do not silently access local files.
+- Do not expose secrets.
+- Do not remove unrelated ASEA features.
+- Do not introduce dependencies unavailable in the internal environment.
+- Keep the application runnable throughout implementation.
+- Use the existing project conventions where appropriate.
+- Make maintainable, modular changes.
+- If an individual feature is blocked by a genuine dependency or platform limitation, document it and continue with independent phases.
+- Do not hide failures or mark incomplete features as implemented.
+
+21. Final acceptance criteria
+
+The implementation is complete only when the following are demonstrated:
+
+1. ASEA has one unified assistant identity.
+2. The user can select exactly one reasoning model.
+3. That selected model is used by the planner, all agents and synthesizer.
+4. The user can interact through chat.
+5. The user can enter a full-screen Jarvis-like voice interface.
+6. Voice and chat share the same conversation and context.
+7. Voice supports natural interaction and interruption where the available audio infrastructure permits.
+8. ASEA can create multiple specialist workers.
+9. Independent workers execute concurrently in the backend.
+10. Dependent tasks execute in the correct order.
+11. Results are combined into one evidence-backed answer.
+12. Live agent progress is displayed in both chat and voice modes.
+13. Users can genuinely stop investigations.
+14. Conversation history and summaries persist.
+15. The Knowledge Base and Qdrant are integrated properly.
+16. Tool access is controlled centrally.
+17. Read-only restrictions are enforced by the backend.
+18. Local folder access requires explicit permission.
+19. Permission denial genuinely blocks access.
+20. The application has a polished light and dark UI.
+21. The application remains ready for future authenticated multi-user deployment.
+22. Tests demonstrate the implemented behaviour rather than only compilation.
+
+22. Final report
+
+After completing all phases, provide a detailed implementation report containing:
+
+- Existing architecture findings.
+- Final architecture.
+- Exact files created.
+- Exact files modified.
+- Existing modules reused.
+- Existing modules replaced or retired.
+- Database changes and migration details.
+- API endpoints created or changed.
+- Agent execution architecture.
+- Evidence of real concurrent execution.
+- Model-selection and capability-handling behaviour.
+- Chat functionality.
+- Voice functionality.
+- Audio providers and actual supported features.
+- Permission implementation.
+- Security enforcement.
+- UI components and design system.
+- Tests actually executed and their results.
+- Build and runtime verification.
+- Remaining limitations.
+- Any manual configuration required.
+
+Do not report a feature as complete merely because its files or UI exist. Verify the actual execution path.
+
+The final target is a single, intelligent ASEA assistant that users can either talk to naturally like a Jarvis-style assistant or use through a powerful technical chat interface, with the same reasoning model, context, memory, tools and real parallel investigation system behind both experiences.
