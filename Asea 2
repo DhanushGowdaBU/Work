@@ -1,698 +1,322 @@
-ASEA – Complete Knowledge Base UI Redesign, Database Intelligence and Code Indexing Workflow
+Complete Technical Discovery: Existing ASEA Chatbot, Qwen Delegate, Conversation History, Context Management and AI Architecture
 
-I want you to completely analyze, redesign and improve the existing Knowledge Base functionality in ASEA.
+I am planning to replace the existing chatbot in NYBOSS ASEA with a much more capable intelligent engineering assistant named ASEA.
 
-This is not just a UI styling task. I want you to understand the existing backend architecture, frontend implementation, Qdrant storage, database indexing, Bitbucket code chunking, model configuration and execution flow before making any changes.
+Before designing or implementing the replacement, I want you to thoroughly understand and document everything we have already developed.
 
-The objective is to create a professional, well-organized Knowledge Base management workspace where users can configure database indexing, source-code indexing, model selection, database-to-code intelligence, live execution monitoring and source-specific data management.
+This is a discovery and technical assessment task ONLY.
 
-IMPORTANT: Do not immediately start changing files. First perform a complete investigation and prepare an implementation plan. Then implement the approved architecture consistently throughout the frontend and backend.
+Do not modify any code, configuration, database, UI, or existing functionality. Do not implement anything.
+
+Your job is to inspect the actual project and explain how everything currently works.
+
+1. Existing Chatbot: Complete Architecture
+
+First, thoroughly investigate the existing chatbot.
+
+Explain:
+
+1. Where the chatbot is implemented in the Angular frontend and Python backend.
+2. Its complete architecture and execution flow.
+3. Which LLM/model we use and how Qwen is integrated.
+4. How model configuration, API calls, prompts and responses are managed.
+5. How streaming responses work, if supported.
+6. How the frontend communicates with the backend.
+7. Which APIs, services, classes and functions are involved.
+8. How errors, timeouts, retries and failed model calls are handled.
+9. What chatbot capabilities have already been implemented.
+10. Which existing components and services are reusable.
+
+Trace an actual user message from the frontend all the way through the backend, model invocation, tools (if any), response processing and final UI rendering.
+
+2. Conversation History and Context Management — Extremely Important
+
+I particularly want a detailed explanation of how we maintain conversation history and context.
+
+Investigate the actual implementation and answer:
+
+Conversation management
+
+- How are conversations created?
+- Does each conversation have a unique ID?
+- Where are conversations stored?
+- Are they stored in SQL Server, SQLite, JSON files, browser storage, memory, or somewhere else?
+- What information is saved for every conversation?
+- How are individual messages stored?
+- Are user and assistant messages stored separately?
+- Are timestamps, message IDs, status and metadata maintained?
+- How does conversation history load when the user reopens the chatbot?
+- Can users continue an older conversation?
+- How are conversations renamed, deleted or cleared?
+- Is there any conversation search functionality?
+
+Context construction
+
+- When the user sends a new message, how does the backend construct the prompt?
+- Does it retrieve all previous messages?
+- Is there a maximum conversation-history window?
+- How are previous user messages and assistant responses included?
+- Are system instructions, project information and tool descriptions included?
+- Does the chatbot remember information from earlier messages?
+- How does it understand follow-up questions such as:
+  "Explain this stored procedure."
+  "Which tables does it use?"
+  "What about the second table?"
+- Does it use conversation summaries or simply append previous messages?
+- How is context maintained when the model's context window becomes large?
+
+Memory and summarization
 
----
+- Do we currently have short-term memory?
+- Do we have long-term memory?
+- Are conversation summaries generated?
+- If summaries exist, when and how are they generated?
+- Are older messages removed, compressed or retained?
+- Does the chatbot maintain any user-specific or project-specific memory?
+- Does it retrieve previous conversation information from Qdrant?
+- Is there any distinction between conversation memory and the Knowledge Base?
+
+Context isolation
+
+- Can one conversation accidentally receive information from another conversation?
+- Is context isolated per user or session?
+- How are concurrent conversations handled?
+- Are there any risks of duplicated messages, stale context or inconsistent history?
 
-PHASE 1 – UNDERSTAND THE EXISTING IMPLEMENTATION
+For every answer, identify the actual database tables, models, schemas, files, functions and APIs involved.
 
-Before writing code, inspect the actual repository.
+3. Qwen Delegate: Complete Investigation
 
-Frontend:
-
-- Settings page component and HTML/template.
-- Settings page TypeScript.
-- Existing Taiga UI implementation and theme configuration.
-- Settings store/service.
-- Model configuration and model-fetching APIs.
-- Environment and database dropdown implementations.
-- Existing progress indicators, polling and cancellation mechanisms.
-- Existing API clients, interfaces and types.
-
-Backend:
-
-- services/knowledge_service.py
-- knowledge/vector_store.py
-- knowledge/embedding_pipeline.py
-- knowledge/ingestion.py
-- services/database_knowledge_service.py
-- services/source_code_knowledge_service.py
-- Code reference indexing implementation.
-- SQL Server discovery and integration.
-- Database Knowledge API.
-- Source Code Knowledge API.
-- Settings API.
-- Knowledge API.
-- Bitbucket integration.
-- Qdrant initialization and storage configuration.
-- Job status, cancellation and checkpoint implementations.
-
-Trace the complete execution path for every existing button in the current Knowledge Base settings page.
-
-Understand which APIs are already available, which operations are asynchronous, how progress is reported and how the frontend obtains the latest status.
-
-Do not assume that an endpoint supports an operation just because a similar endpoint exists.
-
-Document:
-
-1. Existing functionality.
-2. Existing API contracts.
-3. Existing data structures.
-4. Existing model configuration.
-5. Existing limitations.
-6. What can be reused.
-7. What requires backend enhancement.
-8. What requires new frontend functionality.
-
-Do not unnecessarily rewrite working services.
-
-PHASE 2 – PRESERVE THE EXISTING KNOWLEDGE ARCHITECTURE
-
-The Knowledge Base currently uses a single shared Qdrant collection:
-
-Collection: asea_knowledge
-
-Vector dimensions: 1024
-
-Distance: COSINE
-
-Default embedding model: bge-m3-ITG.
-
-Storage is local and must use the existing centralized data-directory configuration.
-
-Preserve the following knowledge sources:
-
-1. database object
-2. source code
-3. sql procedure / sql view
-4. verity knowledge
-5. verity project knowledge
-6. document and other supported sources.
-
-Do not introduce separate Qdrant collections for database and code merely to simplify the UI.
-
-Preserve:
-
-- Deterministic point IDs.
-- Content hashing.
-- Deduplication.
-- Incremental indexing.
-- Fingerprinting.
-- Revision-based source-code synchronization.
-- Existing payload structure.
-- Existing payload indexes.
-- Mass-deletion safeguards.
-- No-delete-on-partial-failure behavior.
-- Single-job locking.
-- Cooperative cancellation.
-- Checkpoint recovery.
-
-The current Qdrant implementation has a local-client-per-storage-folder constraint. Do not create multiple independent local clients for the same storage directory.
-
-Also preserve the existing distinction between semantic embeddings and hash-based fallback embeddings.
-
-Never silently mix incompatible embedding dimensions or models in the same collection. If embedding model migration is necessary, design a controlled migration/reindex mechanism.
-
-PHASE 3 – COMPLETE KNOWLEDGE BASE UI REDESIGN
-
-Completely reorganize the existing Knowledge Base settings page.
-
-Use the already installed Taiga UI components and existing ASEA theme system.
-
-Do not introduce another UI library.
-
-The UI must be modern, professional, clean, responsive and consistent in both light and dark modes.
-
-Avoid:
-
-- Excessive empty space.
-- Large unnecessary cards.
-- Repeated information.
-- Overly bright buttons.
-- Too many borders.
-- Unnecessary tables and grids.
-- Excessive gradients.
-- Unorganized form controls.
-- Long descriptions that make the page difficult to navigate.
-
-Use proper spacing, visual hierarchy, section headers, concise descriptions, icons, status indicators and contextual help.
-
-The page should contain these four main sections.
-
-SECTION 1 – VECTOR DATABASE
-
-Keep this at the top.
-
-Display:
-
-- Qdrant connection status.
-- Storage location.
-- Collection name.
-- Total indexed points.
-- Vector dimensions.
-- Distance metric.
-- Current embedding model.
-- Storage usage, if available.
-
-Use actual backend values.
-
-The storage path must be informational and must not accidentally change the backend storage directory.
-
-Display the embedding model separately from the knowledge analysis model.
-
-Provide a clear explanation:
-
-Embedding model:
-Converts text into numerical vectors for semantic search and retrieval.
-
-Knowledge analysis model:
-Understands database definitions and relevant server-side implementation to generate functional and technical descriptions.
-
-Use the existing model configuration API.
-
-Do not hardcode available models.
-
-If model selection is supported, persist the configuration correctly and ensure the selected model is actually used by the backend.
-
-Changing an embedding model must trigger dimension compatibility validation and an appropriate migration/reindex warning where necessary.
-
-SECTION 2 – BUILD KNOWLEDGE
-
-This should be the main interactive section.
-
-Organize the configuration into clear steps.
-
-STEP A – Environment and Database Selection
-
-Provide:
-
-Environment dropdown.
-
-Use existing supported environment configurations.
-
-Add a separate Fetch Databases button.
-
-Expected interaction:
-
-1. User selects an environment.
-2. User clicks Fetch Databases.
-3. Show loading state.
-4. Fetch available databases through the existing backend API.
-5. Display returned databases dynamically.
-6. Allow individual database selection.
-7. Provide Select All / Deselect All.
-8. Show the number of available and selected databases.
-
-Do not hardcode database names.
-
-When the environment changes, invalidate the old database list and selections.
-
-Handle API errors, unavailable environments, empty results and connection failures.
-
-Allow multiple individual databases or all available databases.
-
-STEP B – Select Knowledge Sources
-
-Provide three clearly differentiated selectable options.
-
-OPTION 1: DATABASE ONLY
-
-Indexes the selected SQL Server databases.
-
-Includes:
-
-- Database discovery.
-- Table metadata.
-- View metadata and definitions.
-- Stored procedure definitions.
-- Function definitions.
-- Trigger metadata.
-- Business purpose.
-- Technical purpose.
-- Dependencies.
-- Code-reference discovery where available.
-
-OPTION 2: CODE ONLY
-
-Indexes the selected Bitbucket server repository and branch.
-
-Includes:
-
-- Repository discovery.
-- Branch selection.
-- Source-code retrieval.
-- File discovery.
-- Code chunking.
-- Embedding generation.
-- Qdrant ingestion.
-- Incremental synchronization.
-
-OPTION 3: DATABASE + CODE
-
-This is the combined workflow.
-
-The execution order must be:
-
-1. Database discovery and indexing.
-2. Server-side repository indexing.
-3. Database-object-to-code relationship analysis/enrichment.
-4. Final Qdrant verification.
-
-Do not execute both pipelines simultaneously when the required order is database first and code second.
-
-Clearly explain the differences between the three options.
-
-When Database Only is selected, hide irrelevant repository configuration.
-
-When Code Only is selected, hide irrelevant database selection.
-
-When Database + Code is selected, display both configurations.
-
-The selection controls must be mutually understandable and must not produce conflicting configurations.
-
-STEP C – Bitbucket Repository Configuration
-
-Show this section when code indexing is selected.
-
-Provide:
-
-- Repository dropdown.
-- Branch dropdown.
-- Refresh repositories.
-- Refresh branches.
-- Repository information.
-- Last indexed commit.
-- Last successful synchronization.
-
-Fetch actual repositories and branches through the existing Bitbucket integration.
-
-Respect the existing repository allowlist.
-
-Do not allow arbitrary repositories that the backend does not support.
-
-Use the existing source-code chunking implementation initially:
-
-- 60-line windows.
-- 12-line overlap.
-- Existing content-size limits.
-- Existing file-size and file-count limits.
-- Revision-based incremental synchronization.
-
-Do not change chunking behavior unnecessarily.
-
-STEP D – MODEL CONFIGURATION
-
-Provide two clearly separated model selectors.
-
-1. Knowledge Analysis Model.
-2. Embedding Model.
-
-Fetch models using the existing Models settings configuration.
-
-Do not create another model registry.
-
-The Knowledge Analysis Model is responsible for generating database-object explanations and analyzing relevant server implementation.
-
-The Embedding Model is responsible for converting content into vectors.
-
-Display:
-
-- Model name.
-- Model provider.
-- Model role.
-- Vector dimensions for embedding models.
-- A short explanation of what the selected model does.
-
-Only show models that are compatible with the relevant task.
-
-If the existing backend does not support dynamically selecting the analysis model, investigate and implement the necessary configuration/API changes.
-
-Ensure the selected analysis model is passed to the actual generation operation, not merely saved in the frontend.
-
-Do not assume the embedding model and analysis model are interchangeable.
-
-STEP E – CONFIGURATION SUMMARY
-
-Before execution, show a compact summary containing:
-
-- Selected environment.
-- Selected databases.
-- Number of databases.
-- Selected indexing mode.
-- Repository.
-- Branch.
-- Knowledge analysis model.
-- Embedding model.
-- Expected execution stages.
-
-Provide a clear Build Knowledge Base button.
-
-Disable it when mandatory configuration is missing or an incompatible job is running.
-
-PHASE 4 – DATABASE AND SERVER CODE INTELLIGENCE
-
-This is a major requirement.
-
-I do not want the Database Knowledge Base to store only basic object metadata and a generic LLM-generated purpose.
-
-I want ASEA to understand how database objects are actually used in the NYBOSS server-side implementation.
-
-Inspect the existing code-reference indexing implementation first.
-
-Extend it rather than duplicating functionality.
-
-The intended flow is:
-
-1. Discover database objects from SQL Server.
-2. Retrieve their metadata and definitions.
-3. Generate or update their business and technical purpose.
-4. Discover actual references in the server repository.
-5. Identify relevant service classes, methods, data-access code and SQL execution paths.
-6. Analyze relevant implementation code using the selected knowledge analysis model.
-7. Enrich the corresponding database-object knowledge record.
-8. Store searchable, evidence-backed information in Qdrant.
-
-For example, for a stored procedure, the system should try to identify:
-
-- Which server-side class calls it.
-- Which method invokes it.
-- Whether it is executed through direct SQL, a repository, an ORM or another mechanism.
-- Which parameters are passed, when verifiable.
-- How the returned data is consumed, when verifiable.
-- Which business operation it participates in.
-- Relevant source files.
-- Relevant line ranges.
-- Related database tables and dependencies.
-
-Apply similar analysis to tables, views and other supported objects.
-
-Important correctness requirements:
-
-- A database object must still be indexed even if no server-side reference is found.
-- Clearly indicate when no reference exists.
-- Never invent code references.
-- Never assume that matching names prove a relationship.
-- Use actual code evidence.
-- Distinguish verified facts from LLM-generated interpretations.
-- Keep source paths and line references.
-- Do not analyze unrelated server files for every object.
-- Avoid sending unnecessary repository content to the LLM.
-- Reuse existing fingerprinting and incremental analysis.
-
-Store concise searchable knowledge, not entire repository files or unnecessarily large SQL definitions.
-
-Keep live SQL Server detail retrieval as the authoritative source for current schema information.
-
-Do not create duplicate database-object records during enrichment. Update the existing record using its stable identity.
-
-PHASE 5 – LIVE EXECUTION MONITOR
-
-This is mandatory.
-
-After clicking Build Knowledge Base, display a dedicated live execution panel.
-
-Do not show only a spinner.
-
-For database indexing, display:
-
-- Current environment.
-- Current database.
-- Current schema.
-- Current object name.
-- Current object type.
-- Objects discovered.
-- Objects processed.
-- New objects.
-- Updated objects.
-- Unchanged objects.
-- Failed objects.
-- Current processing stage.
-- Embedding progress.
-- Qdrant ingestion progress.
-
-For code indexing, display:
-
-- Repository.
-- Branch.
-- Current file.
-- Files discovered.
-- Files processed.
-- Files skipped.
-- Chunks generated.
-- Chunks inserted.
-- Chunks updated.
-- Chunks removed.
-- Embedding progress.
-- Errors.
-
-For combined indexing, show separate database and code progress panels and an overall workflow indicator.
-
-Show clear stages such as:
-
-Database:
-
-- Discovering objects.
-- Reading metadata.
-- Retrieving definitions.
-- Analyzing purpose.
-- Discovering code references.
-- Generating embeddings.
-- Updating Qdrant.
-
-Code:
-
-- Connecting to Bitbucket.
-- Fetching repository changes.
-- Discovering files.
-- Reading source files.
-- Generating chunks.
-- Generating embeddings.
-- Updating Qdrant.
-
-Enrichment:
-
-- Resolving object references.
-- Analyzing relevant implementation.
-- Updating object knowledge.
-- Verifying stored records.
-
-These stages must reflect actual backend execution.
-
-Do not fabricate percentages, counts, filenames or progress messages.
-
-If existing backend APIs cannot provide the required information, implement proper job-progress reporting.
-
-Use existing polling and cancellation mechanisms where possible.
-
-Provide:
-
-- Cancel.
-- Refresh status.
-- Expand execution details.
-- View errors.
-- Final execution summary.
-
-Cancellation must preserve the existing safety mechanisms and must not leave the index in an inconsistent state.
-
-PHASE 6 – KNOWLEDGE MANAGEMENT AND DATA CLEANUP
-
-Add a dedicated Knowledge Management section.
-
-Display statistics separately for:
-
-- Database objects.
-- Source-code chunks.
-- SQL statement knowledge.
-- Verity knowledge.
-- Other supported sources.
-
-Use actual Qdrant payload filters and statistics.
-
-Provide the following cleanup options:
-
-1. Clear selected database knowledge.
-2. Clear all database knowledge.
-3. Clear selected repository knowledge.
-4. Clear all source-code knowledge.
-5. Clear entire Knowledge Base.
-
-The source-specific cleanup must preserve all unrelated sources in the shared collection.
-
-Examples:
-
-Clearing database knowledge must not remove source-code chunks or Verity knowledge.
-
-Clearing one repository must not remove another repository's knowledge.
-
-Clearing all knowledge must remove all intended source records and reset corresponding ingestion checkpoints safely.
-
-Use existing delete-by-filter and delete-by-source implementations.
-
-Never implement a source-specific clear operation by calling the global clear() method.
-
-Add confirmation dialogs.
-
-Before confirmation, display the exact target and expected record count whenever available.
-
-Keep Clear Entire Knowledge Base inside a visually separate Danger Zone.
-
-Do not allow conflicting indexing and cleanup jobs.
-
-PHASE 7 – BACKEND API AND STATE MANAGEMENT
-
-Inspect the existing APIs and reuse them wherever possible.
-
-Potentially required enhancements:
-
-- Environment/database discovery.
-- Source-selection configuration.
-- Analysis-model selection.
-- Embedding-model selection.
-- Combined indexing orchestration.
-- Object-to-code enrichment.
-- Detailed job progress.
-- Source-specific statistics.
-- Source-specific cleanup.
-- Job cancellation and status.
-
-Do not create unnecessary duplicate endpoints.
-
-Maintain consistent request/response schemas.
-
-Ensure the backend validates all requested environments, databases, repositories, branches and models.
-
-Ensure model failures, SQL connection failures, Bitbucket failures, embedding failures and Qdrant failures are reported accurately.
-
-Do not mark a build successful when an important stage has failed.
-
-Preserve partial-failure safety.
-
-Ensure frontend state remains consistent after refresh or navigation.
-
-If a build is already running, the UI should recover its current status from the backend instead of incorrectly displaying an idle state.
-
-Persist configuration only through the appropriate existing settings mechanism.
-
-PHASE 8 – DESIGN AND RESPONSIVENESS
-
-The final interface should look like a polished enterprise developer tool.
-
-Use the existing Taiga UI implementation.
-
-Make proper use of:
-
-- Select components.
-- Multi-select components.
-- Buttons.
-- Cards or panels.
-- Progress indicators.
-- Status badges.
-- Confirmation dialogs.
-- Tooltips.
-- Tabs or collapsible sections where useful.
-
-Ensure all components work correctly in both light and dark modes.
-
-Do not apply the same dark background and white text to every element in dark mode.
-
-Use the actual ASEA theme tokens.
-
-Keep the main Build Knowledge workflow prominent.
-
-Place secondary operations and destructive actions away from the primary workflow.
-
-The page should be easy to understand for someone who has never seen the backend architecture.
-
-Avoid unnecessary grids and tables because this page is primarily a configuration and monitoring workspace.
-
-PHASE 9 – TESTING AND VERIFICATION
-
-After implementation, thoroughly test the entire workflow.
-
-Frontend:
-
-- Environment selection.
-- Fetch databases.
-- Individual database selection.
-- Select all.
-- Deselect all.
-- Environment changes.
-- Database Only.
-- Code Only.
-- Database + Code.
-- Repository selection.
-- Branch selection.
-- Model fetching.
-- Model selection.
-- Configuration validation.
-- Build button.
-- Progress rendering.
-- Cancellation.
-- Refresh.
-- Error display.
-- Cleanup confirmations.
-- Light theme.
-- Dark theme.
-- Responsive layouts.
-
-Backend:
-
-- Database discovery.
-- Individual database builds.
-- Multiple database builds.
-- All-database builds.
-- Source-code indexing.
-- Combined execution order.
-- Object-to-code enrichment.
-- Model selection propagation.
-- Embedding dimension validation.
-- Qdrant insertion and updates.
-- Duplicate prevention.
-- Incremental indexing.
-- Failed-stage handling.
-- Cancellation.
-- Recovery after refresh/restart.
-- Source-specific deletion.
-- Complete reset.
-- Preservation of Verity and unrelated knowledge.
-
-Verify that all displayed statistics correspond to actual backend data.
-
-Verify that the combined workflow does not produce duplicate database-object records or duplicate code chunks.
-
-Check for API contract mismatches, race conditions, incorrect polling, stale UI state, unhandled exceptions and memory/resource issues.
-
-Run the existing tests and add appropriate tests for newly implemented behavior.
-
-Do not introduce breaking changes to the chatbot, Verity, existing Knowledge APIs or other ASEA functionality.
-
-FINAL EXPECTATION
-
-I expect a complete, working Knowledge Base redesign, not just a frontend mockup.
-
-First provide a detailed analysis of the existing implementation and your proposed changes.
-
-Then implement the frontend and backend changes.
-
-After implementation, provide:
-
-1. Summary of the redesigned UI.
-2. Components changed or created.
-3. Backend services changed.
-4. APIs added or modified.
-5. Database and code execution flow.
-6. Model configuration behavior.
-7. Progress monitoring implementation.
-8. Cleanup behavior.
-9. Tests executed and their results.
-10. Any remaining limitations.
-
-IMPORTANT FINAL RULES:
-
-- Do not replace working backend functionality with dummy implementations.
-- Do not hardcode environments, databases, repositories, branches or models.
-- Do not create fake progress.
-- Do not duplicate indexing logic.
-- Do not silently change the Qdrant schema or collection.
-- Do not break existing knowledge consumers.
-- Do not claim functionality is implemented unless it has actually been tested.
-
-Prioritize correctness, maintainability, usability and a clean enterprise UI.
-
-The end result should make ASEA's Knowledge Base a proper database-and-code intelligence management workspace.
+Now investigate the existing Qwen Delegate implementation in depth.
+
+Do not assume it is equivalent to a standard Qwen sub-agent feature. Inspect our actual implementation.
+
+Explain:
+
+1. What Qwen Delegate is in our ASEA application.
+2. Where it is implemented.
+3. How it receives tasks.
+4. How tasks are interpreted and delegated.
+5. How agents or child tasks are created.
+6. How agent prompts are generated.
+7. Whether agents have separate contexts.
+8. Whether they share conversation history or receive selected context.
+9. Whether multiple agents can run concurrently.
+10. Whether execution is sequential, parallel or both.
+11. How agents select their tools.
+12. How agents access Qdrant, SQL MCP, Jira, Bitbucket and other integrations.
+13. How results are returned to the parent agent.
+14. How the parent agent combines results.
+15. Whether there is a final synthesis stage.
+16. Whether agents can delegate to other agents.
+17. How task dependencies are managed.
+18. Whether retries, cancellation, timeouts and failure recovery exist.
+19. Whether there are limits on the number of agents or concurrent tasks.
+20. How execution status and progress are exposed to the frontend.
+
+Also investigate:
+
+- Agent configuration and registration.
+- Model selection for parent and child agents.
+- Token and context-window management.
+- Tool permissions.
+- Logging and debugging.
+- Error handling.
+- Task IDs and execution IDs.
+- Result persistence.
+- Whether delegated tasks can be resumed.
+- Whether results are stored in conversation history.
+
+Very important: Show me an actual execution trace of Qwen Delegate. Follow the code from the initial request to task creation, agent execution and final result aggregation.
+
+Clearly identify which capabilities are implemented and which are only partially implemented or absent.
+
+4. Existing Integrations and Tool Architecture
+
+Investigate every integration currently used by the chatbot and Qwen Delegate.
+
+Include:
+
+- Qwen model integration.
+- Qdrant vector database.
+- Knowledge Base.
+- SQL MCP server.
+- Jira.
+- Bitbucket Data Center.
+- SharePoint or documentation access, if integrated.
+- Local file access, if implemented.
+- Any other MCP servers, APIs or tools.
+
+For each integration explain:
+
+- Where it is configured.
+- Which backend module calls it.
+- Whether the chatbot can access it directly.
+- Whether Qwen Delegate agents can access it.
+- How authentication works.
+- How results are formatted.
+- Whether it supports read-only access.
+- Whether there are existing permission checks.
+
+Also explain whether tools are exposed through a common gateway or called directly by individual services.
+
+5. Existing Knowledge Base and Qdrant Relationship
+
+Investigate how the chatbot currently uses the Knowledge Base and Qdrant.
+
+Explain:
+
+- How documents and technical information are indexed.
+- How retrieval works.
+- How chunks and metadata are structured.
+- How searches are performed.
+- Whether results are injected into the model's context.
+- Whether the chatbot can distinguish retrieved knowledge from live repository information.
+- Whether Qwen Delegate can independently query the Knowledge Base.
+- Whether conversation history is ever mixed with Knowledge Base content.
+
+Do not assume that the planned database-object Knowledge Base functionality is already implemented. Verify the actual current state.
+
+6. Frontend Architecture
+
+Investigate the existing chatbot UI.
+
+Explain:
+
+- Angular components and services.
+- Conversation history UI.
+- Message rendering.
+- Markdown and code rendering.
+- Streaming response rendering.
+- Loading and thinking indicators.
+- Stop/cancel functionality.
+- Message actions.
+- Tool execution status.
+- Error states.
+- Settings and model configuration.
+- Responsive layout.
+- Existing voice or audio capabilities, if any.
+
+Identify which components could be reused in the new ASEA assistant.
+
+7. Backend Architecture and Data Flow
+
+Document the complete backend architecture.
+
+Identify:
+
+- Main application entry points.
+- Chatbot routes and APIs.
+- Conversation services.
+- LLM clients.
+- Qwen Delegate modules.
+- Agent execution modules.
+- Tool registry.
+- MCP clients.
+- Database connections.
+- Persistence layer.
+- Event and streaming mechanisms.
+- Background tasks.
+- Configuration and environment variables.
+
+Show the actual request and response flow.
+
+Include a Mermaid architecture diagram and a separate sequence diagram where useful.
+
+8. Security, Permissions and Future Deployment
+
+Our current application runs locally, but we plan to deploy ASEA to a shared server in the future so multiple users can access it.
+
+Investigate the existing security model.
+
+Explain:
+
+- Authentication and authorization.
+- Whether users and sessions are isolated.
+- How credentials and tokens are stored.
+- How local filesystem access is currently handled.
+- Whether tools can perform write operations.
+- Whether SQL access is read-only.
+- Whether Jira and Bitbucket permissions are restricted.
+- Whether agent tool permissions can be configured separately.
+
+Also assess what would need to change to support:
+
+1. Multiple users accessing ASEA from a shared server.
+2. Per-user conversation history and memory.
+3. Secure local file access.
+4. Permission popups before accessing local folders or protected resources.
+5. Permission requests that clearly explain what is being accessed and why.
+6. User-specific approval, denial and revocation.
+7. Read-only enforcement at the backend and tool level.
+
+Do not implement these features. Just explain the current state and the architectural changes that would eventually be necessary.
+
+9. Existing Features, Limitations and Reusable Components
+
+Provide a complete inventory:
+
+Area| Existing implementation| Current capability| Reusable?| Missing improvements
+Chatbot| | | | 
+Conversation history| | | | 
+Context management| | | | 
+Memory| | | | 
+Qwen integration| | | | 
+Qwen Delegate| | | | 
+Parallel agents| | | | 
+Qdrant| | | | 
+Knowledge Base| | | | 
+SQL MCP| | | | 
+Jira| | | | 
+Bitbucket| | | | 
+Local files| | | | 
+Voice| | | | 
+Streaming| | | | 
+Permissions| | | | 
+
+Identify duplicate implementations, overlapping modules, unused code and potential architectural problems.
+
+10. Final Deliverable
+
+Prepare a detailed technical report with these sections:
+
+1. Existing chatbot overview.
+2. Existing architecture diagram.
+3. Actual chatbot execution flow.
+4. Conversation history and persistence architecture.
+5. Context construction and memory management.
+6. Qwen Delegate architecture.
+7. Actual parallel/sequential delegation behaviour.
+8. Integration and tool architecture.
+9. Knowledge Base and Qdrant integration.
+10. Angular frontend architecture.
+11. Python backend architecture.
+12. Security and permission model.
+13. Multi-user server deployment readiness.
+14. Reusable components and capabilities.
+15. Existing limitations and technical debt.
+16. Recommendations for the future ASEA assistant architecture.
+
+For every important technical statement, include:
+
+- Actual file path.
+- Class or function name.
+- Relevant API endpoint, where applicable.
+- Database table or configuration, where applicable.
+
+Use diagrams to make the architecture and execution flows understandable.
+
+Strict instructions
+
+- This is a discovery-only task.
+- Do not edit, create, delete or refactor any files.
+- Do not change database contents or configuration.
+- Do not install dependencies.
+- Do not introduce a new agent framework.
+- Do not assume that a feature exists because a filename or comment suggests it.
+- Follow actual execution paths and verify implementation.
+- Clearly label findings as IMPLEMENTED, PARTIALLY IMPLEMENTED, NOT IMPLEMENTED or NOT VERIFIED.
+- If something cannot be established from the code, explicitly say so.
+- Do not give me a generic architecture explanation. I want to understand the exact system we have already built.
+
+At the end, provide a concise executive summary explaining exactly what we already have, what can be reused, and what needs to be redesigned for the new ASEA assistant.
