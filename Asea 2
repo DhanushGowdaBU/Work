@@ -1,203 +1,93 @@
-I want to change how microphone access works in NYBOSS ASEA.
+I want to create a small standalone Electron desktop application to test whether Electron can successfully integrate with and access the microphone on this company Windows laptop.
 
-Current problem
+Before implementation, check the available Node.js, npm and Electron versions and verify whether the required packages are available in our internal Artifactory. Do not download anything from public package registries or modify the existing project.
 
-Our ASEA Voice interface currently depends on the browser's microphone API ("navigator.mediaDevices.getUserMedia()").
+1. Create a small Electron application
 
-However, Microsoft Edge has a centrally managed "AudioCaptureAllowed" policy that blocks browser microphone access on my company laptop.
+Create a separate project in a new directory. Do not modify any existing application or project.
 
-I want you to explore and implement an alternative approach using Python to capture microphone audio directly from the local machine, instead of depending on Edge's browser microphone API.
+Use Electron with a simple HTML, CSS and JavaScript/TypeScript interface.
 
-The idea is to use a Python audio service that can access the microphone independently of the browser, provided Windows and company security policies permit it.
+2. Implement microphone functionality
 
-1. First, analyse the existing ASEA implementation
+Create a clean interface with:
 
-Before making changes:
+- Start Microphone button.
+- Stop Microphone button.
+- Microphone device selector.
+- Refresh Devices button.
+- Start Recording button.
+- Stop Recording button.
+- Play Recording button.
+- Clear Recording button.
 
-- Understand the existing Angular Voice interface.
-- Analyse the FastAPI backend.
-- Identify the existing speech-to-text, LLM response generation and text-to-speech implementations.
-- Understand how voice conversations currently communicate with the backend.
-- Identify all existing voice features and preserve them.
-- Identify which components currently depend on browser microphone access.
+3. Test actual microphone access
 
-Do not remove or rebuild unrelated ASEA functionality.
+Use Electron's supported microphone permission handling and "navigator.mediaDevices.getUserMedia()".
 
-2. Implement Python-based microphone capture
+Implement the required permission handlers correctly.
 
-Investigate and use an appropriate Python audio library.
+When I click Start Microphone:
 
-Consider:
+- Request microphone access.
+- Access the actual microphone.
+- Display whether the microphone is connected.
+- Show the selected microphone device.
+- Display a live audio-level indicator using actual incoming audio.
+- Handle permission errors and device errors clearly.
 
-- "sounddevice"
-- "PyAudio"
-- "PortAudio"
+When I click Start Recording, record my actual voice. Allow me to stop the recording and play it back.
 
-Choose the most suitable option based on compatibility with our Windows environment.
+Do not consider the test successful just because a permission prompt appears. I must be able to speak into the microphone, record my voice and hear the recording through playback.
 
-Implement a dedicated local Python audio service responsible for:
+4. Test different scenarios
 
-1. Detecting available microphone devices.
-2. Listing available audio input devices.
-3. Selecting the appropriate microphone.
-4. Starting and stopping microphone capture.
-5. Capturing audio continuously in small chunks.
-6. Streaming captured audio to the ASEA backend.
-7. Handling microphone errors, unavailable devices and permission failures.
-8. Releasing microphone resources correctly when recording stops.
+Test:
 
-Do not simply record an entire audio file and upload it after recording. Support continuous audio streaming so the assistant can work naturally.
+- First-time microphone permission.
+- Permission allowed and denied.
+- Microphone device selection.
+- Starting and stopping microphone capture.
+- Recording and playback.
+- Restarting the application.
+- Missing or disconnected microphone.
+- Capture failures and recovery.
 
-3. Integrate it into the existing ASEA application
+Display useful error messages and capture the exact error details.
 
-I want this to work through the existing ASEA Voice interface.
+5. Security and implementation
 
-The expected flow:
+Use:
 
-1. The user opens ASEA and navigates to Voice.
-2. The Angular frontend checks whether the local Python audio service is running.
-3. If it is unavailable, show a clear message explaining that the local audio service needs to be started.
-4. When the user clicks Start Listening, Angular communicates with the local Python service.
-5. Python captures microphone audio.
-6. Audio chunks are streamed to the ASEA backend.
-7. The backend performs speech recognition and obtains the user's transcript.
-8. The existing ASEA assistant processes the transcript using its existing LLM and orchestration implementation.
-9. ASEA generates a response.
-10. The existing TTS functionality converts the response into speech.
-11. The Angular Voice interface displays the response and plays the generated audio.
+- "contextIsolation: true"
+- "nodeIntegration: false"
+- A restricted preload script.
+- Proper Electron microphone permission handling.
+- Only the permissions required for this test.
 
-The user should not have to manually record audio, save files and upload them for every conversation.
+Do not expose unrestricted Node.js APIs to the renderer.
 
-4. Voice interaction requirements
+6. Test continuous microphone capture
 
-Preserve the natural Jarvis-like interaction we want for ASEA.
+After basic recording works, check whether the application can continuously receive microphone audio without repeatedly starting and stopping the capture stream.
 
-Implement:
+Investigate whether we can later use this for live speech recognition and automatic end-of-speech detection. Do not implement a complete AI assistant or integrate any LLM yet.
 
-- Start listening.
-- Stop listening.
-- Live listening indicator.
-- Speech transcription.
-- Assistant thinking state.
-- Assistant speaking state.
-- Continuous conversation.
-- Automatic spoken responses.
-- Proper handling of pauses and silence.
-- Interruption/barge-in support where technically possible.
-- Clear microphone connection and error states.
+7. Final report
 
-Importantly, stopping microphone capture must not automatically cancel an ongoing ASEA investigation. Keep microphone controls and investigation cancellation as separate operations.
+After running the application and testing it on this actual laptop, report:
 
-Do not simulate live listening or display fake transcription.
+1. Electron and Chromium versions.
+2. Packages used and their Artifactory availability.
+3. Whether microphone permission was granted.
+4. Whether actual microphone audio was captured.
+5. Whether recording and playback worked.
+6. Whether continuous capture worked.
+7. Errors encountered and their causes, where identifiable.
+8. Any remaining restrictions.
 
-5. Communication architecture
+Mark each test PASS, FAIL, BLOCKED or NOT TESTED.
 
-Design the integration cleanly.
+Do not claim success without actually testing microphone recording and playback.
 
-Use a dedicated local Python audio service and an appropriate communication mechanism, such as WebSocket, for streaming audio.
-
-Keep responsibilities separated:
-
-Angular frontend
-
-- Voice UI.
-- Audio service connection status.
-- Listening controls.
-- Transcript display.
-- Assistant response display.
-- Audio playback.
-
-Local Python audio service
-
-- Microphone discovery.
-- Microphone selection.
-- Audio capture.
-- Audio chunk streaming.
-- Connection management.
-
-Existing ASEA backend
-
-- Speech recognition.
-- Conversation management.
-- LLM processing.
-- Existing investigation orchestration.
-- TTS generation.
-- Returning assistant responses.
-
-Reuse existing ASEA services wherever possible. Do not unnecessarily duplicate speech recognition, LLM or TTS implementations.
-
-6. Security and permissions
-
-This is an internal company application, so implement this carefully.
-
-- Do not attempt to bypass Windows microphone permissions or company endpoint policies.
-- Do not access the microphone without an explicit user action.
-- Show clear microphone status.
-- Stop capture immediately when the user stops listening.
-- Release audio resources properly.
-- Do not expose unrestricted local file or system access.
-- Validate local service connections.
-- Protect WebSocket communication.
-- Do not expose unauthenticated local endpoints that allow arbitrary users or websites to control microphone capture.
-- Handle browser-origin restrictions and local-service authentication appropriately.
-
-7. Important: Test microphone access on this machine
-
-Do not assume that installing a Python package means microphone access works.
-
-First, create and execute a standalone microphone test that:
-
-1. Detects available input devices.
-2. Attempts to access the selected microphone.
-3. Records actual audio for a few seconds.
-4. Saves a test recording.
-5. Confirms that the recording contains valid audio.
-6. Reports any Windows permission or endpoint security restrictions.
-
-If microphone access fails, identify the actual reason. Do not attempt policy workarounds.
-
-Once this standalone test succeeds, proceed with the ASEA integration.
-
-8. Testing
-
-Test the complete implementation, including:
-
-- Python audio service startup and shutdown.
-- Microphone detection.
-- Microphone selection.
-- Recording and streaming.
-- Speech transcription.
-- Chat and Voice conversation continuity.
-- TTS playback.
-- Continuous listening.
-- Stop listening.
-- Microphone disconnection.
-- Audio service unavailable.
-- Permission denied.
-- WebSocket disconnection and reconnection.
-- Multiple start/stop cycles.
-- No accidental cancellation of ongoing investigations.
-
-Use appropriate automated tests, including Playwright for the Angular Voice UI and Python tests for the audio service and backend integration.
-
-Do not claim microphone functionality works unless actual audio capture has been verified.
-
-9. Final expected result
-
-I want to use ASEA Voice without relying on Edge's browser microphone capture API.
-
-The Python service should capture microphone audio locally and integrate with our existing ASEA conversation pipeline. The Angular interface should continue to provide the complete Voice experience.
-
-Keep the implementation modular, maintainable and consistent with the existing ASEA architecture.
-
-Before finishing:
-
-- Review all modified files.
-- Fix implementation issues.
-- Run relevant tests.
-- Verify that existing Chat functionality remains unaffected.
-- Provide the actual test results.
-- Explain exactly how to start the Python audio service and launch ASEA.
-- Explain how the Angular frontend communicates with the Python service and how audio reaches the existing ASEA backend.
-
-Do not stop at creating a demonstration script. Complete the working integration if microphone access is permitted on this machine.
+The only objective is to build this small Electron application and establish whether it can successfully access and integrate with the microphone on this machine.
