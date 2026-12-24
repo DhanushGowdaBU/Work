@@ -1,1289 +1,203 @@
-ASEA — Complete Assistant Page Refactor, Visual Redesign and Voice Experience
+I want to change how microphone access works in NYBOSS ASEA.
 
-I want you to refactor the entire existing ASEA Assistant page and turn it into a polished, premium AI engineering assistant.
+Current problem
 
-This is a complete redesign and functional refactoring task. Do not just improve the existing CSS, change the theme colours or rearrange a few buttons.
+Our ASEA Voice interface currently depends on the browser's microphone API ("navigator.mediaDevices.getUserMedia()").
 
-I want you to inspect the existing implementation, understand what is currently there, identify outdated and unnecessary elements, redesign the entire assistant experience and implement the new design properly.
+However, Microsoft Edge has a centrally managed "AudioCaptureAllowed" policy that blocks browser microphone access on my company laptop.
 
-I am not providing screenshots or image attachments to you. The visual reference is explained in detail below. Follow the descriptions as the design specification.
+I want you to explore and implement an alternative approach using Python to capture microphone audio directly from the local machine, instead of depending on Edge's browser microphone API.
 
-Do not stop after giving me a plan. Complete the implementation, connect the UI to actual functionality, run tests and fix the issues you discover.
+The idea is to use a Python audio service that can access the microphone independently of the browser, provided Windows and company security policies permit it.
 
----
+1. First, analyse the existing ASEA implementation
 
-PART 1 — Understand the visual direction
+Before making changes:
 
-The intended ASEA experience has five connected visual areas:
+- Understand the existing Angular Voice interface.
+- Analyse the FastAPI backend.
+- Identify the existing speech-to-text, LLM response generation and text-to-speech implementations.
+- Understand how voice conversations currently communicate with the backend.
+- Identify all existing voice features and preserve them.
+- Identify which components currently depend on browser microphone access.
 
-1. Main Chat interface.
-2. Voice interaction interface.
-3. Sources selection panel.
-4. Local-file permission dialog.
-5. Voice settings interface.
+Do not remove or rebuild unrelated ASEA functionality.
 
-These are not five independent applications. They are different parts of one unified ASEA Assistant.
+2. Implement Python-based microphone capture
 
-The design should feel like a premium AI engineering workspace.
+Investigate and use an appropriate Python audio library.
 
-Think of a combination of:
+Consider:
 
-- A modern AI assistant.
-- A sophisticated developer workspace.
-- A clean enterprise application.
-- A natural voice assistant.
+- "sounddevice"
+- "PyAudio"
+- "PortAudio"
 
-The design should be visually interesting without being overloaded.
+Choose the most suitable option based on compatibility with our Windows environment.
 
-Overall appearance
+Implement a dedicated local Python audio service responsible for:
 
-Use a clean, modern, premium visual language.
+1. Detecting available microphone devices.
+2. Listing available audio input devices.
+3. Selecting the appropriate microphone.
+4. Starting and stopping microphone capture.
+5. Capturing audio continuously in small chunks.
+6. Streaming captured audio to the ASEA backend.
+7. Handling microphone errors, unavailable devices and permission failures.
+8. Releasing microphone resources correctly when recording stops.
 
-Colour palette
+Do not simply record an entire audio file and upload it after recording. Support continuous audio streaming so the assistant can work naturally.
 
-Use green as ASEA's brand accent, but do not make the entire application green.
+3. Integrate it into the existing ASEA application
 
-Light theme:
+I want this to work through the existing ASEA Voice interface.
 
-- Very light neutral main background.
-- White or slightly differentiated panels.
-- Dark charcoal text.
-- Muted grey secondary labels.
-- Restrained green accents.
-- Subtle borders.
+The expected flow:
 
-Dark theme:
+1. The user opens ASEA and navigates to Voice.
+2. The Angular frontend checks whether the local Python audio service is running.
+3. If it is unavailable, show a clear message explaining that the local audio service needs to be started.
+4. When the user clicks Start Listening, Angular communicates with the local Python service.
+5. Python captures microphone audio.
+6. Audio chunks are streamed to the ASEA backend.
+7. The backend performs speech recognition and obtains the user's transcript.
+8. The existing ASEA assistant processes the transcript using its existing LLM and orchestration implementation.
+9. ASEA generates a response.
+10. The existing TTS functionality converts the response into speech.
+11. The Angular Voice interface displays the response and plays the generated audio.
 
-- Deep graphite or charcoal main background.
-- Slightly lighter charcoal panels.
-- Muted grey borders.
-- Light grey text.
-- Green accent elements.
-- Clear contrast between the background, panels and interactive surfaces.
+The user should not have to manually record audio, save files and upload them for every conversation.
 
-Avoid:
+4. Voice interaction requirements
 
-- Dark navy/blue backgrounds everywhere.
-- Pure white text for every heading and label.
-- Large green backgrounds.
-- Excessive gradients.
-- Excessive glowing effects.
-- Too many cards.
-- Oversized rounded components.
-- Empty space that makes the application feel unfinished.
+Preserve the natural Jarvis-like interaction we want for ASEA.
 
-Use a consistent spacing system, typography, iconography, component sizing, border radius and interaction states.
+Implement:
 
-The application must look equally polished in both themes.
+- Start listening.
+- Stop listening.
+- Live listening indicator.
+- Speech transcription.
+- Assistant thinking state.
+- Assistant speaking state.
+- Continuous conversation.
+- Automatic spoken responses.
+- Proper handling of pauses and silence.
+- Interruption/barge-in support where technically possible.
+- Clear microphone connection and error states.
 
----
+Importantly, stopping microphone capture must not automatically cancel an ongoing ASEA investigation. Keep microphone controls and investigation cancellation as separate operations.
 
-PART 2 — Refactor the entire existing ASEA Assistant page
+Do not simulate live listening or display fake transcription.
 
-Before implementing anything, inspect every part of the current ASEA Assistant page.
+5. Communication architecture
 
-I specifically do not want the old and unwanted interface elements to remain simply because they already exist.
+Design the integration cleanly.
 
-Audit:
+Use a dedicated local Python audio service and an appropriate communication mechanism, such as WebSocket, for streaming audio.
 
-- Existing assistant header.
-- Existing navigation and tabs.
-- Existing conversation history.
-- Existing model selector.
-- Existing Sources controls.
-- Existing Chat interface.
-- Existing Voice interface.
-- Existing voice controls.
-- Existing settings.
-- Existing investigation panel.
-- Existing popovers and dialogs.
-- Existing buttons and actions.
-- Existing loading and status indicators.
-- Existing styles and duplicate components.
+Keep responsibilities separated:
 
-Create an inventory of the current UI elements.
+Angular frontend
 
-For each element, decide whether to:
+- Voice UI.
+- Audio service connection status.
+- Listening controls.
+- Transcript display.
+- Assistant response display.
+- Audio playback.
 
-1. Keep and improve it.
-2. Rebuild it.
-3. Merge it with another control.
-4. Remove it because it is unnecessary or duplicated.
+Local Python audio service
 
-Do not preserve outdated controls just for backward compatibility.
+- Microphone discovery.
+- Microphone selection.
+- Audio capture.
+- Audio chunk streaming.
+- Connection management.
 
-Do not leave the old chatbot UI hidden somewhere in the new page.
+Existing ASEA backend
 
-Do not create multiple ways to perform the same action unless there is a genuine usability reason.
+- Speech recognition.
+- Conversation management.
+- LLM processing.
+- Existing investigation orchestration.
+- TTS generation.
+- Returning assistant responses.
 
-The final result should feel like one deliberately designed product.
+Reuse existing ASEA services wherever possible. Do not unnecessarily duplicate speech recognition, LLM or TTS implementations.
 
-Important: Removing old UI does not mean deleting useful backend integrations or existing conversation data. Preserve functionality and data while removing obsolete presentation and duplicate implementations.
+6. Security and permissions
 
----
+This is an internal company application, so implement this carefully.
 
-PART 3 — Overall application structure
+- Do not attempt to bypass Windows microphone permissions or company endpoint policies.
+- Do not access the microphone without an explicit user action.
+- Show clear microphone status.
+- Stop capture immediately when the user stops listening.
+- Release audio resources properly.
+- Do not expose unrestricted local file or system access.
+- Validate local service connections.
+- Protect WebSocket communication.
+- Do not expose unauthenticated local endpoints that allow arbitrary users or websites to control microphone capture.
+- Handle browser-origin restrictions and local-service authentication appropriately.
 
-Keep ASEA inside the existing application shell.
+7. Important: Test microphone access on this machine
 
-Do not build a separate standalone application.
+Do not assume that installing a Python package means microphone access works.
 
-The existing global application sidebar must remain.
+First, create and execute a standalone microphone test that:
 
-Replace the old Chatbot navigation entry with:
+1. Detects available input devices.
+2. Attempts to access the selected microphone.
+3. Records actual audio for a few seconds.
+4. Saves a test recording.
+5. Confirms that the recording contains valid audio.
+6. Reports any Windows permission or endpoint security restrictions.
 
-ASEA Assistant
+If microphone access fails, identify the actual reason. Do not attempt policy workarounds.
 
-Use a distinctive assistant icon and a clear active state.
+Once this standalone test succeeds, proceed with the ASEA integration.
 
-Inside the ASEA Assistant page, use the following structure:
+8. Testing
 
-<escape>
-┌─────────────────────────────────────────────────────────────────────┐
-│ Existing global application navigation                              │
-├────────────────┬────────────────────────────────────────────────────┤
-│                │ Assistant header                                   │
-│ Conversation   ├────────────────────────────────────────────────────┤
-│ history        │                                                    │
-│ sidebar        │                                                    │
-│                │                                                    │
-│ New Chat       │        Main Chat / Voice workspace                 │
-│                │                                                    │
-│ Search         │                                                    │
-│                │                                                    │
-│ Recent chats   │                                                    │
-│                │                                                    │
-│                ├────────────────────────────────────────────────────┤
-│                │ Composer / Voice controls                           │
-└────────────────┴────────────────────────────────────────────────────┘
-</escape>The global application sidebar and the assistant conversation sidebar must be independent.
+Test the complete implementation, including:
 
-Suggested desktop proportions:
-
-- Global application sidebar: retain existing dimensions.
-- Conversation sidebar: approximately 270–310 px.
-- Main assistant workspace: remaining available width.
-- Optional investigation panel: approximately 280–340 px when opened.
-
-The investigation panel should not permanently consume space when it is not needed.
-
-On smaller screens, conversation history should become a drawer.
-
----
-
-PART 4 — Conversation history sidebar
-
-Design this as a clean, compact and premium conversation navigation panel.
-
-Header
-
-At the top:
-
-- ASEA brand icon.
-- ASEA name.
-- Small subtitle: AI Engineering Assistant.
-- Collapse icon on the right.
-
-The logo and title should be compact, not oversized.
-
-New Chat
-
-Below the header:
-
-A prominent New Chat button.
-
-Appearance:
-
-- Plus icon.
-- New Chat label.
-- Full-width button.
-- Green accent or restrained primary styling.
-- Clear hover and pressed states.
-
-Behaviour:
-
-- Start a new conversation.
-- Preserve existing conversations.
-- Focus the message composer.
-- Do not overwrite the previous conversation.
-
-Search
-
-Below New Chat:
-
-A compact search field.
-
-- Search icon.
-- Placeholder: Search conversations...
-- Clear icon when populated.
-
-Support debounced searching and useful empty results.
-
-Conversation list
-
-Group conversations by:
-
-- Today.
-- Yesterday.
-- Previous 7 days.
-- Older.
-
-Each conversation row should show:
-
-- Small conversation icon.
-- Conversation title.
-- Three-dot menu on the right.
-
-Use a subtle selected background for the active conversation.
-
-Do not turn each row into a large card.
-
-Mandatory rename and delete options
-
-Every conversation must have a three-dot menu.
-
-Menu options:
-
-Rename
-
-- Pencil icon.
-- Open an inline editable title or small dialog.
-- Prepopulate the current title.
-- Show Save and Cancel.
-- Enter saves.
-- Escape cancels.
-- Prevent empty titles.
-- Persist the title through the backend.
-
-Delete
-
-- Trash icon.
-- Destructive text colour.
-- Open a confirmation dialog before deletion.
-
-Confirmation dialog:
-
-Title: Delete conversation?
-
-Description: This conversation and its saved messages will be permanently deleted. This action cannot be undone.
-
-Buttons:
-
-- Cancel.
-- Delete conversation.
-
-After successful deletion:
-
-- Remove the conversation from the list.
-- If it is active, open a new chat.
-- Ensure associated messages are handled correctly.
-- Do not leave orphaned investigation state.
-
-A failed operation must show an error and preserve the conversation.
-
-Do not modify the first user message to rename a conversation. Use a proper conversation title field.
-
----
-
-PART 5 — Assistant header and controls
-
-The assistant header must be compact, clean and consistently positioned.
-
-Left side
-
-- ASEA identity.
-- Current conversation title or ASEA Assistant label.
-- Small real status indicator where relevant.
-
-Right side
-
-Place the following controls in this order:
-
-1. Chat / Voice mode selector.
-2. Model selector.
-3. Sources button.
-4. Optional assistant settings menu if genuinely necessary.
-
-Do not add unnecessary buttons to the header.
-
-Chat / Voice selector
-
-Use a compact segmented control.
-
-Two options:
-
-- Chat — message icon.
-- Voice — microphone icon.
-
-Make the active mode visually clear.
-
-Switching modes must preserve the same conversation ID, transcript and investigation state.
-
-Model selector
-
-A compact dropdown.
-
-Show:
-
-- Selected model name.
-- Small model icon.
-- Dropdown indicator.
-
-The dropdown should show the actual configured reasoning models.
-
-Each model may have a short description.
-
-Do not hardcode imaginary models.
-
-There should be one selected reasoning model for the entire assistant. Do not add separate model selectors for individual workers.
-
----
-
-PART 6 — Sources panel
-
-Place the Sources button beside the model selector.
-
-When clicked, open a polished popover or side panel.
-
-The panel should have:
-
-Title: Sources
-
-Description: Choose which connected sources ASEA can use in this conversation.
-
-Display five source rows:
-
-1. Bitbucket
-
-- Repository/code icon.
-- Description: Search repositories, branches and source code.
-
-2. Jira
-
-- Issue/ticket icon.
-- Description: Find issues, descriptions and related information.
-
-3. SQL Server
-
-- Database icon.
-- Description: Inspect database metadata and perform approved read-only queries.
-
-4. Knowledge Base
-
-- Knowledge/search icon.
-- Description: Retrieve indexed database and code knowledge.
-
-5. Local Files
-
-- Folder icon.
-- Description: Search files and folders you have explicitly permitted.
-
-Each row should include:
-
-- Source icon.
-- Source name.
-- Short description.
-- Enable/disable toggle.
-- Connection status where applicable.
-
-Use a clear visual distinction between enabled and disabled sources.
-
-Source selection is conversation-specific and must persist.
-
-Backend enforcement is mandatory. A disabled source must not be accessed by the assistant.
-
-Enabling Local Files must not grant unrestricted filesystem access.
-
----
-
-PART 7 — Chat interface
-
-The Chat interface should be the central workspace.
-
-It should be clean, spacious and comfortable for long engineering conversations.
-
-A. Welcome screen
-
-When a new conversation is empty, show a centred welcome experience.
-
-Use a compact ASEA brand symbol with a subtle green accent.
-
-Heading:
-
-How can I help you today?
-
-Supporting text:
-
-I can investigate NYBOSS repositories, database objects, Jira issues and permitted files to help you understand and solve engineering problems.
-
-Below this, display four suggestion cards in a balanced two-column layout on desktop:
-
-Understand a screen
-
-- Explore the implementation of a NYBOSS screen.
-- Window/layout icon.
-
-Analyse a stored procedure
-
-- Understand its logic and database dependencies.
-- Database icon.
-
-Investigate a Jira issue
-
-- Review an issue and trace related implementation.
-- Ticket icon.
-
-Explore a repository
-
-- Find relevant code and understand its behaviour.
-- Code icon.
-
-Cards should have:
-
-- Small icon.
-- Short title.
-- One-line description.
-- Subtle border or surface.
-- Hover background and slight visual feedback.
-
-Do not make the cards enormous or colourful.
-
-On mobile, stack them appropriately.
-
-Clicking a suggestion should start the corresponding request through the real assistant flow.
-
-B. Message area
-
-After the first message, the welcome content disappears.
-
-Show a scrollable conversation area.
-
-User messages:
-
-- Visually distinct.
-- Subtle surface background.
-- Comfortable padding.
-- Right-aligned or otherwise clearly differentiated.
-
-ASEA messages:
-
-- Use the available reading width.
-- Do not wrap the entire response in a giant card.
-- Use clear typography and structured formatting.
-
-Support:
-
-- Markdown headings.
-- Lists.
-- Tables.
-- Code blocks.
-- Inline code.
-- Links.
-- Citations.
-- Repository references.
-- SQL snippets.
-- Investigation findings.
-
-Each ASEA response should have a small action row where appropriate:
-
-- Copy.
-- Regenerate, if supported.
-- View sources, if available.
-- More actions, if useful.
-
-Do not clutter every response with unnecessary controls.
-
-C. Investigation panel
-
-Provide a collapsible right-side investigation panel.
-
-When opened, it should display:
-
-- Current task.
-- Active work items.
-- Completed work items.
-- Failed work items.
-- Repositories examined.
-- Database objects examined.
-- Jira issues examined.
-- Knowledge Base results.
-- Sources used.
-- Findings.
-
-Use compact sections and clear status indicators.
-
-Only show real backend information.
-
-Do not invent agent cards or progress percentages.
-
-The panel should remain optional for simple conversations.
-
-D. Chat composer
-
-Position the composer at the bottom of the main workspace.
-
-It should remain visible without covering the messages.
-
-Appearance:
-
-- Wide horizontal container.
-- Neutral surface.
-- Subtle border.
-- Medium rounded corners.
-- Comfortable padding.
-- Clear focus state.
-
-Inside:
-
-Main area:
-
-- Multiline input.
-- Placeholder: Message ASEA...
-- Automatically grows to a sensible maximum height.
-- Scrolls internally after reaching that height.
-
-Bottom toolbar:
-
-- Attachment/local-file action if supported.
-- Small enabled-sources indicator if useful.
-- Send button on the right.
-
-Send button:
-
-- Green accent.
-- Arrow/send icon.
-- Disabled when empty.
-- Clear loading state.
-- Prevent duplicate submissions.
-
-Keyboard:
-
-- Enter sends.
-- Shift + Enter adds a newline.
-
-Do not add unnecessary buttons around the composer.
-
----
-
-PART 8 — Voice interface
-
-Voice mode should feel like a natural conversation with ASEA, not a control dashboard.
-
-It should have a distinct visual identity from Chat mode while remaining part of the same application.
-
-Voice layout
-
-Use this composition:
-
-<escape>
-┌──────────────────────────────────────────────────────────────────────┐
-│ ASEA     Conversation title        Voice status        Settings     │
-├──────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│                    Main voice visualisation                          │
-│                                                                      │
-│                       Animated ASEA orb                              │
-│                                                                      │
-│                    Listening / Thinking / Speaking                   │
-│                                                                      │
-│              Live user transcript and ASEA response                  │
-│                                                                      │
-│                                             Investigation panel      │
-│                                             (collapsible)            │
-│                                                                      │
-├──────────────────────────────────────────────────────────────────────┤
-│ Microphone       Audio status       Change Voice     End Session     │
-└──────────────────────────────────────────────────────────────────────┘
-</escape>The voice screen should use the available space intelligently.
-
-Do not leave an enormous empty area around a tiny orb.
-
-A. Voice visualisation
-
-Place a prominent animated orb in the central area.
-
-Visual design:
-
-- Distinctive central circular shape.
-- Soft green brand accent.
-- Layered translucent rings.
-- Subtle depth and lighting.
-- Smooth waveform or ring animation.
-- Premium appearance.
-
-The orb must respond to actual voice states.
-
-Listening:
-
-- Gentle breathing animation.
-- Microphone waveform responds to input level.
-
-Thinking:
-
-- Subtle processing animation.
-
-Investigating:
-
-- Subtle active rings or movement.
-
-Speaking:
-
-- Waveform reacts to actual TTS output.
-
-Muted:
-
-- Clearly show microphone-muted state.
-
-Error:
-
-- Display a restrained error state.
-
-Do not use excessive neon glow or constant distracting spinning.
-
-B. Voice transcript
-
-Place a readable live transcript area below or near the orb.
-
-Show the user's recognised speech and ASEA's spoken response.
-
-Distinguish:
-
-- Interim transcription.
-- Final user message.
-- ASEA response.
-- Current status.
-
-Example:
-
-User:
-"Can you analyse the collateral reprice screen?"
-
-ASEA:
-"I'll first understand the screen implementation and then trace the related stored procedures and database dependencies."
-
-During investigation:
-
-"Reviewing the relevant repository files..."
-
-Keep the transcript readable. Do not create a large card for every partial speech-recognition result.
-
-The complete transcript must appear in the same conversation when switching to Chat.
-
-C. Continuous natural voice
-
-The user should start a session once.
-
-After that:
-
-1. Microphone becomes active.
-2. ASEA listens continuously.
-3. User speaks.
-4. Speech is transcribed.
-5. ASEA processes the request.
-6. ASEA investigates if needed.
-7. ASEA speaks its response automatically.
-8. ASEA returns to listening.
-
-Do not require the user to repeatedly click Listen and Speak.
-
-Do not create separate primary Listen, Speak or Interrupt buttons.
-
-Voice should feel like an ongoing conversation.
-
-D. Natural barge-in
-
-When ASEA is speaking, the user must be able to start speaking naturally.
-
-Expected behaviour:
-
-- Detect genuine user speech.
-- Stop the current TTS playback immediately or fade it out quickly.
-- Capture the new user speech.
-- Transcribe it.
-- Process the new instruction.
-- Continue the conversation.
-
-Example:
-
-ASEA:
-"The stored procedure retrieves the relevant collateral information and then—"
-
-User:
-"Wait, explain the database joins first."
-
-ASEA should stop speaking and handle the new instruction.
-
-Important: Stopping speech must not automatically cancel the investigation.
-
-Keep these operations separate:
-
-- Stop current audio.
-- Mute microphone.
-- End voice session.
-- Cancel investigation.
-
-Only an explicit Stop Investigation action should cancel backend work.
-
-Use real audio lifecycle handling, VAD, echo cancellation and noise suppression where supported.
-
-Do not let ASEA's own TTS trigger its microphone as user speech.
-
-Do not claim barge-in is implemented if the configured audio services do not support it.
-
----
-
-PART 9 — Five voice choices
-
-I want exactly five initial voice choices in the voice selector.
-
-There should be:
-
-- Two male voices.
-- Two female voices.
-- One robotic voice.
-
-The four natural voices must cover American and Indian accents equally.
-
-Use the following voice catalogue as the intended user-facing design:
-
-<escape>
-┌───────────────────────────────────────────────────┐
-│ Choose ASEA voice                                  │
-│ Select the voice you prefer for conversations.    │
-│                                                   │
-│ MALE                                              │
-│                                                   │
-│  ○ Alex                                           │
-│    Male · American English · Natural              │
-│                                                   │
-│  ○ Arjun                                          │
-│    Male · Indian English · Natural                │
-│                                                   │
-│ FEMALE                                            │
-│                                                   │
-│  ○ Maya                                           │
-│    Female · American English · Natural            │
-│                                                   │
-│  ○ Ananya                                         │
-│    Female · Indian English · Natural              │
-│                                                   │
-│ OTHER                                             │
-│                                                   │
-│  ○ AURA                                           │
-│    Robotic · Synthetic voice                      │
-│                                                   │
-│                                      [Apply]      │
-└───────────────────────────────────────────────────┘
-</escape>These are proposed display names. Use them if the configured TTS provider supports appropriate matching voices. Otherwise, map the same five user-facing choices to the closest available provider voices and document the actual mapping.
-
-Voice characteristics
-
-Alex — Male, American
-
-- Natural conversational voice.
-- Clear pronunciation.
-- Friendly and confident.
-- Suitable for technical explanations.
-
-Arjun — Male, Indian
-
-- Natural Indian English accent.
-- Clear and comfortable pronunciation.
-- Professional but conversational.
-- Should not sound exaggerated or stereotypical.
-
-Maya — Female, American
-
-- Natural conversational voice.
-- Warm, clear and confident.
-- Comfortable for longer explanations.
-
-Ananya — Female, Indian
-
-- Natural Indian English accent.
-- Clear and friendly.
-- Professional and conversational.
-- Should sound natural rather than artificially accentuated.
-
-AURA — Robotic
-
-- Deliberately synthetic/robotic character.
-- Clean electronic voice quality.
-- Understandable and pleasant.
-- Not an unintelligible or excessively distorted effect.
-
-Voice selector appearance
-
-When the user clicks Change Voice:
-
-Open a polished popover or modal.
-
-Group choices into Male, Female and Other.
-
-Each option should show:
-
-- Voice name.
-- Gender/category.
-- Accent or voice type.
-- Short description.
-- Selection indicator.
-- Preview button where supported.
-
-The selected voice should have a subtle green highlight.
-
-When Preview is clicked, play a short sample using the actual configured voice.
-
-Do not fake voice previews.
-
-When the user selects a voice and applies it, update the real TTS configuration.
-
-Persist the selection.
-
-Important accent requirement
-
-The natural voice options must include:
-
-- One American male.
-- One Indian male.
-- One American female.
-- One Indian female.
-
-The fifth voice is the robotic option.
-
-Do not create ten voices by combining every gender with every accent. Keep the five choices above as the initial catalogue.
-
-If the TTS provider has no suitable robotic voice, investigate whether it supports a legitimate synthetic voice or a supported voice transformation. Do not create a fake selector that maps to the same ordinary voice.
-
----
-
-PART 10 — Voice control bar
-
-Keep the primary voice controls compact and easy to understand.
-
-Arrange them as follows:
-
-Left:
-
-- Microphone mute/unmute.
-- Audio device selector if supported.
-
-Centre:
-
-- Actual session status.
-- Small audio activity indicator.
-
-Right:
-
-- Change Voice.
-- Voice Settings.
-- End Session.
-
-Do not clutter the bar with separate Listen, Speak or Interrupt buttons.
-
-Microphone
-
-Use a circular microphone icon button.
-
-- Active: microphone icon.
-- Muted: microphone-off icon.
-
-Show tooltip and accessible label.
-
-Change Voice
-
-Open the five-voice selector described above.
-
-Voice Settings
-
-Open the voice settings interface.
-
-End Session
-
-Stop microphone capture and audio playback, release resources and end the session.
-
-Preserve the conversation and transcript.
-
-Do not delete the conversation.
-
-If an investigation is active, ending the voice session must not automatically cancel the investigation.
-
-Provide a separate investigation cancellation action in the investigation interface.
-
----
-
-PART 11 — Voice settings interface
-
-Create a clean settings dialog or page.
-
-Group options clearly.
-
-Voice
-
-- Selected voice.
-- Change voice.
-- Preview selected voice.
-
-Speech behaviour
-
-- Speech speed.
-- Automatic spoken replies.
+- Python audio service startup and shutdown.
+- Microphone detection.
+- Microphone selection.
+- Recording and streaming.
+- Speech transcription.
+- Chat and Voice conversation continuity.
+- TTS playback.
 - Continuous listening.
-- Barge-in, if supported.
+- Stop listening.
+- Microphone disconnection.
+- Audio service unavailable.
+- Permission denied.
+- WebSocket disconnection and reconnection.
+- Multiple start/stop cycles.
+- No accidental cancellation of ongoing investigations.
 
-Audio
+Use appropriate automated tests, including Playwright for the Angular Voice UI and Python tests for the audio service and backend integration.
 
-- Microphone selection where supported.
-- Audio output selection where supported.
-- Microphone permission status.
+Do not claim microphone functionality works unless actual audio capture has been verified.
 
-Session
+9. Final expected result
 
-- Current session status.
-- Relevant audio errors.
-- Reconnection information where necessary.
+I want to use ASEA Voice without relying on Edge's browser microphone capture API.
 
-Use clear labels and short explanations.
+The Python service should capture microphone audio locally and integrate with our existing ASEA conversation pipeline. The Angular interface should continue to provide the complete Voice experience.
 
-Do not expose unnecessary technical configuration to ordinary users.
+Keep the implementation modular, maintainable and consistent with the existing ASEA architecture.
 
-Do not show unsupported settings.
+Before finishing:
 
----
+- Review all modified files.
+- Fix implementation issues.
+- Run relevant tests.
+- Verify that existing Chat functionality remains unaffected.
+- Provide the actual test results.
+- Explain exactly how to start the Python audio service and launch ASEA.
+- Explain how the Angular frontend communicates with the Python service and how audio reaches the existing ASEA backend.
 
-PART 12 — Local-file permission dialog
-
-When ASEA requires access to a file or folder that has not been permitted, show a proper permission dialog.
-
-Title:
-
-Allow ASEA to access this folder?
-
-Description:
-
-ASEA needs access to this folder to inspect relevant source files and understand the implementation related to your request.
-
-Show:
-
-- Requested path.
-- Why access is needed.
-- Access scope.
-- Duration or persistence, if supported.
-
-Buttons:
-
-- Allow.
-- Deny.
-
-Do not silently access arbitrary folders.
-
-Enabling Local Files in Sources must not grant unrestricted filesystem access.
-
----
-
-PART 13 — Conversation continuity
-
-Chat and Voice must share one conversation.
-
-Example:
-
-1. User starts in Chat.
-2. User asks for screen analysis.
-3. ASEA starts investigating.
-4. User switches to Voice.
-5. The same conversation is loaded.
-6. User asks a follow-up verbally.
-7. ASEA continues the same context.
-8. User switches back to Chat.
-9. All messages and findings remain available.
-
-Persist the same conversation ID across both modes.
-
-Do not create a separate voice history.
-
-Do not duplicate messages when switching modes.
-
-The selected model, enabled sources, transcript and relevant investigation state must remain consistent.
-
----
-
-PART 14 — Investigation experience
-
-Provide an optional right-side panel for longer engineering investigations.
-
-It should display real information:
-
-- Current investigation.
-- Work items.
-- Pending/running/completed/failed states.
-- Repositories examined.
-- Database objects examined.
-- Jira issues examined.
-- Knowledge Base references.
-- Findings.
-- Source references.
-- Errors.
-
-The panel should be compact and collapsible.
-
-Do not make the assistant page look like an operations dashboard.
-
-Only display actual backend activity.
-
-Independent work items should execute concurrently where appropriate through ASEA's own orchestration using asyncio task groups or a bounded worker pool.
-
-Do not use Qwen Delegate, OpenCode headless delegation, Claude subagents or the existing Verity scaffold as the foundation.
-
-The selected reasoning model must be shared across all assistant investigation work.
-
----
-
-PART 15 — Remove unnecessary and outdated options
-
-This is a major requirement.
-
-I do not want the new page to become a collection of every feature that was ever added.
-
-Review the existing assistant and remove outdated or unnecessary UI elements.
-
-In particular:
-
-- Remove duplicate Chatbot and ASEA Assistant navigation.
-- Remove duplicate Chat/Voice navigation controls.
-- Remove redundant voice controls.
-- Remove separate Listen and Speak buttons.
-- Remove a separate Interrupt button from the primary voice controls.
-- Remove outdated settings that are no longer relevant.
-- Remove duplicate model selectors.
-- Remove duplicate Sources controls.
-- Remove decorative buttons without working actions.
-- Remove unused tabs and placeholder sections.
-- Remove redundant status indicators.
-- Remove old chatbot welcome content.
-- Remove obsolete UI components and styles.
-
-Do not remove useful integrations or existing conversation data.
-
-Do not leave old and new implementations active simultaneously.
-
-Consolidate the interface around the design described in this specification.
-
----
-
-PART 16 — Backend and architecture
-
-Inspect the existing backend and reuse appropriate services.
-
-Required integrations:
-
-- Bitbucket read access.
-- Jira read access.
-- SQL Server read-only access.
-- Qdrant Knowledge Base.
-- Local Files with explicit permissions.
-- Existing LLM gateway.
-
-The assistant must not expose write-capable tools.
-
-Enforce source selection and permissions in the backend, not just in Angular.
-
-Ensure conversation records support:
-
-- Conversation ID.
-- Title.
-- Created timestamp.
-- Updated timestamp.
-- Selected model.
-- Enabled sources.
-- Associated messages.
-
-Rename must update the actual title field.
-
-Delete must safely handle associated messages and active investigation references.
-
-Preserve old conversation data during migrations.
-
-Ensure voice transcripts are stored as messages in the same conversation.
-
-Use real backend events for progress and investigation status.
-
-Implement appropriate streaming using the existing architecture or a suitable SSE/WebSocket approach.
-
----
-
-PART 17 — Responsive behaviour
-
-Desktop:
-
-- Conversation sidebar visible.
-- Main workspace uses remaining width.
-- Investigation panel opens when needed.
-
-Tablet:
-
-- Conversation sidebar collapsible.
-- Main workspace adapts.
-- Controls remain accessible.
-
-Mobile:
-
-- History becomes a drawer.
-- Header controls become compact.
-- Sources and model selectors remain usable.
-- Composer stays accessible.
-- Voice orb and transcript fit the screen.
-- Voice controls do not overflow.
-- Dialogs fit the viewport.
-
-Test actual layouts at different viewport sizes.
-
----
-
-PART 18 — Testing
-
-Use Playwright for browser-level testing.
-
-Test all the following.
-
-UI and navigation
-
-- Open ASEA Assistant.
-- Verify old Chatbot navigation is replaced.
-- Open and collapse conversation history.
-- Switch Chat and Voice.
-- Verify the application shell remains intact.
-- Verify responsive layouts.
-
-Conversation management
-
-- New conversation.
-- Open conversation.
-- Search conversation.
-- Rename conversation.
-- Cancel rename.
-- Invalid rename.
-- Delete conversation.
-- Cancel deletion.
-- Confirm deletion.
-- Delete active conversation.
-- Refresh and verify persistence.
-
-Chat
-
-- Send messages.
-- Multiline messages.
-- Keyboard shortcuts.
-- Code blocks and tables.
-- Copy response.
-- Loading states.
-- Backend failure handling.
-
-Sources
-
-- Enable and disable each source.
-- Verify per-conversation persistence.
-- Verify backend enforcement.
-- Verify disconnected-source handling.
-- Verify local-file permissions.
-
-Voice
-
-- Start session.
-- Grant and deny microphone permissions.
-- Test all five voice options where available.
-- Preview each supported voice.
-- Change voice.
-- Change speech speed.
-- Mute and unmute.
-- Automatic spoken replies.
-- Continuous listening.
-- Interrupt ASEA while speaking.
-- Verify TTS stops.
-- Verify new speech is transcribed.
-- Verify an interrupted utterance does not cancel investigation.
-- Explicitly cancel an investigation.
-- End session.
-- Verify resource cleanup.
-- Switch to Chat and verify transcript persistence.
-
-Themes
-
-- Light mode.
-- Dark mode.
-- Contrast.
-- Button states.
-- Dialogs.
-- Popovers.
-- Text readability.
-
-Backend
-
-- Rename persistence.
-- Delete persistence.
-- Conversation/message integrity.
-- Source permissions.
-- Read-only tool restrictions.
-- Voice transcript persistence.
-- Investigation lifecycle.
-
-Do not declare tests passed unless they were actually executed.
-
----
-
-PART 19 — Execution instructions
-
-Work in the following order:
-
-1. Thoroughly inspect the current implementation.
-2. Inventory existing UI components and identify outdated elements.
-3. Understand existing backend APIs and data models.
-4. Create the new design system.
-5. Refactor the entire ASEA Assistant page.
-6. Implement the conversation sidebar and rename/delete operations.
-7. Implement the redesigned Chat interface.
-8. Implement Sources and model selection.
-9. Implement the redesigned Voice interface.
-10. Implement the five voice choices and actual provider mapping.
-11. Implement continuous listening and barge-in where supported.
-12. Implement shared Chat/Voice conversation continuity.
-13. Implement the investigation panel.
-14. Connect all controls to real backend functionality.
-15. Remove obsolete UI and duplicate implementations.
-16. Run Playwright and backend tests.
-17. Fix all discovered issues.
-18. Run the application and inspect the rendered screens.
-
-Do not ask me for approval after each phase.
-
-Make sensible implementation decisions based on the existing architecture.
-
-If an external service or configured provider cannot support a requirement, explain the actual limitation and implement a graceful fallback. Do not create fake functionality.
-
----
-
-PART 20 — Final expected result
-
-I expect the final ASEA Assistant to have:
-
-- A redesigned premium Chat page.
-- A redesigned natural Voice page.
-- A polished conversation history sidebar.
-- Rename and delete actions for every conversation.
-- A clean model selector.
-- A functional Sources panel.
-- A natural five-option voice selector.
-- American and Indian male/female natural voice choices.
-- One robotic voice.
-- Continuous listening.
-- Natural interruption while ASEA speaks.
-- Shared Chat and Voice history.
-- A collapsible investigation panel.
-- Proper local-file permission dialogs.
-- Consistent light and dark themes.
-- Fully working controls.
-- Responsive layouts.
-- Real backend integration.
-- Automated tests.
-
-The final page should feel cohesive, modern and deliberately designed.
-
-Most importantly: refactor the entire existing ASEA Assistant experience rather than layering new components on top of the old interface. Remove the unwanted legacy UI, retain useful functionality and data, and make the new design the single, clean assistant experience.
+Do not stop at creating a demonstration script. Complete the working integration if microphone access is permitted on this machine.
