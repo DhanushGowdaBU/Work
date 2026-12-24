@@ -1,93 +1,509 @@
-I want to create a small standalone Electron desktop application to test whether Electron can successfully integrate with and access the microphone on this company Windows laptop.
+ASEA Voice Improvements + Separate Electron Desktop Application
 
-Before implementation, check the available Node.js, npm and Electron versions and verify whether the required packages are available in our internal Artifactory. Do not download anything from public package registries or modify the existing project.
+I want to improve the existing NYBOSS ASEA application and eventually run it as a Windows desktop application using Electron.
 
-1. Create a small Electron application
+However, there is one very important requirement: Do not directly convert, restructure, or migrate my existing main ASEA repository into an Electron application. I want to maintain my existing project separately and develop the Electron version in a separate copied project folder.
 
-Create a separate project in a new directory. Do not modify any existing application or project.
+Before making any changes, understand the existing implementation thoroughly. Follow the phases below in order.
 
-Use Electron with a simple HTML, CSS and JavaScript/TypeScript interface.
+Phase 1 – Understand the existing ASEA application
 
-2. Implement microphone functionality
+First, inspect and understand the complete existing ASEA project.
 
-Create a clean interface with:
+Our current architecture includes:
 
-- Start Microphone button.
-- Stop Microphone button.
-- Microphone device selector.
-- Refresh Devices button.
-- Start Recording button.
-- Stop Recording button.
-- Play Recording button.
-- Clear Recording button.
+- Angular frontend using Taiga UI.
+- Python backend using FastAPI.
+- Existing assistant and reasoning-model integration.
+- Existing conversation management and history.
+- Bitbucket integration.
+- Jira integration.
+- SQL Server / SQL MCP integration.
+- Qdrant-based Knowledge Base.
+- Local file access and permission handling.
+- Existing investigation and orchestration functionality.
+- Existing chatbot and voice-related implementations.
 
-3. Test actual microphone access
+Do not assume how something works based on filenames. Trace the actual implementation.
 
-Use Electron's supported microphone permission handling and "navigator.mediaDevices.getUserMedia()".
+Understand the existing voice implementation
 
-Implement the required permission handlers correctly.
+We previously explored browser-based microphone access and later experimented with Python-based microphone/audio capture.
 
-When I click Start Microphone:
+Inspect both implementations and establish:
 
-- Request microphone access.
-- Access the actual microphone.
-- Display whether the microphone is connected.
-- Show the selected microphone device.
-- Display a live audio-level indicator using actual incoming audio.
-- Handle permission errors and device errors clearly.
+1. How microphone access currently works.
+2. Whether the Angular application uses browser "getUserMedia()".
+3. What Python audio-capture libraries or implementations have already been introduced.
+4. Whether "sounddevice", PyAudio, WASAPI or any other audio-capture approach is present.
+5. How captured audio is transferred to the backend.
+6. Whether any speech-to-text implementation exists.
+7. Whether any text-to-speech implementation exists.
+8. How voice input currently interacts with the assistant.
+9. What is working, what is incomplete and what is causing limitations.
 
-When I click Start Recording, record my actual voice. Allow me to stop the recording and play it back.
+Identify existing code that can be reused instead of unnecessarily rebuilding everything.
 
-Do not consider the test successful just because a permission prompt appears. I must be able to speak into the microphone, record my voice and hear the recording through playback.
+Do not modify anything during this initial inspection.
 
-4. Test different scenarios
+Phase 2 – Improve voice functionality in the MAIN ASEA repository
+
+All actual ASEA voice functionality improvements must be developed in the existing main repository.
+
+Do not implement the core voice functionality exclusively in the Electron copy.
+
+The objective is to make voice work properly in ASEA, independently of the future Electron desktop wrapper.
+
+2.1 Microphone capture
+
+Investigate the existing browser and Python implementations.
+
+Our company-managed Edge environment has centrally controlled microphone policies. Therefore, do not assume that browser microphone access will always work.
+
+Evaluate suitable alternatives:
+
+- Browser "getUserMedia()".
+- Python "sounddevice".
+- Python PyAudio / PortAudio.
+- Windows WASAPI or other appropriate Windows audio APIs.
+- Other suitable locally available approaches.
+
+Check which approaches actually work in our environment.
+
+Do not attempt to bypass company security policies or Windows privacy controls.
+
+If a local Python audio-capture implementation is necessary, integrate it properly with the existing ASEA architecture.
+
+Avoid running two independent microphone-capture processes simultaneously.
+
+2.2 Speech-to-text (STT)
+
+I want natural, continuous voice recognition rather than repeatedly recording an entire audio file and uploading it.
+
+Investigate the following options:
+
+- Vosk.
+- Faster-Whisper.
+- sherpa-onnx.
+- Other suitable streaming speech-recognition solutions.
+- Approved enterprise/cloud alternatives, if available.
+
+Important distinctions:
+
+- Faster-Whisper is not inherently a native streaming recognition engine. Evaluate chunk-based near-real-time recognition and its latency.
+- Vosk supports streaming recognition and partial results.
+- sherpa-onnx should be investigated for genuine streaming recognition.
+- WhisperX and standard Whisper should not automatically be treated as live streaming solutions.
+
+Evaluate:
+
+- Actual streaming support.
+- Partial transcription.
+- Recognition accuracy.
+- Indian English recognition.
+- Recognition of technical terms such as NYBOSS, database names, stored procedures and programming terminology.
+- Latency.
+- CPU and RAM consumption.
+- Windows compatibility.
+- Offline capabilities.
+- Model availability.
+
+2.3 Artifactory verification
+
+Recheck our approved internal Artifactory repositories before selecting any package or model.
+
+Previously identified packages included:
+
+- faster-whisper
+- vosk
+- whisperx
+- sounddevice
+- PyAudio
+- ctranslate2
+- onnxruntime
+- torch
+- piper-tts
+- imageio-ffmpeg
+- av
+
+Do not assume that installing a Python package also provides its pretrained speech-recognition or speech-synthesis models.
+
+Verify:
+
+1. Whether the required package versions are available.
+2. Whether compatible Windows wheels are available.
+3. Whether the required model files are available internally.
+4. Whether additional native dependencies are required.
+5. Whether the implementation can run completely offline.
+
+For VAD (Voice Activity Detection), evaluate suitable options such as Silero VAD and WebRTC VAD, including their actual package and model availability.
+
+For TTS, evaluate Piper and other approved alternatives.
+
+Do not download packages or models from public websites without approval. Do not change existing package repository configurations.
+
+If a required model is missing, identify the exact model artifact needed and where it must be made available internally.
+
+2.4 Required voice experience
+
+I want ASEA to behave like a natural voice assistant.
+
+The expected workflow:
+
+1. The user opens the Voice page.
+2. The user clicks the microphone button.
+3. ASEA starts listening continuously.
+4. The user speaks naturally.
+5. The transcript appears live while the user is speaking, where supported.
+6. VAD detects when the user has finished speaking.
+7. ASEA automatically processes the recognised speech.
+8. The existing assistant reasoning and orchestration process runs.
+9. ASEA responds with generated speech using TTS.
+10. ASEA resumes listening automatically if continuous listening is enabled.
+
+There must not be a separate Send button that the user needs to press after every sentence.
+
+Implement appropriate buffering, partial transcription, final transcription and end-of-speech detection.
+
+2.5 Barge-in and interruption handling
+
+Implement these as separate operations:
+
+- Stop listening: Stops microphone capture.
+- Stop investigation: Explicitly cancels the ongoing assistant investigation.
+- Barge-in: When ASEA is speaking and the user starts talking, stop the current TTS playback and process the new user speech.
+
+Very important: Barge-in must not automatically cancel an ongoing investigation.
+
+Do not confuse microphone state, TTS playback state and investigation state.
+
+Also consider echo cancellation or playback-aware VAD so ASEA does not recognise its own spoken response as user input.
+
+2.6 Voice configuration
+
+Provide a proper voice settings implementation.
+
+The intended voice options are:
+
+- Alex – Male, American.
+- Arjun – Male, Indian.
+- Maya – Female, American.
+- Ananya – Female, Indian.
+- AURA – Robotic voice.
+
+These are desired voice identities, not assumptions about available models.
+
+Verify whether the selected TTS engine actually provides suitable voices. If a voice is unavailable, clearly report that rather than displaying a fake working option.
+
+Include:
+
+- Voice selection.
+- Voice preview.
+- Speech speed.
+- Automatic spoken replies.
+- Continuous listening.
+- Barge-in setting, if supported.
+- Microphone device selection.
+- Permission and error status.
+
+2.7 Preserve existing ASEA functionality
+
+Do not break or remove existing functionality.
+
+Voice must use the existing assistant reasoning model, conversation context, Sources settings and investigation orchestration.
+
+Chat and Voice must share the same conversation ID and conversation history.
+
+The selected reasoning model should remain consistent across the assistant and its specialist tasks.
+
+Do not introduce Qwen Delegate, OpenCode delegation, Claude subagents or the existing Verity scaffold as the foundation for orchestration.
+
+Keep the existing Python orchestration architecture and use appropriate asynchronous task management where necessary.
+
+The assistant must remain read-only. Do not introduce write-capable SQL, Git, Jira or other tools.
+
+Phase 3 – Validate the main ASEA voice implementation
+
+Before creating the Electron desktop application, test the voice functionality in the main ASEA repository.
+
+Use automated tests where possible, including Playwright for frontend and end-to-end testing.
 
 Test:
 
-- First-time microphone permission.
-- Permission allowed and denied.
-- Microphone device selection.
-- Starting and stopping microphone capture.
-- Recording and playback.
-- Restarting the application.
-- Missing or disconnected microphone.
-- Capture failures and recovery.
+- Microphone permission.
+- Actual microphone capture.
+- Continuous audio capture.
+- Live and final transcription.
+- End-of-speech detection.
+- Automatic assistant processing.
+- TTS generation and playback.
+- Continuous listening after responses.
+- Barge-in.
+- Stop listening.
+- Stop investigation.
+- Microphone disconnection and reconnection.
+- Missing model files.
+- Audio-device changes.
+- Backend failures.
+- Long-running voice sessions.
+- Conversation continuity between Chat and Voice.
 
-Display useful error messages and capture the exact error details.
+Do not mark functionality as passed merely because a button works or a mock response is returned.
 
-5. Security and implementation
+Test actual audio capture and recognition wherever the environment allows it.
 
-Use:
+Fix issues before proceeding.
 
-- "contextIsolation: true"
-- "nodeIntegration: false"
-- A restricted preload script.
-- Proper Electron microphone permission handling.
-- Only the permissions required for this test.
+Phase 4 – Create a completely separate Electron project
 
-Do not expose unrestricted Node.js APIs to the renderer.
+This phase is extremely important.
 
-6. Test continuous microphone capture
+I will provide a destination folder path for the Electron project.
 
-After basic recording works, check whether the application can continuously receive microphone audio without repeatedly starting and stopping the capture stream.
+For example:
 
-Investigate whether we can later use this for live speech recognition and automatic end-of-speech detection. Do not implement a complete AI assistant or integrate any LLM yet.
+"[ELECTRON_PROJECT_DESTINATION_FOLDER]"
 
-7. Final report
+Use the actual path I provide when executing this task.
 
-After running the application and testing it on this actual laptop, report:
+4.1 Copy the existing ASEA project
 
-1. Electron and Chromium versions.
-2. Packages used and their Artifactory availability.
-3. Whether microphone permission was granted.
-4. Whether actual microphone audio was captured.
-5. Whether recording and playback worked.
-6. Whether continuous capture worked.
-7. Errors encountered and their causes, where identifiable.
-8. Any remaining restrictions.
+Create a complete, separate copy of the existing ASEA project inside the destination folder.
 
-Mark each test PASS, FAIL, BLOCKED or NOT TESTED.
+For example:
 
-Do not claim success without actually testing microphone recording and playback.
+Main repository:
+"[EXISTING_ASEA_REPOSITORY]"
 
-The only objective is to build this small Electron application and establish whether it can successfully access and integrate with the microphone on this machine.
+Separate Electron project:
+"[ELECTRON_PROJECT_DESTINATION_FOLDER]"
+
+The Electron project must contain the required frontend, backend, configuration, source files and project structure.
+
+However:
+
+- Do not move the original repository.
+- Do not rename or overwrite the original repository.
+- Do not delete existing files from the original repository.
+- Do not convert the original repository into an Electron project.
+- Do not make Electron-specific changes to the main repository unless they are genuinely required for shared application functionality.
+- Do not create a second, independently evolving version of the assistant logic.
+
+The main repository remains the source of truth for ASEA functionality.
+
+4.2 Keep the two projects independent
+
+The copied project should contain its own Electron-specific files and configuration.
+
+For example:
+
+- Electron main process.
+- Electron preload.
+- Electron application configuration.
+- Electron packaging configuration.
+- Desktop-specific startup and shutdown handling.
+- Desktop-specific IPC.
+- Desktop-specific application lifecycle management.
+
+Do not unnecessarily duplicate or rewrite the Angular application or Python assistant backend.
+
+The Electron application should reuse the existing Angular frontend and Python backend from its copied project.
+
+4.3 Synchronisation strategy
+
+Since actual ASEA development continues in the main repository, establish a reliable way to bring approved changes into the Electron copy.
+
+For example:
+
+- Identify the files and folders shared by both projects.
+- Identify the Electron-only files and folders.
+- Establish a documented, safe synchronisation process.
+- Prevent Electron-specific configuration from being overwritten.
+- Prevent old copied application code from silently replacing newer main-repository code.
+- Preserve local configuration and user data.
+
+Do not blindly copy the entire main repository over the Electron project every time.
+
+If Git is available, assess whether a separate branch, worktree or another controlled approach would be more reliable. Do not change the existing repository's Git history or remotes without approval.
+
+Document the exact workflow for future development.
+
+Important: When I later make changes to voice, STT, TTS, the assistant, UI or other shared ASEA functionality, those changes should be developed in the main repository first. Then the corresponding approved changes should be synchronised into the Electron project and tested there.
+
+Electron-specific changes should remain in the Electron project.
+
+Phase 5 – Build the Electron desktop wrapper
+
+Inside the separate copied project, implement Electron.
+
+Recommended architecture:
+
+- Electron main process: desktop lifecycle, window management, application startup, native integrations and packaging.
+- Electron preload: restricted, secure communication between Electron and Angular.
+- Angular: existing ASEA user interface.
+- Python/FastAPI: existing ASEA backend, assistant logic, voice processing and integrations.
+- Qdrant: existing Knowledge Base functionality.
+
+Do not rewrite the application in another framework.
+
+5.1 Electron security
+
+Implement appropriate security:
+
+- "contextIsolation: true".
+- "nodeIntegration: false".
+- Restricted preload APIs.
+- Controlled IPC channels.
+- Validate IPC messages.
+- Do not expose arbitrary Node.js or filesystem access to Angular.
+- Restrict the local backend to loopback access where appropriate.
+- Use secure authentication/session tokens for local communication.
+- Validate request origins and inputs.
+- Do not expose credentials or secrets to the frontend.
+
+5.2 Angular integration
+
+Build the existing Angular frontend for production and load the generated production assets through Electron.
+
+Do not depend on "ng serve" for the installed desktop application.
+
+Check Angular routing, asset paths and application startup when loaded from the packaged application. Use an appropriate secure loading strategy rather than assuming "file://" will work without changes.
+
+5.3 Python backend integration
+
+The installed desktop application must start and manage its Python backend properly.
+
+Evaluate packaging the Python backend using PyInstaller or another suitable approach.
+
+The installed application should not require users to separately install:
+
+- Python.
+- Node.js.
+- npm.
+- Angular CLI.
+- Electron.
+- Visual Studio.
+
+Bundle the required production runtimes and dependencies appropriately.
+
+Do not bundle unnecessary development dependencies.
+
+5.4 User data
+
+Store application data outside the installation directory.
+
+Preserve:
+
+- Conversations.
+- Conversation history.
+- Qdrant data.
+- User settings.
+- Logs.
+- Required local configuration.
+
+Use appropriate Windows locations such as AppData.
+
+Do not overwrite or delete existing data during upgrades or application restarts.
+
+5.5 Desktop experience
+
+Implement appropriate desktop features:
+
+- Application window.
+- Application icon and name.
+- Minimise, maximise and close.
+- Proper startup and shutdown.
+- System tray, if useful.
+- Notifications, where appropriate.
+- Microphone device handling.
+- Error handling and logging.
+- Backend process monitoring.
+- Graceful shutdown of Python and Electron processes.
+
+The existing ASEA UI and functionality should remain consistent between the normal web development version and Electron desktop version.
+
+Phase 6 – Package and test the Electron application
+
+Create a proper Windows desktop build using Electron Builder or Electron Forge.
+
+The final installer should include:
+
+- Electron runtime.
+- Angular production assets.
+- Electron production dependencies.
+- Packaged Python backend.
+- Required runtime dependencies.
+- Required approved speech models, if permitted and available.
+
+Do not assume that all models or native dependencies can be bundled without testing.
+
+Test:
+
+1. Clean installation.
+2. First application launch.
+3. Backend startup.
+4. Chat functionality.
+5. Voice functionality.
+6. Microphone permissions.
+7. STT and TTS.
+8. Barge-in.
+9. Conversation history.
+10. Qdrant and Knowledge Base.
+11. Bitbucket, Jira and SQL integrations.
+12. Application restart.
+13. Application shutdown.
+14. Data persistence.
+15. Uninstall and reinstall behaviour.
+16. Long-running application stability.
+
+Also verify microphone capture on the actual company laptop. Electron uses its own bundled Chromium runtime, but that does not guarantee that Windows privacy settings or company endpoint controls will permit microphone access.
+
+Do not claim success without testing.
+
+Phase 7 – Final review and documentation
+
+After implementation, provide a clear report covering:
+
+1. Existing ASEA architecture and voice implementation discovered.
+2. What was changed in the main repository.
+3. What voice functionality was implemented.
+4. Which STT, VAD and TTS technologies were selected and why.
+5. Which Artifactory packages and model files were verified.
+6. What was copied into the Electron project.
+7. The Electron architecture implemented.
+8. Files changed in each project.
+9. Synchronisation strategy between the projects.
+10. Build and installer instructions.
+11. Automated and manual test results.
+12. Remaining issues or blockers.
+
+Also provide clear commands to:
+
+- Run the main ASEA application normally.
+- Run the Electron development application.
+- Build the Electron installer.
+- Synchronise approved changes from the main repository.
+- Test the packaged desktop application.
+
+Execution rules
+
+Follow this order strictly:
+
+1. Inspect the existing main ASEA repository.
+2. Understand the existing browser and Python voice implementations.
+3. Verify Artifactory packages and model availability.
+4. Present the proposed voice architecture and findings.
+5. Implement and test voice improvements in the main repository.
+6. Create a complete copy of ASEA in the destination folder I provide.
+7. Implement Electron only in the separate copied project, except for genuinely required shared application changes.
+8. Establish and document the synchronisation strategy.
+9. Package and test the desktop application.
+10. Provide the final implementation and testing report.
+
+Do not skip the inspection stage and immediately start coding.
+
+Do not make assumptions about package availability, model files, microphone permissions or successful functionality.
+
+If an important decision depends on my input, ask me before proceeding. In particular, ask me for the Electron project destination folder if I have not provided it.
+
+The most important requirement is that my main ASEA repository must remain intact and continue to be the primary development repository. The Electron desktop version must be developed separately in the copied project, while receiving the approved application and voice improvements from the main repository.
