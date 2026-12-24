@@ -1,738 +1,1680 @@
-ASEA Assistant — Application Integration, Navigation Fix, UI Redesign and Per-Conversation Connector Controls
+ASEA — Complete Assistant UI/UX Design and Implementation
 
-The new ASEA assistant and voice experience have been implemented, but there are important problems with the current application structure, navigation and UI.
+I want you to design and implement a complete, modern, premium UI/UX for ASEA, our NYBOSS AI Assistant.
 
-I have attached two screenshots showing the current chat screen and voice screen. Inspect those screenshots and compare them with the actual running application.
+This is a complete implementation task, not just a visual redesign. I want you to understand the existing project, plan the architecture, redesign the interface, implement all required interactions, connect the UI to the actual backend functionality, and test everything.
 
-I want you to refine and correct the implementation. Do not simply change CSS colours. Review the application architecture and fix the navigation, component structure, integration and interaction issues properly.
+Important: I am not providing screenshots, mockups or external design references. Everything about the expected design and behaviour is described below. Follow this specification and use your own design judgement to produce a polished result.
 
-The objective is to make ASEA the single replacement for the old chatbot, integrated into the existing NYBOSS ASEA application.
+Do not just give me a plan or recommendations. Inspect the existing application and implement the changes.
 
-1. Replace the old Chatbot completely
+---
 
-We previously developed a chatbot inside NYBOSS ASEA. We have now developed a more advanced assistant with:
+1. First understand the existing application
 
-- Intelligent conversation.
-- Multi-agent investigations.
-- Bitbucket integration.
-- Jira integration.
-- SQL Server and SQL MCP integration.
-- Qdrant Knowledge Base integration.
-- Local file access with permissions.
-- Conversation memory and context.
-- Voice conversations.
-- Full-screen voice mode.
-- Live investigation progress.
+Before making changes, thoroughly inspect the existing ASEA codebase.
 
-The new assistant must replace the old chatbot.
+Understand:
 
-Do not keep two separate assistant experiences.
+- Existing Angular frontend architecture and routing.
+- Existing application layout, global sidebar and navigation.
+- Existing Taiga UI components, styles and theme configuration.
+- Existing Python/FastAPI backend architecture.
+- Existing chatbot implementation, APIs and conversation database.
+- Existing conversation history and message persistence.
+- Existing LLM gateway and model configuration.
+- Existing Bitbucket, Jira, SQL Server and Knowledge Base integrations.
+- Existing local-file access implementation and permission mechanisms.
+- Existing voice/audio functionality, if any.
+- Existing investigation and task execution functionality.
+- Existing application settings and theme handling.
 
-Required changes
+Identify what can be reused, what needs to be modified and what needs to be removed.
 
-1. Inspect the existing sidebar/menu implementation.
-2. Identify the old Chatbot menu entry.
-3. Replace its label and navigation with the new assistant.
-4. Use the name ASEA Assistant in the application menu.
-5. The page heading can simply display ASEA.
-6. The voice interface should be called Voice Mode.
-7. Remove the old chatbot page and its unused frontend components where safe.
-8. Reuse existing conversation history and data where possible.
-9. Migrate or preserve existing conversations if the data model allows it.
-10. Remove duplicate routes, components and services that are no longer needed.
-11. Verify that there is only one primary assistant experience.
+Do not create duplicate services, API endpoints, database tables or integrations if suitable implementations already exist.
 
-Do not delete useful shared services, integrations or conversation data just because they were originally developed for the chatbot.
+Do not assume a feature exists just because a UI component exists. Verify the actual implementation.
 
-The new assistant should own the existing chatbot's role in the application.
+Important architectural decisions
 
-2. Fix the navigation problem — highest priority
+1. ASEA must become the main assistant experience. It should not look like a conventional chatbot.
+2. The existing application shell and global navigation must remain.
+3. Replace the old Chatbot navigation entry with ASEA Assistant. Do not keep two separate entries for Chatbot and ASEA Assistant.
+4. Chat and Voice must be two interaction modes of the same assistant, not two independent applications.
+5. Both modes must share conversations, messages, selected model, enabled sources, investigation state and findings.
+6. Reuse existing integrations wherever possible.
+7. Do not expose write-capable tools through the assistant. Its investigation capabilities must remain read-only.
+8. Do not introduce fake functionality, fake agent activity, fake progress or placeholder interactions.
 
-Currently, when I click the ASEA menu option, the new assistant interface occupies the entire screen and the normal application menu/navigation disappears.
+---
 
-This is incorrect.
+2. Overall design direction
 
-I want ASEA to remain inside the existing application shell.
+I want ASEA to look like a premium, intelligent engineering assistant.
 
-Expected application structure
+The visual direction should combine:
 
-<escape>
-Existing ASEA Application
-│
-├── Application Sidebar
-│   ├── Dashboard
-│   ├── Other existing application sections
-│   ├── ASEA Assistant  ← replaces Chatbot
-│   └── Settings
-│
-└── Main Application Content
-    │
-    └── ASEA Assistant
-        ├── Chat Mode
-        └── Voice Mode
-</escape>Preserve the existing global application navigation.
+- Modern enterprise software.
+- Clean AI-assistant interface.
+- Premium developer-tool aesthetics.
+- Minimal but meaningful visual elements.
+- Clear information hierarchy.
+- Smooth, subtle interactions.
+- Comfortable spacing and typography.
+- A consistent visual language across every screen.
 
-When I click ASEA Assistant:
+Avoid making it look like a basic chatbot with a text box in the middle.
 
-- The existing application sidebar must remain visible.
-- The main content area should display the ASEA chat interface.
-- The active menu item should be highlighted.
-- The application header and existing navigation behaviour should remain consistent.
-- The assistant must not create an independent full-screen application that hides the sidebar.
+Also avoid making it look like a generic administration dashboard.
 
-Voice navigation
+Colour and visual direction
 
-When I click the Voice button inside ASEA:
+Use a refined green-based brand identity for ASEA, but do not make the entire application green.
 
-- Voice Mode should open inside the existing application content area.
-- The global application sidebar should remain accessible.
-- The voice interface should use the available main content area.
-- Provide a clear Back to Chat or Exit Voice control.
-- Provide a clear way to return to the normal application.
-
-Do not remove the application navigation when opening voice mode.
-
-If a genuinely immersive full-screen option is retained, it must be an optional presentation mode, not the default navigation behaviour. It must provide an obvious exit control.
-
-Navigation test cases
-
-1. Open ASEA Assistant from the sidebar.
-2. Verify the sidebar remains visible.
-3. Open Voice Mode.
-4. Verify the sidebar remains available.
-5. Return to Chat.
-6. Navigate to another application section.
-7. Return to ASEA Assistant.
-8. Refresh the page while ASEA Assistant is open.
-9. Refresh while Voice Mode is open.
-10. Use browser Back and Forward.
-11. Collapse and expand the sidebar.
-12. Verify the selected navigation item remains correct.
-
-No screen should trap the user inside the assistant.
-
-3. Complete chat UI redesign
-
-Inspect the attached chat screenshot.
-
-The current design has a large empty dark background, a small welcome message, a weak composer and an unclear hierarchy.
-
-I want a more polished, premium interface.
-
-A. Header
-
-The assistant header should contain:
+Use green as an accent for:
 
 - ASEA identity.
-- A clear indication that the current section is ASEA Assistant.
-- The selected reasoning model.
-- A connector/source configuration control.
-- A button to enter Voice Mode.
-- Any additional controls only when they are genuinely useful.
-
-The model selector currently displays "Loading..." in the screenshot.
-
-Fix this properly.
-
-Expected behaviour:
-
-- Show a loading indicator only while models are genuinely loading.
-- Show the selected model when loaded.
-- Show a clear error if model loading fails.
-- Never leave "Loading..." displayed indefinitely.
-- Do not silently select a different model if the selected model is unavailable.
-
-B. Welcome screen
-
-Improve the welcome screen.
-
-It should contain:
-
-- ASEA branding.
-- A clear heading such as "How can I help you with NYBOSS?"
-- A short explanation of what ASEA can do.
-- A few useful example prompts.
-
-Example prompts:
-
-- Explain Pledge Release.
-- Analyse Collateral Reprice.
-- Trace a screen-to-API flow.
-- Investigate a Jira issue.
-- Explain database dependencies.
-
-Use clean, well-designed suggestion buttons or compact prompt tiles.
-
-Avoid making the welcome content too small or placing it in an excessively large empty area.
-
-The welcome screen should feel intentional and welcoming.
-
-C. Message area
-
-Improve:
-
-- User message presentation.
-- Assistant message presentation.
-- Message spacing.
-- Typography and text hierarchy.
-- Markdown rendering.
-- Code blocks.
-- Tables.
-- Source references.
-- Investigation findings.
-- Loading indicators.
-- Error messages.
-- Partial responses.
-
-Long technical responses should be easy to read.
-
-Avoid excessive cards and containers.
-
-D. Composer
-
-The composer should be visually prominent and comfortable to use.
-
-Include:
-
-- Multiline input.
-- Send button.
-- Microphone button.
-- Voice Mode entry, if not already in the header.
-- Selected model visibility where appropriate.
-- Connector/source configuration access.
-- Stop/cancel control when an investigation is running.
-
-Ensure keyboard behaviour is correct.
-
-Enter should send and Shift+Enter should insert a newline, unless the existing application has an explicitly configured alternative.
-
-The composer should remain accessible at the bottom of the conversation.
-
-E. Conversation history
-
-The existing sidebar/history should be integrated with the new assistant.
-
-Provide:
-
-- New conversation.
-- Recent conversations.
-- Search conversations.
-- Conversation switching.
-- Rename.
-- Delete, if supported.
-- Active conversation highlighting.
-
-Do not create a separate history system for voice.
-
-Chat and voice must use the same conversation ID and history.
-
-4. Add per-conversation connector/source controls
-
-This is a new important requirement.
-
-I want the user to decide which integrations ASEA is allowed to use for each conversation.
-
-For example, sometimes I may want ASEA to investigate using Bitbucket and SQL Server, but not Jira.
-
-In another conversation, I may want it to use Jira, Bitbucket and the Knowledge Base together.
-
-Therefore, provide a clear Sources or Connected Tools control in the chat header or near the composer.
-
-Use a well-designed popover or compact panel.
-
-A. Proposed name
-
-Use:
-
-Sources
-
-The control should make it clear which information sources ASEA can use for the current conversation.
-
-B. Available source controls
-
-Use the actual integrations available in the existing application. Inspect the current implementation before defining the final list.
-
-The initial source list should include:
-
-Source| Purpose
-Bitbucket| Repository, branch, file and code investigation
-Jira| Issues, requirements, comments and related information
-SQL Server| Database metadata and approved read-only queries
-Knowledge Base| Qdrant retrieval and indexed project knowledge
-Local Files| Approved local folders and documents
-Technical Documentation| Available internal documentation sources
-Other integrations| Only if they are genuinely implemented
-
-Each source should have:
-
-- Name.
-- Short description.
-- Enable/disable switch.
-- Connection/availability indication where appropriate.
-- Permission indication where required.
-
-Do not show fake connected statuses.
-
-C. Expected behaviour
-
-Example:
-
-I create a new conversation and open Sources.
-
-I enable:
-
-- Bitbucket.
-- SQL Server.
-- Knowledge Base.
-
-I disable:
-
-- Jira.
-- Local Files.
-
-Now when I ask ASEA to investigate Collateral Reprice:
-
-- ASEA can use Bitbucket.
-- ASEA can use SQL Server.
-- ASEA can use the Knowledge Base.
-- ASEA must not access Jira.
-- ASEA must not access local files.
-
-The backend must enforce these selections.
-
-Do not merely hide disabled connectors in the frontend.
-
-D. Conversation-level persistence
-
-Connector selections must belong to the conversation.
-
-Expected behaviour:
-
-1. Create a new conversation.
-2. Select Bitbucket and SQL Server.
-3. Send a message.
-4. Refresh the browser.
-5. Verify the selections remain.
-6. Open another conversation.
-7. Select Jira and Knowledge Base.
-8. Return to the first conversation.
-9. Verify its original selections remain unchanged.
-
-New conversations should use a sensible configurable default source selection.
-
-Do not silently enable a source that the user explicitly disabled.
-
-E. Behaviour during investigations
-
-If the user disables a source:
-
-- New tasks must not use it.
-- The planner must know it is unavailable.
-- Workers must not invoke its tools.
-- Existing active tasks must follow a clearly defined safe policy.
-- If a required source is disabled, ASEA should explain that limitation.
-
-If the user changes connector selections during an active investigation, do not silently change the permissions of already-running tasks.
-
-Apply changes to future tasks and define a safe policy for active tasks. Where necessary, ask the user whether to apply the change to the current investigation.
-
-F. Important distinction: models versus connectors
-
-Do not confuse connector selection with model selection.
-
-The selected reasoning model determines which model powers ASEA and its specialist workers.
-
-Connector selection determines which tools and information sources ASEA is allowed to use.
-
-There must still be exactly one reasoning-model selection for the entire assistant.
-
-Do not create separate model selectors for Bitbucket, Jira, SQL or individual agents.
-
-Do not silently switch models based on which connector is enabled.
-
-The backend must also check whether the selected model supports the capabilities required by a task.
-
-If a connector is unavailable or disabled, report that clearly.
-
-G. Connector security
-
-- Enforce connector permissions in the backend.
-- Validate the conversation's enabled source list for every tool invocation.
-- Do not trust client-supplied connector settings without backend validation.
-- Keep existing authentication and credentials.
-- Do not expose credentials in the frontend.
-- Maintain read-only assistant access.
-- Keep local file permissions separate from simply enabling the Local Files connector.
-
-Enabling Local Files must not automatically grant access to arbitrary files. The existing resource permission popup and backend access validation must still apply.
-
-H. Connector test cases
-
-1. Enable all available sources.
-2. Disable all sources.
-3. Enable Bitbucket only.
-4. Enable Jira only.
-5. Enable SQL Server only.
-6. Enable Knowledge Base only.
-7. Enable Bitbucket and SQL Server.
-8. Enable Jira and Bitbucket.
-9. Disable Jira and ask a question requiring Jira.
-10. Disable Bitbucket and request source-code analysis.
-11. Disable SQL Server and request database analysis.
-12. Disable Knowledge Base and request project knowledge.
-13. Refresh and verify persistence.
-14. Switch conversations and verify isolation.
-15. Attempt a disabled connector through a direct backend API call.
-16. Change settings during an active investigation.
-17. Connector unavailable.
-18. Connector authentication failure.
-19. Connector permission denied.
-20. New conversation default configuration.
-
-Prove that disabled connectors cannot be called, even through direct API requests or a specialist worker.
-
-5. Full-screen voice interface refinement
-
-Inspect the attached voice screenshot.
-
-The current voice interface has a central ASEA orb, investigation area and bottom controls. Keep the overall concept, but make it more polished and functional.
-
-A. Layout
-
-Use three clearly structured areas within the available main content area:
-
-Top area:
-
-- ASEA · Voice.
-- Current conversation identity where useful.
-- Back to Chat.
-- Exit Voice Mode.
-
-Main area:
-
-- Large central ASEA orb.
-- Current voice state.
-- Live transcript.
-- Assistant response text.
-- Listening and speaking indication.
-
-Side panel:
-
-- Investigation title.
-- Current investigation status.
-- Active workers.
-- Actual activities.
-- Completed tasks.
-- Findings.
-- Errors and permission requests where relevant.
-
-On narrower screens, the side panel should become a collapsible section or drawer.
-
-B. Orb design
-
-The current orb is too simple.
-
-Refine it into a premium animated assistant visual.
-
-Use smooth, restrained animations that correspond to real states:
-
-- Idle.
-- Listening.
-- Understanding.
-- Planning.
-- Investigating.
-- Speaking.
-- Interrupted.
-- Error.
-
-Do not show a speaking animation when audio is not playing.
-
-Do not show an investigating animation when no investigation is active.
-
-The orb should be attractive without excessive glow or distracting effects.
-
-C. Voice controls
-
-The screenshot currently shows:
-
-- Listen.
-- Hold to talk.
-- Interrupt.
-- Sound.
-- Hands-free.
-- Speed.
-- Speak replies.
-
-Improve their visual arrangement.
-
-Use proper icon buttons, labels, tooltips and clear active states.
-
-Make the following functions work:
-
-- Push-to-talk.
-- Hands-free listening.
-- Interrupt spoken response.
-- Mute/unmute.
-- Speaking speed.
-- Auto-speak.
-- Voice selection.
-- Return to chat.
-
-Do not display controls that are not implemented.
-
-D. Voice behaviour
-
-Verify the actual STT and TTS integrations.
-
-Test:
-
-- Microphone permission.
-- Speech recognition.
-- Transcript accuracy and error handling.
-- Spoken response.
-- Interrupting speech.
-- Follow-up questions.
-- Switching between voice and chat.
-- Maintaining the same conversation context.
-- Asking for investigation progress.
-- Separating interruption of speech from cancellation of an investigation.
-
-If wake-word support is unavailable in the browser environment, clearly communicate that limitation and keep push-to-talk functional.
-
-6. Theme consistency across the entire application
-
-The current screenshots show that the UI does not look sufficiently refined.
-
-Review both light and dark themes.
-
-Every part of ASEA must follow the selected theme:
-
-- Application sidebar.
-- Assistant header.
-- Conversation area.
-- Message bubbles.
-- Composer.
-- Dropdowns.
-- Model selector.
-- Sources popover.
-- Dialogs.
-- Voice interface.
-- Orb surrounding surfaces.
-- Investigation panel.
-- Tooltips.
-- Loading indicators.
-- Code blocks.
-- Scrollbars.
-
-Do not implement theme switching only for the main background and buttons.
+- Primary actions.
+- Active navigation.
+- Selected states.
+- Listening and active assistant indicators.
+- Successful operations.
+
+Use neutral backgrounds and surfaces for the rest of the interface.
 
 Light theme
 
-Use a refined light background, readable surfaces, subtle borders and good contrast.
+Use:
+
+- Soft off-white or very light neutral main background.
+- White or slightly differentiated surface cards.
+- Subtle borders.
+- Dark charcoal primary text.
+- Muted grey secondary text.
+- Restrained green accents.
 
 Dark theme
 
-Use a neutral charcoal or similarly sophisticated dark palette.
+Use:
 
-Avoid the current dark-blue appearance across the entire screen.
+- Deep charcoal or graphite backgrounds.
+- Slightly lighter charcoal surfaces.
+- Subtle neutral borders.
+- Light grey primary text.
+- Muted secondary text.
+- Green accents.
 
-Use differentiated surface levels and readable secondary text.
+Do not use a plain dark navy/blue background throughout the application.
 
-Theme testing
+Do not make every heading and label pure white in dark mode.
 
-1. Open chat in light mode.
-2. Open Sources in light mode.
-3. Open voice mode in light mode.
-4. Switch to dark mode.
-5. Repeat all three.
-6. Refresh the application.
-7. Verify theme persistence.
-8. Verify no component retains the previous theme.
-9. Verify contrast and focus states.
+Dark mode should have multiple levels of surface contrast, making the interface visually rich without using excessive gradients or glowing effects.
 
-7. Responsive design and usability
+Components
 
-Test the complete assistant at:
+Use consistent styling for:
 
-- 1920 × 1080.
-- 1366 × 768.
-- Tablet width.
-- Mobile width.
+- Buttons.
+- Inputs.
+- Dropdowns.
+- Popovers.
+- Dialogs.
+- Cards.
+- Navigation items.
+- Badges.
+- Tooltips.
+- Tabs.
+- Menus.
+- Conversation items.
+- Message bubbles.
+- Voice controls.
 
-Ensure:
+Use consistent border radius, spacing, typography, icon sizes and hover states.
 
-- The application sidebar behaves correctly.
-- The chat content remains readable.
-- The composer does not overlap messages.
-- The Sources popover fits the screen.
-- Voice controls remain accessible.
-- The investigation panel adapts.
-- There is always a clear way to return to the application.
+Avoid excessive rounded cards, excessive shadows, unnecessary borders and oversized buttons.
 
-8. Backend and architecture verification
+Use the existing approved UI component library wherever practical. You can extend or style existing Taiga UI components. Do not introduce a new dependency without checking whether it is available through our approved internal package sources.
 
-Inspect the actual backend to ensure these UI changes correspond to real functionality.
+---
 
-Verify:
+3. Application navigation and layout
 
-- One conversation context shared by chat and voice.
-- One selected reasoning model.
-- Per-conversation connector configuration.
-- Backend enforcement of disabled connectors.
-- Existing Bitbucket, Jira, SQL Server, SQL MCP and Qdrant services reused.
-- Central tool gateway.
-- Real parallel specialist execution.
-- Actual investigation events.
-- Permission enforcement.
-- Read-only access.
-- Conversation persistence.
+The ASEA Assistant must remain inside the existing application shell.
 
-Do not implement the Sources control as frontend-only state.
+Do not replace the entire application with a standalone chatbot screen.
 
-Persist selections in the backend using the conversation configuration model, or a suitable migration.
+Global application sidebar
 
-Handle existing conversations and default selections safely.
+Keep the existing global sidebar.
 
-9. Qwen Delegate independence
+It should continue to contain the existing application navigation items.
 
-Continue to follow the previous requirement.
+Replace the old Chatbot entry with:
 
-We are decommissioning Qwen Delegate.
+- Icon: a distinctive assistant/spark-style icon.
+- Label: ASEA Assistant.
 
-Verify that:
+When selected:
 
-- No new assistant code imports or invokes it.
-- The new orchestration does not depend on its scripts or skills.
-- No runtime execution path uses it.
-- ASEA works when its files are unavailable.
-- The new multi-agent system performs actual parallel execution independently.
+- Highlight the navigation item using the brand accent.
+- Open the ASEA Assistant page within the existing application content area.
+- Preserve the normal application header and navigation behaviour.
 
-Do not delete unrelated ASEA functionality.
+Do not duplicate the global navigation inside the assistant.
 
-10. Playwright test scenarios
+Assistant page layout
 
-Add or extend end-to-end tests for these complete journeys.
+Inside the application content area, divide the assistant into two main regions:
 
-Journey A — New assistant navigation
+Left region: Conversation history
 
-1. Launch the application.
-2. Open the sidebar.
-3. Click ASEA Assistant.
-4. Verify the old Chatbot entry is replaced.
-5. Verify the sidebar remains visible.
-6. Start a new conversation.
-7. Send a message.
-8. Open another application section.
-9. Return to ASEA Assistant.
-10. Verify conversation state.
+A dedicated sidebar containing:
 
-Journey B — Conversation-specific connectors
+- New Chat button.
+- Search conversations.
+- Recent conversations.
+- Older conversations.
+- Conversation actions.
+- Collapse/expand control.
 
-1. Create conversation A.
-2. Enable Bitbucket and SQL Server.
+Right region: Main assistant workspace
+
+This contains:
+
+- Assistant header.
+- Chat or Voice mode.
+- Message history or voice interaction.
+- Input composer or voice controls.
+- Investigation information when relevant.
+
+The conversation sidebar and global application sidebar are different things. They must have independent collapse behaviour.
+
+Suggested desktop layout
+
+- Global application sidebar: retain its existing width and behaviour.
+- Conversation sidebar: approximately 270–310 px.
+- Main assistant workspace: remaining available width.
+- Main content should have comfortable horizontal spacing.
+- The assistant should use the available screen height without unnecessary page scrolling.
+
+On smaller screens, the conversation sidebar should become a drawer or collapsible panel rather than taking up the entire width.
+
+---
+
+4. Conversation history sidebar — detailed design
+
+This is an important part of the assistant.
+
+The conversation history should feel similar to a polished AI workspace, not a plain list of text links.
+
+Sidebar header
+
+At the top, display:
+
+ASEA
+
+Below it, a small descriptive label:
+
+AI Engineering Assistant
+
+Use a small, clean ASEA brand icon next to the name.
+
+At the top-right, provide a collapse button with a sidebar-collapse icon.
+
+New Chat button
+
+Directly below the header, display a prominent New Chat button.
+
+Design:
+
+- Full width.
+- Brand-accent background or subtle outlined primary style.
+- Plus icon on the left.
+- Text: New Chat.
+- Consistent medium height.
+- Clear hover and pressed states.
+
+Behaviour:
+
+- Start a new conversation.
+- Clear the currently displayed conversation context.
+- Create a conversation record when appropriate.
+- Do not accidentally delete or overwrite the previous conversation.
+- Automatically focus the message composer.
+
+Search conversations
+
+Below New Chat, display a compact search field.
+
+Include:
+
+- Search icon on the left.
+- Placeholder: Search conversations...
+- Clear icon when text is entered.
+
+Search should filter conversation titles and, if supported by the backend, relevant message content.
+
+Debounce input rather than sending a request for every keystroke.
+
+Conversation groups
+
+Organise history into useful date-based groups, such as:
+
+- Today.
+- Yesterday.
+- Previous 7 days.
+- Older.
+
+Each conversation should appear as a compact row.
+
+A conversation row should contain:
+
+- A small conversation icon.
+- Conversation title.
+- Optional relative date or secondary metadata if useful.
+- A three-dot overflow menu on the right.
+
+The title should be visible without making the sidebar unnecessarily wide.
+
+The currently selected conversation should have a subtle highlighted background and clear active-state indicator.
+
+Do not show every conversation as a large card.
+
+Conversation actions — mandatory
+
+Every existing conversation must have both Rename and Delete options.
+
+These actions must be accessible through the three-dot menu on each conversation row.
+
+The menu should appear when the user clicks the three-dot icon. It should not always be visible as a large button.
+
+Menu design:
+
+1. Rename
+   
+   - Pencil/edit icon.
+   - Label: Rename.
+
+2. Delete
+   
+   - Trash icon.
+   - Label: Delete.
+   - Use a destructive text colour.
+
+Rename conversation behaviour
+
+When Rename is selected:
+
+- Convert the conversation title into an editable input, or open a small rename dialog.
+- Prepopulate the input with the existing title.
+- Allow the user to edit it.
+- Show Save and Cancel actions.
+- Enter should save.
+- Escape should cancel.
+- Do not allow an empty title.
+- Trim unnecessary whitespace.
+- Update the title immediately after successful backend persistence.
+- Show a useful error if the update fails.
+
+Do not rename a conversation by modifying its first user message.
+
+Use a proper conversation title field in the persistence model if the existing implementation does not already have one.
+
+Delete conversation behaviour
+
+When Delete is selected:
+
+Open a confirmation dialog.
+
+Dialog content:
+
+Delete conversation?
+
+This conversation and its saved messages will be permanently deleted. This action cannot be undone.
+
+Actions:
+
+- Cancel.
+- Delete conversation.
+
+The destructive button should use a clear but restrained red style.
+
+Do not delete immediately when the menu item is clicked.
+
+After successful deletion:
+
+- Remove the conversation from the history list.
+- If it was the active conversation, navigate to a new chat or the assistant welcome screen.
+- Clear its active UI state.
+- Do not leave orphaned messages or active references.
+- Ensure the backend deletes the correct conversation and its associated messages.
+- Handle deletion failures without pretending the conversation was deleted.
+
+If the conversation has an active investigation, handle cancellation or completion safely before removing its data. Do not leave background work associated with a deleted conversation.
+
+Additional history behaviour
+
+- Load conversations in the correct order, newest first.
+- Support pagination or incremental loading for large histories.
+- Preserve the selected conversation when switching between modes.
+- Keep conversation titles stable after page refresh.
+- Provide a useful empty state when there are no conversations.
+- Do not lose existing conversation history during the redesign.
+
+---
+
+5. Assistant header
+
+At the top of the main assistant workspace, create a clean and compact header.
+
+Left side:
+
+- Small ASEA identity icon.
+- Title: ASEA.
+- A subtle status label, such as Ready, Listening or Investigating, depending on actual state.
+
+Right side:
+
+- Chat mode selector.
+- Voice mode selector.
+- Model selector.
+- Sources button.
+- Optional settings or more-actions menu.
+
+Chat and Voice mode selector
+
+Use a compact segmented control or two connected tabs.
+
+Options:
+
+- Chat.
+- Voice.
+
+Chat should have a message icon.
+
+Voice should have a microphone or audio-wave icon.
+
+The selected mode must be visually clear.
+
+Switching modes must not create a new conversation.
+
+Switching from Chat to Voice must open the same active conversation in Voice mode.
+
+Switching from Voice to Chat must return to the same conversation and preserve messages and investigation state.
+
+Model selector
+
+Provide a dropdown near the mode selector.
+
+It should show:
+
+- Current selected reasoning model.
+- A model icon.
+- Dropdown indicator.
+
+On opening, show available models with:
+
+- Model name.
+- Short description if available.
+- Selected indicator.
+
+The selected reasoning model applies to the entire ASEA assistant and all its specialist workers.
+
+Do not create independent model selectors for different agents.
+
+Do not invent available models. Read the actual configured model list from the existing backend configuration.
+
+Persist the selected model appropriately.
+
+STT and TTS services are supporting audio services, not additional reasoning-model choices in this selector.
+
+Sources button
+
+Place a button labelled Sources beside the model selector.
+
+Use a source/link-style icon.
+
+When clicked, open a popover or side panel showing the integrations available to the assistant.
+
+The sources are:
+
+1. Bitbucket.
+2. Jira.
+3. SQL Server.
+4. Knowledge Base.
+5. Local Files.
+
+Each source should have:
+
+- Its own recognizable icon.
+- Source name.
+- Short description.
+- Enable/disable toggle.
+- Connection or availability indicator where appropriate.
+
+Examples of descriptions:
+
+- Bitbucket — Search repositories, branches and source code.
+- Jira — Find issues, descriptions and related information.
+- SQL Server — Inspect database metadata and perform approved read-only queries.
+- Knowledge Base — Retrieve indexed database and code knowledge.
+- Local Files — Search explicitly permitted local files and folders.
+
+Source behaviour
+
+Source selection is conversation-specific.
+
+For example:
+
+- Conversation A can have Bitbucket and Jira enabled.
+- Conversation B can have only Knowledge Base enabled.
+
+Persist the selected sources with the conversation.
+
+Most importantly, enforce source selection in the backend. A disabled source must not be accessed just because a tool is available.
+
+Local Files has an additional permission requirement. Enabling the Local Files source must not automatically grant unrestricted filesystem access.
+
+If a required integration is unavailable, show its actual status and a useful explanation.
+
+---
+
+6. Chat page — complete design
+
+The Chat page is the primary text-based interaction mode.
+
+It should look like a modern AI engineering workspace.
+
+Do not simply copy a generic chatbot layout.
+
+A. Empty/welcome state
+
+When the user starts a new conversation and no messages exist, show a welcome experience in the main workspace.
+
+Position the content around the centre of the available conversation area, with enough whitespace to feel comfortable but not excessively empty.
+
+Display:
+
+A small ASEA identity icon with a subtle green accent.
+
+Main heading:
+
+How can I help you today?
+
+Supporting text:
+
+I can investigate NYBOSS repositories, database objects, Jira issues and your permitted files to help you understand and solve engineering problems.
+
+Below this, show a few suggestion cards.
+
+Suggested prompts:
+
+1. Understand a screen
+   
+   - Explore the implementation of a NYBOSS screen.
+   - Icon: layout/window.
+
+2. Analyse a stored procedure
+   
+   - Understand a stored procedure and its dependencies.
+   - Icon: database.
+
+3. Investigate a Jira issue
+   
+   - Review an issue and trace related implementation.
+   - Icon: ticket.
+
+4. Explore a repository
+   
+   - Find relevant code and understand its behaviour.
+   - Icon: code/repository.
+
+These are clickable suggestion cards.
+
+When clicked, insert or submit the corresponding request using the normal assistant flow.
+
+Only show suggestions that make sense for the enabled sources, or clearly explain when a required source needs enabling.
+
+Avoid large colourful illustrations. Use small, polished icons and restrained accents.
+
+B. Message conversation area
+
+After the first message, the welcome screen should disappear.
+
+Show a scrollable message area.
+
+Use a clear distinction between user messages and ASEA responses.
+
+User message
+
+- Right-aligned or visually separated from the assistant response.
+- Subtle surface background.
+- Comfortable padding.
+- Rounded corners, but not excessively rounded.
+- Preserve code formatting and multiline text.
+
+ASEA response
+
+The assistant response should use the full available reading width, with clear typography and structured content.
+
+It should support:
+
+- Headings.
+- Paragraphs.
+- Bullet lists.
+- Numbered steps.
+- Tables.
+- Code blocks.
+- Inline code.
+- Links.
+- Citations and source references.
+- File and repository references.
+- SQL snippets.
+- Investigation findings.
+
+Do not wrap the entire assistant answer inside a giant card.
+
+Keep text readable with a sensible maximum line width.
+
+Assistant response header/actions
+
+For each assistant response, provide subtle actions such as:
+
+- Copy.
+- Regenerate, only when supported.
+- View sources or citations, when sources are available.
+- More actions, if useful.
+
+Show these controls on hover or in a compact action row.
+
+Do not clutter every response with unnecessary buttons.
+
+Thinking and investigation status
+
+When ASEA is processing a request, show meaningful status information.
+
+Examples:
+
+- Understanding your request.
+- Preparing an investigation.
+- Searching Bitbucket.
+- Reviewing database objects.
+- Checking Jira.
+- Reading Knowledge Base results.
+- Analysing related findings.
+- Preparing a response.
+
+These must reflect actual backend events.
+
+Do not display fake agent activity or fabricated progress percentages.
+
+Where independent investigations are actually running concurrently, show their real status.
+
+Investigation details panel
+
+Provide an optional collapsible right-side panel for longer investigations.
+
+This should not occupy the screen unnecessarily for simple questions.
+
+When opened, it can show:
+
+- Current investigation.
+- Active work items.
+- Completed work items.
+- Relevant repositories.
+- Database objects examined.
+- Jira issues examined.
+- Sources used.
+- Findings.
+- Errors or unavailable sources.
+
+Use compact sections, status indicators and timestamps where appropriate.
+
+The panel should update from real backend events.
+
+Allow the user to collapse it.
+
+Do not confuse the investigation panel with the conversation history sidebar.
+
+C. Chat composer
+
+This is one of the most important components.
+
+Keep it fixed at the bottom of the conversation workspace, without covering messages.
+
+Create a premium, horizontally spacious composer container.
+
+Its appearance:
+
+- White or neutral surface in light mode.
+- Elevated charcoal surface in dark mode.
+- Subtle border.
+- Medium rounded corners.
+- Clear focus state.
+- Comfortable internal padding.
+
+Inside the composer:
+
+Top/main area:
+
+A multiline text input.
+
+Placeholder:
+
+Message ASEA...
+
+The input should grow vertically as the user types, up to a reasonable maximum height. After reaching the maximum, it should scroll internally.
+
+Bottom toolbar:
+
+Left side:
+
+- Attachment/local-file action, if supported.
+- Optional contextual information about enabled sources.
+
+Right side:
+
+- Voice mode shortcut or microphone action, if useful.
+- Send button.
+
+Send button
+
+Use a distinct brand-accent button with an arrow/send icon.
+
+Behaviour:
+
+- Disabled when there is no valid message.
+- Enabled when the user has entered text.
+- Enter sends the message.
+- Shift + Enter creates a new line.
+- Show a sending state.
+- Prevent accidental duplicate submissions.
+- Clear the input only after the message has been accepted.
+- Support streaming responses if the backend supports or is updated to support them.
+
+Local file attachment
+
+If the user attempts to attach a local file:
+
+- Check whether the file/folder is permitted.
+- Request permission when necessary.
+- Explain exactly what access is being requested and why.
+- Never silently access arbitrary local files.
+
+---
+
+7. Voice Mode — complete design and interaction
+
+Voice mode is not supposed to be a screen with separate Listen and Speak buttons.
+
+I want ASEA Voice to behave like a natural, interactive AI assistant.
+
+The user should start a voice session once and then speak naturally.
+
+ASEA should listen, understand, investigate and respond through voice automatically.
+
+The user should be able to interrupt ASEA while it is speaking.
+
+This is a core requirement.
+
+A. Voice screen layout
+
+Keep the global application navigation and conversation sidebar.
+
+Inside the main assistant workspace, Voice mode should have a clean, focused layout.
+
+Use three visual regions:
+
+1. Top: Voice session header and current status.
+2. Centre: Main voice visualisation and live interaction.
+3. Bottom: Voice controls and session actions.
+
+The screen should feel focused and calm.
+
+Do not fill it with unnecessary cards, settings or technical information.
+
+B. Voice header
+
+Display:
+
+- ASEA identity.
+- Current conversation title.
+- Current voice status.
+- Optional connection indicator.
+
+Examples of status:
+
+- Ready.
+- Connecting.
+- Listening.
+- Understanding.
+- Thinking.
+- Investigating.
+- Speaking.
+- Reconnecting.
+- Muted.
+
+Use a small status label and subtle indicator.
+
+Do not use a large flashing banner.
+
+C. Main voice visualisation
+
+Place a prominent animated ASEA voice visualisation around the centre of the screen.
+
+Use a distinctive circular orb or layered waveform visual.
+
+Design direction:
+
+- A central soft green-accented orb.
+- Multiple subtle circular layers or waveform rings.
+- Smooth, restrained animation.
+- Soft depth and lighting.
+- No excessive neon glow.
+- No distracting continuous spinning.
+- A premium, minimal appearance.
+
+The visual should respond to actual audio and assistant states.
+
+For example:
+
+Listening
+
+- Gentle breathing animation.
+- Subtle waveform movement based on microphone input.
+
+Understanding
+
+- A short transition animation.
+- Calm processing indicator.
+
+Thinking/investigating
+
+- Subtle animated rings or activity indicators.
+- Visual activity should not imply fabricated work.
+
+Speaking
+
+- Waveform reacts to ASEA's actual output audio.
+- Orb animation reflects speech activity.
+
+Muted
+
+- Clearly indicate microphone muted.
+- Do not display a listening animation when the microphone is actually disabled.
+
+Error/reconnecting
+
+- Show an appropriate non-intrusive state and explanation.
+
+Do not make the animation consume excessive CPU or battery.
+
+D. Live transcript and conversation
+
+Near or below the central visualisation, show a live interaction area.
+
+It should display:
+
+- The user's recognised speech.
+- ASEA's current response or spoken response.
+- Relevant status text.
+
+Example:
+
+User:
+
+"Can you analyse the collateral reprice screen?"
+
+ASEA:
+
+"I'll first understand the screen implementation and then trace the related stored procedures and database dependencies."
+
+During processing, show a compact status such as:
+
+"Reviewing the relevant repository files..."
+
+As the investigation progresses, update the transcript and status naturally.
+
+The user should not need to press a separate button to hear ASEA's response.
+
+Once ASEA has a response, it should speak automatically if automatic spoken replies are enabled.
+
+Do not show a large chat bubble for every tiny speech-recognition fragment. Keep the transcript readable and distinguish interim transcription from final messages.
+
+The complete transcript should remain available when the user switches back to Chat mode.
+
+E. Natural continuous voice interaction
+
+The expected interaction is:
+
+1. User enters Voice mode.
+2. User starts a voice session.
+3. ASEA requests microphone permission if needed.
+4. The microphone becomes active.
+5. ASEA listens continuously while the session is active.
+6. User speaks naturally.
+7. Speech recognition converts the speech into text.
+8. ASEA processes the request.
+9. ASEA performs any required investigation.
+10. ASEA responds in text and speaks the response automatically.
+11. ASEA returns to listening.
+12. User can continue speaking without repeatedly clicking buttons.
+
+Do not build separate primary buttons labelled:
+
+- Listen.
+- Speak.
+- Interrupt.
+
+That is not the intended experience.
+
+Voice should be a continuous session.
+
+F. Barge-in — interrupt ASEA by speaking
+
+This is especially important.
+
+Suppose ASEA is speaking a long response and the user starts speaking over it.
+
+The system should recognise genuine user speech and immediately stop the currently playing ASEA audio.
+
+It should then capture and process the new user speech.
+
+For example:
+
+ASEA:
+
+"The stored procedure retrieves the relevant collateral information and then—"
+
+User:
+
+"Wait, explain the database joins first."
+
+Expected behaviour:
+
+- Detect the user's speech while ASEA is speaking.
+- Stop or fade out the current TTS playback immediately.
+- Capture the user's new speech.
+- Transcribe it.
+- Process the new instruction.
+- Respond naturally.
+
+Do not require the user to click a special interrupt button.
+
+Important distinction: Speech interruption versus investigation cancellation
+
+Stopping ASEA's speech must NOT automatically cancel its ongoing backend investigation.
+
+These are two separate operations.
+
+Example:
+
+ASEA is investigating five related stored procedures and speaking an intermediate explanation.
+
+The user interrupts and asks:
+
+"Can you also check the related views?"
+
+Expected behaviour:
+
+- Stop the current spoken audio.
+- Accept the new instruction.
+- Keep the existing investigation context.
+- Add the new requirement to the investigation when appropriate.
+- Continue the work.
+
+Only an explicit Stop Investigation action should cancel the backend investigation.
+
+Do not confuse:
+
+- Stop current audio.
+- Mute microphone.
+- End voice session.
+- Cancel investigation.
+
+Each must have distinct behaviour.
+
+Technical requirements for barge-in
+
+Implement this using the actual audio architecture.
+
+Consider:
+
+- Voice activity detection.
+- Microphone input processing.
+- Echo cancellation.
+- Noise suppression where available.
+- TTS playback state.
+- Audio output interruption.
+- Speech recognition lifecycle.
+- Audio session lifecycle.
+- Duplicate speech prevention.
+
+ASEA's own TTS output must not continuously trigger the microphone as if the user were speaking.
+
+Use echo cancellation and appropriate audio routing.
+
+Avoid interrupting TTS due to small background noises or audio leakage.
+
+If the current STT/TTS services cannot support reliable full-duplex interaction, investigate the actual supported capabilities and implement the best reliable alternative. Do not pretend that barge-in works if it does not.
+
+G. Voice control bar
+
+At the bottom of Voice mode, provide a compact, polished control bar.
+
+The controls should be arranged as follows:
+
+Left side:
+
+- Microphone mute/unmute button.
+- Optional audio-device selector if multiple devices are supported.
+
+Centre:
+
+- Main session status.
+- Optional subtle audio-level indicator.
+
+Right side:
+
+- Change Voice.
+- Speech settings.
+- End Session.
+
+Microphone button
+
+Use a circular microphone button.
+
+- Active microphone: normal microphone icon.
+- Muted: microphone-off icon and muted visual state.
+
+Clicking toggles microphone input.
+
+Muting must not cancel an investigation or end the session.
+
+Change Voice
+
+Provide a button labelled Change Voice, or a voice icon with an accessible tooltip.
+
+Clicking opens a small voice-selection popover or dialog.
+
+Show only voices actually supported by the configured TTS service.
+
+Each option should include:
+
+- Voice name.
+- Short description where available.
+- Optional preview action.
+
+Selecting a voice should update the actual TTS configuration.
+
+Do not invent voices that the backend cannot use.
+
+Speech settings
+
+Provide access to voice settings such as:
+
+- Speech speed.
+- Automatic spoken replies.
+- Continuous listening.
+- Available microphone/audio output device.
+- Other supported audio settings.
+
+These should be configurable without cluttering the primary voice screen.
+
+End Session
+
+Provide an explicit End Session button.
+
+Use a clear but not overly destructive appearance.
+
+When clicked:
+
+- Stop microphone capture.
+- Stop audio playback.
+- Release audio resources.
+- End the voice session.
+- Preserve the conversation and transcript.
+- Return to Chat mode or the appropriate assistant state.
+
+Do not delete the conversation.
+
+H. Voice settings page or dialog
+
+Create a dedicated, well-organised settings interface.
+
+Group settings into:
+
+Voice selection
+
+- Available TTS voices.
+- Selected voice.
+- Preview voice where supported.
+
+Speech behaviour
+
+- Speech speed.
+- Automatic spoken replies.
+- Continuous listening.
+- Barge-in enablement, if supported.
+
+Audio devices
+
+- Microphone selection where supported.
+- Output device selection where supported.
+- Microphone permission status.
+
+Voice session
+
+- Audio state.
+- Error/reconnection information where appropriate.
+
+Use clear labels and short descriptions.
+
+Do not expose low-level technical settings to ordinary users unless necessary.
+
+Persist supported preferences.
+
+---
+
+8. Chat and Voice must share the same conversation
+
+This is a fundamental architectural requirement.
+
+There must not be one history for Chat and another for Voice.
+
+Example:
+
+1. User starts a Chat conversation.
+2. User asks ASEA to analyse a screen.
+3. ASEA starts investigating.
+4. User switches to Voice.
+5. The same conversation is available.
+6. User asks a follow-up through voice.
+7. ASEA continues the existing context.
+8. User switches back to Chat.
+9. The complete conversation and findings are visible.
+
+This must work in both directions.
+
+Persist:
+
+- Conversation ID.
+- Conversation title.
+- Messages.
+- Message ordering.
+- Selected model.
+- Enabled sources.
+- Relevant investigation state.
+- Voice transcript.
+- Relevant session metadata.
+
+Do not create duplicate conversations when switching modes.
+
+---
+
+9. Investigation experience
+
+ASEA is an engineering assistant, so investigation visibility is important.
+
+When the assistant performs a multi-source investigation, the user should be able to understand what is happening without being overwhelmed.
+
+Provide an expandable investigation panel.
+
+Possible sections:
+
+Current task
+
+Show the user's investigation request.
+
+Work being performed
+
+Show actual work items such as:
+
+- Repository analysis.
+- Database analysis.
+- Knowledge Base retrieval.
+- Jira lookup.
+- Local file inspection.
+
+Work status
+
+Each work item should have an accurate state:
+
+- Pending.
+- Running.
+- Completed.
+- Failed.
+- Cancelled.
+
+Findings
+
+Show relevant findings and references as they become available.
+
+Sources
+
+Show which repositories, database objects, Jira issues or files were actually used.
+
+Errors
+
+Show failed integrations or unavailable resources clearly.
+
+Important:
+
+- Do not invent specialist workers or agent activity.
+- Do not display fake percentages.
+- Do not claim parallel execution if work is sequential.
+- Use real backend execution events.
+- Keep the UI updated using the existing supported streaming mechanism or implement an appropriate SSE/WebSocket approach.
+
+Parallel investigation architecture
+
+Independent investigation tasks should be able to execute concurrently through ASEA's own backend orchestration.
+
+Use asyncio task groups or a bounded worker pool where appropriate.
+
+Do not build this on Qwen Delegate, OpenCode headless delegate/brief-file workflows, Claude subagents or the existing Verity orchestration scaffold.
+
+Do not use the old Qwen Delegate implementation as the foundation for ASEA.
+
+The selected reasoning model should remain consistent across the assistant and its specialist work.
+
+Implement proper task lifecycle management, cancellation, error handling and result aggregation.
+
+---
+
+10. Local file permissions and dialogs
+
+Local file access must be permission-based.
+
+Do not allow the assistant to silently browse arbitrary directories.
+
+When ASEA needs access to a local folder or file that has not been permitted, display a clear permission dialog.
+
+Example:
+
+Allow ASEA to access this folder?
+
+ASEA needs access to this folder to inspect the relevant source files and understand the implementation related to your request.
+
+Show:
+
+- Requested folder or file path.
+- Reason for access.
+- Access scope.
+- Whether access is temporary or persistent, if supported.
+
+Actions:
+
+- Allow.
+- Deny.
+
+Do not grant broader permissions than the user approved.
+
+Show a useful explanation if permission is denied.
+
+The Local Files source toggle and individual filesystem permissions are separate controls.
+
+---
+
+11. Other UI states that must be designed
+
+Do not implement only the happy path.
+
+Design proper states for:
+
+Empty history
+
+Show a simple message and New Chat action.
+
+No search results
+
+Show a clear message and a way to clear the search.
+
+Loading history
+
+Use subtle skeletons or a loading indicator.
+
+Backend unavailable
+
+Show a useful error with retry where possible.
+
+Model unavailable
+
+Explain the issue and allow the user to select another configured model.
+
+Source disconnected
+
+Show the actual integration status and relevant guidance.
+
+Empty conversation
+
+Show the welcome screen.
+
+Investigation running
+
+Show real status updates.
+
+Investigation failed
+
+Show the error and available recovery action.
+
+Voice permission denied
+
+Explain how the user can grant microphone access.
+
+Voice service unavailable
+
+Explain that voice is unavailable without breaking Chat mode.
+
+Network interruption
+
+Preserve the current conversation and recover the session where supported.
+
+Conversation deletion
+
+Require confirmation and handle failure.
+
+Conversation rename
+
+Support validation, saving and error states.
+
+Long conversations
+
+Keep scrolling and message loading efficient.
+
+---
+
+12. Responsive design and accessibility
+
+The interface must work on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+On smaller screens:
+
+- Collapse the conversation history into a drawer.
+- Keep the assistant header compact.
+- Ensure the composer remains usable.
+- Avoid horizontal overflow.
+- Keep voice controls accessible.
+- Make dialogs fit within the viewport.
+
+Accessibility:
+
+- All icon-only buttons need tooltips or accessible labels.
+- Support keyboard navigation.
+- Provide visible focus states.
+- Ensure sufficient contrast in both themes.
+- Support Escape for closing menus and dialogs where appropriate.
+- Do not rely on colour alone to communicate status.
+- Respect reduced-motion preferences.
+- Ensure the live transcript and status updates are accessible.
+
+---
+
+13. Functional implementation requirements
+
+Every visible control must work.
+
+Do not create buttons that are decorative or have no action.
+
+Implement and verify:
+
+- New Chat.
+- Open existing conversation.
+- Search conversations.
+- Rename conversation.
+- Delete conversation.
+- Delete confirmation.
+- Collapse and expand history sidebar.
+- Switch Chat and Voice.
+- Select model.
+- Open Sources.
+- Enable and disable sources.
+- Persist source preferences.
+- Send message.
+- Display response.
+- Copy response.
+- Regenerate where supported.
+- Open investigation panel.
+- View findings.
+- Start voice session.
+- Microphone mute/unmute.
+- Change voice.
+- Speech speed.
+- Automatic spoken replies.
+- Continuous listening.
+- Barge-in.
+- End voice session.
+- Preserve transcript.
+- Theme switching.
+- Error recovery.
+
+Use proper loading, disabled, success and error states.
+
+All important operations must be persisted correctly.
+
+Do not rely on frontend-only state for security-sensitive behaviour.
+
+---
+
+14. Backend and data integrity
+
+Review the existing persistence model before changing it.
+
+Ensure the conversation model supports the necessary fields, including:
+
+- Unique conversation ID.
+- Conversation title.
+- Created timestamp.
+- Updated timestamp.
+- Selected model where applicable.
+- Enabled sources.
+- Conversation metadata.
+
+Ensure messages are correctly associated with conversations and ordered by creation time.
+
+Rename must update the conversation title field.
+
+Delete must remove the correct conversation and its related data according to the intended retention behaviour.
+
+Do not overwrite existing conversations or lose old history during migrations.
+
+Create safe database migrations and test them.
+
+Ensure API validation and error handling are correct.
+
+For assistant operations, enforce read-only access to:
+
+- Bitbucket.
+- Jira.
+- SQL Server.
+- Knowledge Base.
+- Local Files within approved permissions.
+
+Do not expose existing write-capable operations such as SQL writes, database restores, Git mutations or PR comments through the assistant.
+
+---
+
+15. Security and permissions
+
+Inspect existing authentication and authorisation behaviour.
+
+Do not assume the current local application is safe for shared deployment.
+
+For the assistant:
+
+- Enforce conversation ownership if authentication exists.
+- Enforce source permissions in the backend.
+- Enforce local filesystem permissions in the backend.
+- Validate all requested file paths.
+- Prevent path traversal.
+- Avoid exposing credentials in logs or responses.
+- Do not expose arbitrary local filesystem access.
+- Keep SQL access read-only.
+- Handle tool errors safely.
+
+If shared deployment requires additional authentication or per-user isolation, document and implement what is appropriate for the current deployment architecture without breaking existing application functionality.
+
+---
+
+16. Remove the old chatbot experience correctly
+
+The existing chatbot should not remain as a duplicate experience.
+
+Inspect the old chatbot implementation and identify which parts should be reused.
+
+Move or reuse the useful capabilities in the new ASEA Assistant architecture.
+
+Remove obsolete chatbot UI and navigation references once the replacement is working.
+
+Do not blindly delete backend services or data that are still required.
+
+Preserve existing conversation history and migrate it safely if the new conversation model differs.
+
+Also inspect the codebase for runtime dependencies on Qwen Delegate.
+
+The new ASEA Assistant must not depend on Qwen Delegate or its brief-file orchestration workflow.
+
+Remove obsolete Qwen Delegate runtime dependencies safely, without deleting unrelated project functionality.
+
+---
+
+17. Implementation approach
+
+Work systematically, but complete the task rather than stopping after analysis.
+
+Phase 1 — Discovery
+
+- Inspect the complete existing application.
+- Identify reusable services and components.
+- Map existing APIs and database structures.
+- Identify missing functionality.
+- Identify architectural risks.
+- Establish the exact implementation plan.
+
+Phase 2 — Design system
+
+- Establish colour tokens.
+- Establish light and dark theme surfaces.
+- Define typography, spacing, borders, radii and component states.
+- Create reusable UI components.
+- Ensure visual consistency.
+
+Phase 3 — Assistant shell and navigation
+
+- Integrate ASEA Assistant into the existing application shell.
+- Replace the old Chatbot navigation entry.
+- Implement the conversation sidebar.
+- Implement history search and grouping.
+- Implement conversation rename and delete actions.
+
+Phase 4 — Chat experience
+
+- Implement the welcome screen.
+- Implement message rendering.
+- Implement the composer.
+- Implement model selection.
+- Implement the Sources panel.
+- Implement streaming and investigation visibility where supported.
+
+Phase 5 — Voice experience
+
+- Implement Voice mode.
+- Implement session lifecycle.
+- Implement microphone handling.
+- Implement continuous listening.
+- Implement TTS.
+- Implement natural barge-in.
+- Implement voice selection and settings.
+- Implement transcript persistence.
+- Implement session cleanup and recovery.
+
+Phase 6 — Backend integration
+
+- Connect every UI component to real APIs.
+- Implement missing conversation operations.
+- Persist source settings.
+- Enforce permissions.
+- Implement actual investigation state updates.
+- Preserve shared Chat/Voice context.
+
+Phase 7 — Quality and testing
+
+- Test all functionality.
+- Fix discovered bugs.
+- Test responsive behaviour.
+- Test both themes.
+- Test keyboard and accessibility behaviour.
+- Test failure and recovery paths.
+
+Do not stop after each phase and ask me for permission to continue. Complete all phases that are possible within the existing architecture.
+
+If a feature is blocked by an unavailable service or missing configuration, explain the exact limitation and implement the appropriate graceful fallback. Do not fake its functionality.
+
+---
+
+18. Mandatory testing
+
+Use the testing tools already available in the project.
+
+For frontend testing, use Playwright for real browser-based interaction wherever possible.
+
+Use unit tests for component and service logic, API tests for backend behaviour, and database tests for persistence.
+
+Conversation history tests
+
+1. Create a new conversation.
+2. Verify that it appears in history.
+3. Open an existing conversation.
+4. Verify messages load in the correct order.
+5. Rename a conversation.
+6. Verify the renamed title persists after refresh.
+7. Cancel a rename.
+8. Attempt an empty rename.
+9. Delete a conversation.
+10. Cancel the delete confirmation.
+11. Confirm deletion.
+12. Verify the conversation and associated messages are removed.
+13. Delete the currently active conversation.
+14. Search for an existing conversation.
+15. Search for a nonexistent conversation.
+16. Test a large conversation history.
+17. Verify switching conversations does not mix messages.
+
+Chat tests
+
+1. Send a normal message.
+2. Send a multiline message.
+3. Use Enter and Shift + Enter.
+4. Verify the send button's disabled and enabled states.
+5. Test long responses.
+6. Test code blocks, tables and lists.
+7. Test copy response.
+8. Test regeneration where supported.
+9. Test backend failure.
+10. Verify messages persist after refresh.
+
+Sources tests
+
+1. Open the Sources panel.
+2. Enable Bitbucket.
 3. Disable Jira.
-4. Ask a technical question.
-5. Verify the allowed sources are used.
-6. Verify Jira is not called.
-7. Create conversation B.
-8. Enable Jira and Knowledge Base.
-9. Return to conversation A.
-10. Verify its configuration is unchanged.
+4. Verify source choices persist for the conversation.
+5. Create another conversation and verify its source settings are independent.
+6. Verify disabled sources are not called by the backend.
+7. Test disconnected integrations.
+8. Verify Local Files cannot be accessed without permission.
+9. Verify read-only restrictions.
 
-Journey C — Voice navigation and continuity
+Voice tests
 
-1. Open ASEA Assistant.
-2. Start a conversation.
-3. Enter Voice Mode.
-4. Verify the application sidebar remains visible.
-5. Ask a question by voice.
-6. Verify transcription and spoken response.
-7. Interrupt ASEA.
-8. Ask a follow-up.
-9. Return to Chat.
-10. Verify the conversation and investigation state.
+1. Start a voice session.
+2. Grant microphone permission.
+3. Deny microphone permission.
+4. Speak a normal request.
+5. Verify transcription.
+6. Verify ASEA responds through audio automatically.
+7. Verify the session returns to listening.
+8. Mute and unmute the microphone.
+9. Change voice.
+10. Change speech speed.
+11. Disable automatic spoken replies.
+12. Interrupt ASEA while it is speaking.
+13. Verify the current TTS playback stops.
+14. Verify the new user speech is transcribed.
+15. Verify interruption does not cancel an active investigation.
+16. Explicitly stop an investigation and verify cancellation.
+17. End the voice session.
+18. Verify microphone and audio resources are released.
+19. Switch to Chat and verify the voice transcript is present.
+20. Switch back to Voice and verify the same conversation remains active.
+21. Test network interruption and reconnection.
+22. Test background noise and echo handling.
 
-Journey D — Theme consistency
+Parallel investigation tests
 
-1. Open ASEA in light mode.
-2. Inspect the chat.
-3. Open Sources.
-4. Enter Voice Mode.
-5. Switch to dark mode.
-6. Inspect all three areas again.
-7. Refresh.
-8. Verify theme persistence.
+Where independent work items are implemented:
 
-Journey E — Application navigation recovery
+- Verify that independent tasks actually overlap.
+- Record start and completion timestamps.
+- Verify results are associated with the correct conversation.
+- Verify failures in one task do not incorrectly corrupt other results.
+- Verify cancellation works.
+- Verify duplicate tasks are not started accidentally.
 
-1. Enter ASEA Assistant.
-2. Enter Voice Mode.
-3. Return to Chat.
-4. Collapse the application sidebar.
-5. Navigate to another application section.
-6. Return to ASEA Assistant.
-7. Use browser Back and Forward.
-8. Refresh the page.
-9. Verify that navigation remains functional throughout.
+Do not treat multiple visual status cards as proof of parallel execution.
 
-11. Implementation process
+Theme and responsive tests
 
-Follow this order:
+- Test light mode.
+- Test dark mode.
+- Verify all text remains readable.
+- Verify buttons and surfaces have sufficient contrast.
+- Test different screen widths.
+- Test conversation sidebar collapse.
+- Test mobile drawer behaviour.
+- Test voice layout on smaller screens.
 
-Phase 1: Inspect the existing application shell, routes, sidebar and current assistant implementation.
+---
 
-Phase 2: Identify the old chatbot components and safely plan their replacement.
+19. Final quality expectations
 
-Phase 3: Fix navigation and integrate ASEA Assistant into the existing application shell.
+The finished UI should feel like a real, premium AI engineering assistant.
 
-Phase 4: Redesign the chat UI based on the attached screenshot.
+It should be:
 
-Phase 5: Implement per-conversation Sources configuration, backend persistence and enforcement.
+- Visually polished.
+- Consistent.
+- Easy to navigate.
+- Comfortable to use for long engineering conversations.
+- Responsive.
+- Accessible.
+- Fully interactive.
+- Connected to real backend functionality.
+- Reliable when services fail.
+- Secure within the existing application's permission model.
 
-Phase 6: Refine the voice interface and its navigation.
+Avoid:
 
-Phase 7: Ensure theme consistency across all assistant components.
+- Generic chatbot styling.
+- Excessive empty space.
+- Excessive cards.
+- Excessive gradients.
+- Dark navy backgrounds everywhere.
+- Pure-white text everywhere in dark mode.
+- Oversized controls.
+- Unnecessary animations.
+- Fake agent activity.
+- Fake progress.
+- Decorative buttons without functionality.
+- Duplicate chatbot and assistant navigation entries.
+- Separate Chat and Voice conversation histories.
 
-Phase 8: Verify existing integration reuse and read-only security.
+Final deliverables
 
-Phase 9: Verify Qwen Delegate independence.
+When implementation is complete, provide:
 
-Phase 10: Run Playwright tests and backend/frontend regression tests.
+1. Summary of the existing architecture you discovered.
+2. Summary of the new UI and design system.
+3. List of frontend files created or modified.
+4. List of backend files created or modified.
+5. Database migrations or schema changes.
+6. APIs added or modified.
+7. Voice implementation details and actual supported capabilities.
+8. Explanation of how barge-in works.
+9. Explanation of how conversation rename and deletion work.
+10. Explanation of how Chat and Voice share conversation context.
+11. Explanation of source selection and permission enforcement.
+12. Playwright tests and backend tests executed.
+13. Test results, including failures.
+14. Known limitations and any configuration still required.
 
-Continue through all phases without asking for approval between them.
+Also run the application and inspect the actual rendered UI wherever the environment permits. Do not rely only on code review.
 
-If something is already implemented correctly, preserve it rather than rebuilding it.
+If something does not work, fix it before declaring completion.
 
-Do not introduce unnecessary dependencies.
-
-12. Final report
-
-At the end, provide:
-
-1. Old chatbot components removed or replaced.
-2. New menu name and route.
-3. Application shell and navigation changes.
-4. Screenshots of the refined chat UI.
-5. Screenshots of the refined voice UI.
-6. Light and dark theme screenshots.
-7. Sources control implementation.
-8. List of available connectors and their actual backend services.
-9. Proof that connector selection is persisted per conversation.
-10. Proof that disabled connectors are blocked by the backend.
-11. Voice functionality and actual STT/TTS test results.
-12. Qwen Delegate dependency audit.
-13. Playwright test results.
-14. Backend and frontend test results.
-15. Remaining issues and external blockers.
-
-Clearly distinguish implemented functionality, mocked tests and unavailable external services.
-
-Final expectation:
-
-I should be able to open the existing NYBOSS ASEA application, click ASEA Assistant in the sidebar and use the new intelligent assistant without losing the normal application navigation.
-
-I should be able to select one reasoning model and independently control which connectors are available for each conversation.
-
-I should be able to switch between chat and voice without losing context, and the entire interface should follow the selected theme.
-
-Make ASEA feel like one complete, polished, integrated assistant rather than a separate page added on top of the old chatbot.
+My expectation: Do not simply redesign the old chatbot. Build a cohesive ASEA Assistant experience inside the existing application, with a polished Chat mode, natural interactive Voice mode, complete conversation management, proper source controls and a reliable engineering-investigation experience.
