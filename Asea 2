@@ -1,1267 +1,247 @@
-ASEA – Final Architecture Decision, Local Storage Refactoring and Future Server Deployment Preparation
+I want to establish a clean development approach for ASEA before we continue adding more functionality.
 
-I want you to understand the complete architecture we have discussed and finalized for ASEA. Before making any changes, carefully inspect the existing application, understand how everything currently works, and compare the current implementation against the architecture described below.
+First, understand our current development workflow.
 
-This is an important architectural change. Do not make assumptions, do not immediately start modifying files, and do not remove existing functionality without understanding its purpose.
+Currently:
 
-We are building ASEA as a centrally managed Windows desktop application with a lightweight local agent and a centralized server-side backend.
+- ASEA is being developed using Angular and Python.
+- I primarily run and test ASEA as a web application through my browser.
+- We also have Electron desktop functionality.
+- You previously created BAT scripts that allow me to launch/build the desktop application.
+- I want to continue developing and testing most functionality through the browser for now.
+- Later, I want to package ASEA as a proper Windows desktop application.
 
-Our immediate priority is to organize and refactor the existing application, especially local storage, credentials, configuration management and separation of responsibilities, so that we can deploy it to the server in the future without redesigning everything.
+I do NOT want to create two separate applications or maintain two separate implementations.
 
-IMPORTANT: We are NOT deploying ASEA to the server now. We are preparing the architecture and making the necessary code changes. Actual server deployment, IIS configuration, Windows Service setup, reverse proxy configuration and production infrastructure will be done later.
+1. Our development approach
 
----
+We will maintain ONE ASEA codebase with TWO execution modes.
 
-PART 1 – FINALIZED ASEA ARCHITECTURE
+Mode A – Web development mode (our primary development mode)
 
-1. Overall architecture
+This is what I will use most of the time during development.
 
-The final architecture we have decided on is:
+Expected behavior:
 
-Electron desktop application + Angular frontend hosted on IIS + central Python backend + lightweight local Python agent.
+- Angular runs through its development server.
+- Python FastAPI runs locally.
+- Angular communicates with the local Python backend.
+- SQLite and other user data use our centralized local storage configuration.
+- Existing chat, voice, AI, integrations, task workflows and other features continue working.
+- I can access ASEA through my browser for development and testing.
 
-The architecture must have two major environments.
+Mode B – Desktop development mode
 
-A. Employee's local computer
+This is for testing the actual desktop experience.
 
-Each employee will have their own installed ASEA desktop application.
+Expected behavior:
 
-The local computer will contain:
+- Electron launches the desktop application.
+- Electron uses the same Angular application.
+- Electron starts or connects to the same local Python backend.
+- The same Python business logic and storage implementation are reused.
+- Electron provides desktop-specific capabilities through controlled IPC and native integrations.
 
-1. Electron desktop shell.
-2. Lightweight local ASEA agent.
-3. Local credential management.
-4. Personal SQLite database.
-5. Personal workspaces and files.
-6. Personal reports, screenshots and attachments.
-7. Other user-specific data and caches.
-8. Local components required for microphone, desktop interaction and local operations.
+Do not create separate Angular frontends or duplicate Python business logic for these two modes.
 
-B. Central ASEA server
+2. Browser and desktop compatibility
 
-The central server will eventually contain:
+Inspect all existing frontend and backend functionality.
 
-1. Angular frontend hosted using IIS.
-2. Main Python FastAPI backend running as a Windows Service.
-3. Main ASEA business logic and proprietary implementation.
-4. AI orchestration and agent coordination.
-5. Shared APIs and services.
-6. Shared knowledge base where appropriate.
-7. Central authentication and authorization integration.
-8. Shared task coordination and audit capabilities.
-
-The local application and central server will communicate using authenticated APIs over HTTPS.
-
-The central backend must not depend on Electron APIs or the existence of an employee's local filesystem.
-
-2. Architecture diagram
-
-Use this as the target architecture:
-
-                  EMPLOYEE'S WINDOWS COMPUTER
-┌─────────────────────────────────────────────────────────┐
-│                                                         │
-│                 ASEA DESKTOP APPLICATION                │
-│                                                         │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │                  Electron Shell                    │  │
-│  │                                                   │  │
-│  │  - Desktop window                                 │  │
-│  │  - Microphone/device access                       │  │
-│  │  - Desktop notifications                          │  │
-│  │  - Controlled IPC                                 │  │
-│  │  - Application lifecycle                          │  │
-│  └───────────────────────────────────────────────────┘  │
-│                          │                              │
-│                          ▼                              │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │             Angular Frontend                       │  │
-│  │                                                   │  │
-│  │  Hosted centrally on IIS and loaded by Electron   │  │
-│  │  in the desktop application.                      │  │
-│  └───────────────────────────────────────────────────┘  │
-│                          │                              │
-│                          ▼                              │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │            LOCAL PYTHON AGENT                      │  │
-│  │                                                   │  │
-│  │  - CredentialService                              │  │
-│  │  - Local file operations                          │  │
-│  │  - Personal data management                       │  │
-│  │  - Local browser/Playwright operations            │  │
-│  │  - Local voice/device operations                  │  │
-│  │  - Communication with central backend             │  │
-│  └───────────────────────────────────────────────────┘  │
-│                          │                              │
-│             ┌────────────┴────────────┐                 │
-│             ▼                         ▼                 │
-│  ┌─────────────────────┐  ┌──────────────────────────┐  │
-│  │ Windows Credential  │  │ Local User Data          │  │
-│  │ Manager             │  │                          │  │
-│  │                     │  │ SQLite                   │  │
-│  │ Personal secrets    │  │ Workspaces               │  │
-│  │ API tokens          │  │ Reports                  │  │
-│  │ Passwords           │  │ Attachments              │  │
-│  └─────────────────────┘  └──────────────────────────┘  │
-│                                                         │
-└─────────────────────────────┬───────────────────────────┘
-                              │
-                    Authenticated HTTPS
-                              │
-                              ▼
-                    BNP INTERNAL NETWORK
-┌─────────────────────────────────────────────────────────┐
-│                                                         │
-│                  CENTRAL ASEA SERVER                    │
-│                                                         │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │ IIS                                               │  │
-│  │                                                   │  │
-│  │ Angular frontend hosting                          │  │
-│  └───────────────────────────────────────────────────┘  │
-│                          │                              │
-│                          ▼                              │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │ Python FastAPI Windows Service                    │  │
-│  │                                                   │  │
-│  │ - Main ASEA business logic                        │  │
-│  │ - AI orchestration                                │  │
-│  │ - Agent coordination                              │  │
-│  │ - Shared APIs                                     │  │
-│  │ - Shared KB access                                │  │
-│  │ - Authentication and authorization                │  │
-│  │ - Shared audit and task coordination              │  │
-│  └───────────────────────────────────────────────────┘  │
-│                          │                              │
-│                          ▼                              │
-│  ┌───────────────────────────────────────────────────┐  │
-│  │ Approved Central Services                         │  │
-│  │                                                   │  │
-│  │ - Shared knowledge base                           │  │
-│  │ - Approved secret management                      │  │
-│  │ - Shared databases and services                   │  │
-│  └───────────────────────────────────────────────────┘  │
-│                                                         │
-└─────────────────────────────────────────────────────────┘
-
-Treat this as the target architecture, not as a requirement to implement every server component immediately.
-
----
-
-PART 2 – DESKTOP APPLICATION AND DISTRIBUTION
-
-3. Employees should install only ASEA
-
-One of our most important requirements is that other employees should not have to install or configure individual development technologies.
-
-When we eventually distribute ASEA, employees should receive one application installer, for example:
-
-"ASEA-Setup.exe"
-
-The installer should include the required desktop components and local agent dependencies.
-
-Employees should NOT need to install separately:
-
-- Electron
-- Angular
-- Python
-- Node.js
-- npm
-- SQLite
-- Other development tools or runtimes
-
-Electron
-
-Electron will provide the desktop experience.
-
-It should handle:
-
-- Application window and lifecycle.
-- Loading the Angular application.
-- Controlled communication with the local Python agent.
-- Microphone and device permissions.
-- Desktop notifications.
-- Local file-access requests.
-- Secure IPC.
-- Application startup and shutdown.
-
-Angular
-
-Angular will remain our frontend technology.
-
-However, in the final architecture, the Angular application will be hosted centrally on IIS.
-
-Electron will load the approved Angular application from the internal IIS URL.
-
-This allows us to maintain and update the frontend centrally instead of requiring every employee to receive a new frontend installation for every UI change.
-
-Important considerations:
-
-- Electron must load only an approved internal HTTPS origin.
-- Do not allow arbitrary navigation.
-- Do not expose unrestricted Node.js APIs to Angular.
-- Configure Content Security Policy appropriately.
-- Preserve context isolation, sandboxing, nodeIntegration=false and webSecurity=true.
-- Validate IPC senders and messages.
-- Handle server unavailability gracefully.
-
-Angular code is delivered to the renderer as JavaScript and can be inspected by a sufficiently capable user. Minification and production optimization are not complete source-code protection.
-
-Do not claim that hosting Angular on IIS makes frontend code completely hidden.
-
-Python
-
-We will divide Python responsibilities into two separate applications.
-
-1. Main Python backend
-
-- Runs on the central server in the future.
-- Contains the main ASEA business logic.
-- Contains proprietary AI orchestration and server-side workflows.
-- Exposes APIs to authorized desktop clients.
-- Must not require Python source code to be distributed to employees.
-
-2. Lightweight local Python agent
-
-- Runs on every employee's computer.
-- Handles personal credentials and local data.
-- Performs operations that genuinely require the user's computer.
-- Communicates with the central backend.
-- Must contain only the functionality that needs to execute locally.
-
-We do not want to distribute the complete main Python backend to employees.
-
-The local agent should be as small as reasonably possible.
-
-Evaluate appropriate packaging options such as PyInstaller or a bundled Python runtime. Employees should not need to install Python separately.
-
-Also investigate whether any functionality currently implemented in the main backend can be moved behind server APIs without breaking local functionality.
-
-Do not blindly move all existing Python code to the server or duplicate the entire backend locally.
-
----
-
-PART 3 – CREDENTIAL MANAGEMENT
-
-4. Every employee's credentials must remain local
-
-This is a strict requirement.
-
-When ASEA is shared with other employees, each employee must have their own credentials.
+Identify components that work in both environments and components that require desktop-specific capabilities.
 
 Examples:
 
-- Jira credentials or personal access tokens.
-- Bitbucket credentials or personal access tokens.
-- TFS/Azure DevOps credentials.
-- SonarQube tokens.
-- SQL Server credentials, if SQL authentication is required.
-- LLM API keys, where individually configured.
-- Other integration credentials.
-
-These credentials must not be stored in the central ASEA database or uploaded to the central server.
-
-Local credential storage
-
-Use Windows Credential Manager as the default local credential provider.
-
-Implement a proper Python abstraction:
-
-CredentialService
-    |
-    ├── CredentialProvider (interface)
-    |
-    ├── WindowsCredentialProvider
-    |
-    └── FutureServerSecretProvider
-
-For the current implementation, only the WindowsCredentialProvider needs to be functional.
-
-The future provider is an extension point, not a fake implementation.
-
-Use Python keyring only after verifying that the actual backend is Windows Credential Manager.
-
-Do not silently fall back to plaintext files, JSON, SQLite or environment variables.
-
-Credential storage flow
-
-When an employee enters a credential:
-
-1. Angular provides the credential through an authenticated local-agent request.
-2. The local Python agent receives it.
-3. The credential service stores it in Windows Credential Manager.
-4. ASEA stores only non-sensitive metadata, such as whether a credential is configured.
-5. The actual credential is never written to SQLite, JSON, logs or reports.
-
-Credential retrieval flow
-
-When ASEA starts or an integration needs a credential:
-
-1. The local agent identifies the required integration.
-2. CredentialService retrieves the credential from Windows Credential Manager.
-3. The credential is used only for the required operation.
-4. The raw credential is not returned to Angular.
-5. The credential is not forwarded to the central backend.
-6. Temporary credential values are not unnecessarily retained in memory.
-
-Do not retrieve every secret at startup just for convenience. Prefer retrieving credentials on demand, while validating credential availability during startup.
-
-Credential identifiers
-
-Use consistent identifiers, for example:
-
-ASEA:JIRA:TOKEN
-ASEA:BITBUCKET:PAT
-ASEA:TFS:PAT
-ASEA:SONARQUBE:TOKEN
-ASEA:SQLSERVER:PASSWORD
-ASEA:LLM:API_KEY
-
-These are identifiers, not the actual secret values.
-
-Credential UI
-
-Angular should be able to:
-
-- Show whether a credential is configured.
-- Allow the employee to enter or replace a credential.
-- Allow the employee to delete a credential.
-- Show a masked status.
-- Indicate whether an integration is connected or needs attention.
-
-Angular must never receive the actual saved password or token just to display its status.
-
-Remove any existing "reveal=true", "mask_secrets=false" or equivalent API behavior that returns plaintext secrets to the renderer.
-
-Credential security
-
-Remember:
-
-- Credentials are protected by the employee's Windows user context.
-- Another employee using a different Windows account should not automatically access them.
-- A compromised process running under the same user may still be able to access credentials.
-- Do not claim that Windows Credential Manager makes credentials impossible to retrieve.
-- Do not log credentials or include them in exception messages.
-- Ensure HTTPS and appropriate local-agent authentication.
-- Avoid passing secrets in command-line arguments.
-
----
-
-PART 4 – LOCAL DATA STORAGE
-
-5. Personal data must remain local
-
-All personal ASEA data should be stored under:
-
-"%LOCALAPPDATA%\ASEA"
-
-Use one central Python path service.
-
-Do not scatter path construction throughout the application.
-
-Suggested structure:
-
-%LOCALAPPDATA%\ASEA\
-│
-├── asea.db
-│
-├── config\
-│   └── connections.json
-│
-├── security\
-│   └── [non-secret security metadata only]
-│
-├── qdrant\
-│
-├── attachments\
-│
-├── artifacts\
-│
-├── reports\
-│
-├── exports\
-│
-├── workspaces\
-│   ├── coding\
-│   └── verity\
-│
-├── backups\
-│
-├── logs\
-│
-├── cache\
-│   └── whisper\
-│
-├── audio\
-│
-└── migration\
-
-The exact directory structure should be adjusted after inspecting existing data and components.
-
-Path management
-
-Create or improve a single path service, for example:
-
-"common/paths.py"
-
-It should expose the paths required by all application modules.
-
-Requirements:
-
-- No hardcoded developer-machine paths.
-- No dependency on the current working directory.
-- No persistent data stored in the repository directory.
-- No persistent user data stored in Electron's Roaming userData directory.
-- Use "%LOCALAPPDATA%\ASEA" as the default root.
-- Support "ASEA_DATA_DIR" as a controlled development/test override.
-- Ensure all components use the same path service.
-
-SQLite
-
-Keep the personal application database local.
-
-Use one primary database unless there is a genuine technical reason to split it.
-
-It can contain:
-
-- Conversations and messages.
-- User preferences.
-- Tasks and task history.
-- Agent runs and events.
-- Personal application settings.
-- Other personal metadata.
-
-It must NOT contain:
-
-- Passwords.
-- API tokens.
-- PATs.
-- Secret keys.
-- Other authentication secrets.
-
-Use Alembic for database schema changes.
-
-Inspect the actual schema and migration history before modifying anything.
-
-Do not blindly assume the number of existing tables or migrations from previous reports.
-
-For existing databases:
-
-1. Back up the database.
-2. Inspect the actual schema.
-3. Verify existing migration state.
-4. Determine whether the database needs stamping or migration.
-5. Apply migrations safely.
-6. Verify data integrity and relationships.
-
-Do not remove existing data.
-
-Do not keep manual schema ALTER operations in startup when they should be handled by Alembic.
-
-Connections configuration
-
-Infrastructure URLs and non-secret connection settings must not be stored in SQLite.
-
-Store them in:
-
-"%LOCALAPPDATA%\ASEA\config\connections.json"
-
-Examples of configuration:
-
-- LLM gateway URL and model name.
-- Jira URL.
-- Bitbucket URL.
-- TFS URL.
-- SonarQube URL.
-- SharePoint site URL.
-- SQL Server hostname/instance/database/authentication mode.
-- Qdrant endpoint and mode.
-- Other integration endpoints.
-
-This file is NOT a credential store.
-
-Never put passwords, PATs, API keys or other secrets inside it.
-
-Use one clear source of truth for each configuration value. Avoid conflicting values across SQLite, JSON, environment variables and hardcoded defaults.
-
-The backend/local agent should own integration configuration loading. Do not unnecessarily expose internal infrastructure URLs to Angular.
-
----
-
-PART 5 – SEPARATION OF LOCAL AND SERVER RESPONSIBILITIES
-
-6. Understand what belongs locally and what belongs centrally
-
-This is critical.
-
-Do not move every operation to the server simply because the main backend will eventually run there.
-
-Some operations must remain local because they require access to the employee's computer or credentials.
-
-Local responsibilities
-
-Keep the following local:
-
-- Credential retrieval.
-- Personal SQLite database.
-- Personal files and workspaces.
-- Local file browsing and document access.
-- Local Playwright/browser operations where they interact with the employee's local environment.
-- Desktop notifications and native OS interactions.
-- Microphone and local audio capture.
-- Local speech processing where selected.
-- Personal screenshots and local artifacts.
-- User-specific caches.
-- Other operations requiring local permissions.
-
-Server responsibilities
-
-The future server should own:
-
-- Main business logic.
-- Main AI orchestration.
-- Shared application APIs.
-- Shared task coordination.
-- Shared knowledge access.
-- Shared team capabilities.
-- Server-side workflows.
-- Central authentication and authorization.
-- Central audit records.
-- Shared integration operations that use approved server identities.
-
-Integration operations
-
-For example, suppose Employee A asks ASEA to inspect a Jira ticket.
-
-If the operation requires Employee A's personal Jira token:
-
-1. The server can coordinate the task.
-2. The local agent receives the authorized operation request.
-3. The local agent retrieves Employee A's token.
-4. The local agent makes the Jira request.
-5. The local agent returns the necessary result.
-6. The server continues the analysis using that result.
-
-Do not send Employee A's long-lived token to the server.
-
-If an operation needs to run entirely on the server, it must use an approved server identity or a properly designed delegated authentication mechanism.
-
-Never assume that the server can use credentials that exist only on an employee's computer.
-
-Shared versus personal data
-
-Maintain a clear separation:
-
-- Personal conversations and preferences: local by default.
-- Personal workspaces and reports: local by default.
-- Personal credentials: local only.
-- Shared team knowledge: central where approved.
-- Shared audit and coordination: central with access controls.
-
-Do not automatically synchronize all personal data to the server.
-
----
-
-PART 6 – SERVER AUTHENTICATION AND SECURITY
-
-7. Employee authentication
-
-The future shared ASEA application must authenticate each employee using the approved corporate identity provider.
-
-Do not implement an insecure custom username/password system if corporate SSO is available.
-
-Requirements:
-
-- Individual user identity.
-- Authentication before accessing protected functionality.
-- Authorization based on user/group permissions.
-- Backend validation of identity and permissions.
-- Appropriate session/token handling.
-- Logout and token expiration.
-- Protection against unauthorized access to other employees' data.
-
-Do not rely on Angular hiding a button as authorization.
-
-The Python backend must validate permissions for protected operations.
-
-8. Server-side credentials
-
-Personal credentials stay local.
-
-However, some future server-side integrations may require their own service credentials.
-
-For those, we will use an approved enterprise secret-management platform.
-
-Possible solutions include:
-
-- CyberArk.
-- Azure Key Vault.
-- HashiCorp Vault.
-- Another platform approved by BNP infrastructure/security teams.
-
-Do not select or install one without checking what the organization already provides.
-
-The main Python backend will eventually run as an approved Windows Service identity, preferably a managed service identity such as gMSA where supported.
-
-The service identity should have access only to the secrets and services it needs.
-
-Do not put server secrets in:
-
-- Python source code.
-- SQLite.
-- JSON configuration.
-- ".env".
-- Application logs.
-- Angular code.
-- Installer packages.
-
-Do not implement the actual server secret-store integration now. Prepare a clean provider abstraction if necessary.
-
----
-
-PART 7 – ANGULAR, ELECTRON AND PYTHON COMMUNICATION
-
-9. Communication architecture
-
-Inspect the current communication between Angular, Electron and Python.
-
-We need a clear separation between:
-
-1. Angular-to-central-server communication.
-2. Angular-to-local-agent communication.
-3. Electron-to-local-agent communication.
-4. Local-agent-to-central-server communication.
-
-Do not allow Angular to directly access arbitrary local files or unrestricted OS functionality.
-
-Use controlled APIs and permissions.
-
-Electron should expose only the minimum required functionality through preload and IPC.
-
-The local agent should bind only to loopback if using local HTTP communication.
-
-If local HTTP or WebSocket communication is used:
-
-- Do not bind to "0.0.0.0".
-- Use an OS-assigned available port rather than a fixed port.
-- Avoid port-check-then-bind race conditions.
-- Authenticate requests using a per-launch mechanism.
-- Do not persist or log the local authentication token.
-- Restrict allowed origins.
-- Validate request methods, inputs and authorization.
-- Implement graceful startup and shutdown.
-- Do not expose arbitrary command execution or filesystem access.
-
-A random port alone is not authentication.
-
-Also evaluate whether Electron IPC or another controlled local communication mechanism would be safer and simpler for specific operations.
-
-Do not create unnecessary communication layers.
-
-10. Angular frontend hosting
-
-In the future:
-
-- IIS hosts the Angular production build.
-- Electron loads the approved internal IIS URL.
-- Angular communicates with the central Python backend through the approved internal API route.
-- Local-only functionality is accessed through the local agent.
-- The local agent does not become a public network service.
-
-Use an architecture that can support a same-origin IIS reverse-proxy route to FastAPI.
-
-Do not assume that a particular backend port is fixed.
-
-Actual IIS URL, proxy rules, certificates, server hostnames and ports will be decided with infrastructure teams during deployment.
-
-Do not implement IIS deployment now.
-
-Also investigate frontend version compatibility between Electron and the remotely hosted Angular application. Handle unavailable or incompatible frontend versions gracefully.
-
----
-
-PART 8 – VOICE AND DESKTOP FUNCTIONALITY
-
-11. Voice architecture
-
-ASEA should remain a desktop assistant with voice support.
-
-Inspect the current voice implementation and decide which components genuinely need to run locally and which can be provided centrally.
-
-Local responsibilities may include:
-
-- Microphone capture.
-- Audio device selection.
-- Voice activation.
-- VAD.
-- Local audio permissions.
-- Local playback and device management.
-
-Speech-to-text and text-to-speech may be local or server-side depending on the approved deployment, available models and privacy requirements.
-
-Do not make the architecture dependent on Whisper-specific behavior.
-
-Maintain provider-independent interfaces for:
-
-- Audio capture.
-- VAD.
-- STT.
-- TTS.
-
-Do not claim Whisper-small provides native streaming transcription or partial transcription if the implementation does not support it.
-
-Keep the current working voice functionality intact during storage refactoring.
-
-12. Desktop-specific functionality
-
-Electron must remain responsible for the desktop experience.
-
-The final application should support:
-
-- Desktop window management.
-- Notifications.
-- Microphone permissions.
-- Local file access through controlled permission flows.
-- Local browser operations where required.
-- Secure communication with the local agent.
-- Application startup and shutdown.
-- Future managed application updates.
-
-Do not replace the desktop application with a normal browser application.
-
----
-
-PART 9 – KNOWLEDGE BASE AND QDRANT
-
-13. Preserve the existing knowledge base
-
-Do not redesign the existing KB as part of this task.
-
-Inspect how Qdrant, embedding models, source indexing and KB synchronization currently work.
-
-Preserve:
-
-- Existing collection names.
-- Vector dimensions and distance configuration.
-- Existing points and payloads.
-- Embedding model configuration.
-- Chunking and metadata.
-- Source-code references.
-- Database object records.
-- Synchronization behavior.
-
-Move existing local persistent data safely to the new data root.
-
-Do not trigger unnecessary reindexing.
-
-For future deployment, distinguish between:
-
-- Shared team knowledge that can be centrally hosted.
-- Personal knowledge or private user-specific information that should remain local.
-
-Do not decide to centralize all KB data without examining the current data model and security requirements.
-
----
-
-PART 10 – MIGRATION AND DATA PRESERVATION
-
-14. Existing ASEA data must be preserved
-
-Before moving files or databases, discover every existing storage location.
-
-Inspect:
-
-- Existing repository "data" folders.
-- Electron userData and Roaming locations.
-- Existing SQLite database locations.
-- Qdrant directories.
-- KB state JSON.
-- Workspaces.
-- Verity reports and screenshots.
-- Audio configuration.
-- Whisper model caches.
-- Logs.
-- Backups.
-- Other persistent directories.
-
-Migration requirements:
-
-1. Identify all existing paths.
-2. Determine which data is personal and which is application-wide.
-3. Back up the original data.
-4. Move or copy data to "%LOCALAPPDATA%\ASEA".
-5. Validate file integrity.
-6. Validate SQLite integrity.
-7. Verify Qdrant collections and records.
-8. Verify relationships and metadata.
-9. Record migration completion.
-10. Make the migration idempotent.
-
-If a migration fails, do not silently start an empty ASEA database when existing user data was found.
-
-Do not delete old data until successful migration and verification.
-
-If legacy databases contain plaintext credentials, handle them carefully:
-
-- Move credentials to Windows Credential Manager.
-- Read back and verify the saved values.
-- Only then remove plaintext values from the active database.
-- Protect any temporary backup containing secrets using an approved method such as current-user DPAPI.
-- Test restoration.
-- Do not leave unprotected plaintext credential backups indefinitely.
-
----
-
-PART 11 – CONFIGURATION AND ENVIRONMENT VARIABLES
-
-15. Audit all configuration sources
-
-Inspect:
-
-- ".env" files.
-- ".env.example".
-- Environment variables.
-- SQLite settings.
-- JSON configuration.
-- Hardcoded URLs.
-- Electron configuration.
-- Angular environment files.
-- Python settings.
-- Startup scripts.
-- Build scripts.
-
-Classify each value as:
-
-- Secret.
-- Non-secret infrastructure configuration.
-- Personal preference.
-- Development-only setting.
-- Test-only setting.
-- Deprecated setting.
-
-Do not use ".env" as a production secret store.
-
-".env" may be used for local development with Git ignored, but ".env.example" must contain placeholders only.
-
-Avoid multiple conflicting sources of truth.
-
-The local application should load personal configuration from the appropriate local configuration service.
-
-The future server should have its own server-side configuration mechanism.
-
-Do not expose server secrets or unnecessary internal configuration to Angular.
-
----
-
-PART 12 – CURRENT IMPLEMENTATION PLAN
-
-16. We are not deploying now
-
-This is extremely important.
-
-Do NOT:
-
-- Deploy Angular to IIS.
-- Create or configure the production Windows Service.
-- Configure IIS reverse proxy.
-- Deploy FastAPI to a server.
-- Create server infrastructure.
-- Configure production DNS or certificates.
-- Implement production SSO without the required organizational integration details.
-- Install or configure an enterprise secret-management platform.
-- Implement electron-updater now.
-- Change NSIS packaging unnecessarily.
-- Start distributing ASEA to employees yet.
-
-We will do those things later.
-
-The current task is to prepare the application so that these changes can be made cleanly.
-
-17. Implementation phases
-
-Follow these phases.
-
-Phase 1 – Complete architecture and code audit
-
-Before changing anything:
-
-1. Inspect the complete repository structure.
-2. Identify Angular, Electron and Python entry points.
-3. Understand how Electron starts Python.
-4. Understand all existing API and WebSocket communication.
-5. Identify every component that accesses local files.
-6. Identify current storage locations.
-7. Inspect SQLite schema and Alembic history.
-8. Inspect all Qdrant and KB paths.
-9. Inspect the credential storage implementation.
-10. Inspect all ".env" and environment-variable usage.
-11. Identify existing fixed ports.
-12. Inspect application startup and shutdown.
-13. Identify existing security protections.
-14. Identify dependencies that will eventually belong to the server or local agent.
-
-Produce an architecture audit showing:
-
-- Current implementation.
-- Target implementation.
-- Files and modules affected.
-- Risks.
-- Missing components.
-- Recommended changes.
-- Dependencies between changes.
-
-Do not make changes until this audit is complete.
-
-Phase 2 – Local storage refactoring
-
-Implement the local data architecture.
-
-Requirements:
-
-- Centralized path service.
-- "%LOCALAPPDATA%\ASEA" as default root.
-- Personal SQLite storage.
-- Local connections configuration.
-- Windows Credential Manager integration.
-- Removal of secrets from SQLite and configuration files.
-- Migration of existing user data.
-- Correct Alembic usage.
-- Safe backup and restore.
-- Correct application startup and shutdown.
-
-Preserve all existing functionality.
-
-Phase 3 – Separate local agent and server responsibilities
-
-Inspect the current Python implementation and create clear module boundaries.
-
-The goal is:
-
-ASEA
-│
-├── desktop/
-│   ├── electron/
-│   └── angular/
-│
-├── local_agent/
-│   ├── credentials/
-│   ├── storage/
-│   ├── filesystem/
-│   ├── desktop/
-│   ├── voice/
-│   ├── local_browser/
-│   └── server_client/
-│
-├── server_backend/
-│   ├── api/
-│   ├── authentication/
-│   ├── authorization/
-│   ├── orchestration/
-│   ├── business_services/
-│   ├── integrations/
-│   └── shared_kb/
-│
-└── shared/
-    ├── contracts/
-    ├── models/
-    └── schemas/
-
-This is a conceptual structure. Inspect the current repository before deciding how to organize actual files.
-
-Do not create empty folders and claim that the architecture is implemented.
-
-Do not duplicate existing code unnecessarily.
-
-The objective is to make responsibilities clear and keep the local agent lightweight.
-
-If a complete physical separation is too risky for the current stage, first introduce clean interfaces and module boundaries, then explain what remains to be separated.
-
-Phase 4 – Prepare future communication
-
-Prepare interfaces and API contracts for:
-
-- Employee authentication.
-- Local-agent registration/session.
-- Server communication.
-- Local task execution.
-- Credential-dependent integration requests.
-- Shared task coordination.
-- Local operation results.
-- User authorization.
-
-Use versioned contracts where appropriate.
-
-Do not implement fake server endpoints or pretend the production server exists.
-
-Use local mocks or development endpoints for tests.
-
-Phase 5 – Testing and regression
-
-Test every changed component and all existing important features.
-
-Fix issues introduced by the changes.
-
-Do not stop after compilation succeeds.
-
----
-
-PART 13 – TESTING REQUIREMENTS
-
-18. Local storage tests
-
-Test:
-
-- First-time application startup.
-- Existing user data migration.
-- Restart after migration.
-- Application update compatibility.
-- Multiple Windows user profiles.
-- Correct LOCALAPPDATA isolation.
-- SQLite database integrity.
-- Alembic fresh database migration.
-- Alembic existing database migration.
-- Backup and restore.
-- Path override for tests.
-- No CWD-dependent paths.
-
-19. Credential tests
-
-Test:
-
-- Saving a Jira token.
-- Retrieving a Jira token.
-- Replacing an existing token.
-- Deleting a token.
-- Missing credentials.
-- Invalid credentials.
-- Credential Manager unavailable.
-- Credential Manager backend verification.
-- No plaintext fallback.
-- No credentials in SQLite.
-- No credentials in JSON.
-- No credentials in ".env".
-- No credentials in logs.
-- No credentials returned by APIs.
-- Separate credentials between two Windows users.
-
-Use mocked credential storage for automated CI tests, but also perform an actual Windows Credential Manager integration test on Windows.
-
-Do not claim that a mocked test proves the real Windows Credential Manager integration works.
-
-20. Electron and local agent tests
-
-Test:
-
-- Electron starts the local agent correctly.
-- Agent starts on a dynamically assigned port if using loopback HTTP.
-- Agent binds only to loopback.
-- Authentication is required.
-- Unauthorized requests are rejected.
-- Invalid origins are rejected.
-- Agent stops when the application closes.
-- Background processes do not remain running unnecessarily.
-- Restart works.
-- Port conflicts are handled.
-- Application shutdown is graceful.
-- No unrestricted Electron APIs are exposed to Angular.
-
-21. Server architecture readiness tests
-
-Without deploying the server, test:
-
-- Local agent can use a mocked server API.
-- API contracts are valid.
-- Authentication handling is designed correctly.
-- Server-side business modules do not depend on local filesystem paths.
-- Server-side modules do not depend on Electron APIs.
-- Local credentials are not included in outbound requests.
-- Local-only operations fail gracefully when the local agent is unavailable.
-- Central operations fail gracefully when the server is unavailable.
-- Frontend and API version compatibility is handled.
-
-22. Existing functionality regression tests
-
-Do not break existing ASEA functionality.
-
-Inspect and test:
-
-- Chat functionality.
-- Voice functionality.
-- Task creation.
-- Task execution.
-- AI orchestration.
-- Qwen integration.
+Common functionality:
+
+- Chat.
+- AI responses.
+- Task management.
+- Jira and Bitbucket integrations.
 - Verity.
 - Coding workflows.
-- Bitbucket integration.
-- Jira integration.
-- SQL-related functionality.
-- Qdrant and KB search.
-- Playwright workflows.
-- Local file access.
-- Reports and screenshots.
-- Existing application settings.
-- Electron startup and shutdown.
+- SQL Inspector.
+- Qdrant and knowledge-base operations.
+- API communication.
+- Personal settings.
 
-Use Playwright for UI testing wherever applicable.
+Potentially environment-specific functionality:
 
-Use API tests for backend behavior.
+- Electron IPC.
+- Native desktop notifications.
+- Microphone and audio device handling.
+- Native file access.
+- Desktop window management.
+- Electron lifecycle.
+- Local agent communication.
 
-Use appropriate unit and integration tests for Python components.
+Where necessary, introduce small, well-defined interfaces or adapters.
 
-Test the actual Electron application, not just the Angular development server.
+For example:
 
----
+PlatformService
+    |
+    ├── BrowserPlatformService
+    |
+    └── ElectronPlatformService
 
-PART 14 – SECURITY AND SOURCE-CODE PROTECTION
+Do not overengineer this or introduce unnecessary abstractions.
 
-23. Protect proprietary implementation
+The browser implementation should use supported browser APIs and communicate with the local Python backend for operations that require filesystem access.
 
-One of the reasons for this architecture is that we do not want employees to receive the main ASEA backend source code.
+The desktop implementation should use controlled Electron APIs.
 
-Therefore:
+Angular components should not directly depend on Electron APIs or Node.js.
 
-- Keep the main Python backend on the server.
-- Do not package the main backend source in the desktop installer.
-- Keep the local agent minimal.
-- Do not expose internal server APIs unnecessarily.
-- Do not expose secret values to Angular.
-- Use authenticated and authorized APIs.
-- Apply production Angular optimizations.
-- Restrict Electron developer tools and navigation in production.
-- Sign the application package where organizational policy supports it.
-- Protect local-agent communication.
-- Do not claim that compiled Angular or packaged Electron/Python code is impossible to inspect.
+3. Preserve our current BAT scripts
 
-The main proprietary business logic must remain server-side.
+Inspect all existing BAT scripts and understand their actual behavior before changing anything.
 
-Also, local agent packaging is not a complete security boundary. Treat the local machine as an employee-controlled environment and validate all sensitive actions at the server.
+I want a clear separation between these workflows:
 
----
+1. Start ASEA in web development mode.
+2. Start ASEA in desktop development mode.
+3. Build/package ASEA as a Windows desktop application.
 
-PART 15 – FINAL REPORT
+If our current scripts already provide some of these capabilities, preserve and improve them rather than unnecessarily replacing them.
 
-24. What I expect after completing the work
+If appropriate, organize them into:
 
-After the audit and implementation, provide a detailed report containing:
+scripts/
+    start-web.bat
+    start-desktop.bat
+    build-desktop.bat
 
-A. Existing architecture
+These are suggested names. Inspect the existing repository and choose the correct names and locations.
 
-- How ASEA currently works.
-- How Electron, Angular and Python communicate.
-- Existing storage locations.
-- Existing credentials implementation.
-- Existing configuration management.
-- Existing security controls.
+The scripts should:
 
-B. Final architecture
+- Validate required dependencies.
+- Start services in the correct order.
+- Wait for backend readiness rather than relying on arbitrary delays.
+- Show useful startup errors.
+- Avoid accidentally launching multiple backend instances.
+- Clean up processes correctly when stopping.
+- Display useful logs.
 
-- What belongs locally.
-- What belongs on the server.
-- How Angular will be hosted.
-- How Electron will load Angular.
-- How the local Python agent works.
-- How the main Python backend works.
-- How credentials remain local.
-- How employee authentication will work.
-- How local and central components communicate.
+Do not make the scripts dependent on a particular developer's machine paths.
 
-C. Files changed
+4. Desktop packaging
 
-List the actual files created, modified and removed.
+Inspect the existing Electron packaging and build process.
 
-Explain why each important change was made.
+The eventual desktop package must reuse the same application code.
 
-D. Data migration
+Do not:
 
-Explain:
+- Create a separate desktop frontend.
+- Duplicate backend business logic.
+- Package unnecessary development tools.
+- Expose the main future server-side Python backend.
+- Break the existing web development workflow.
 
-- Old locations discovered.
-- New locations.
-- Data moved.
-- Data preserved.
-- Database migration status.
-- Credential migration status.
-- Backup and restore verification.
+The desktop package should eventually bundle the Electron runtime and the required local Python agent/runtime so employees do not need to install Python, Node.js, Angular or Electron separately.
 
-E. Security
+However, we are not preparing the final employee installer or production distribution now.
 
-Explain:
+For now, maintain the existing desktop build workflow and ensure it remains usable for local testing.
 
-- Credential protection.
-- Secret-handling audit.
-- API security.
-- Electron security.
-- Local-agent security.
-- User isolation.
-- Remaining risks.
+5. Local storage consistency
 
-F. Testing evidence
+The recent local storage and credential-management changes must work in both modes.
 
-Provide:
+Verify that:
 
-- Test cases.
-- Tests executed.
-- Actual pass/fail results.
-- Failures discovered.
-- Fixes made.
-- Regression results.
-- Manual Electron testing results.
+- Web mode uses the correct local user data directory.
+- Desktop mode uses the same local user data directory.
+- Neither mode creates a separate database accidentally.
+- Both modes use the same credential service.
+- Both modes use the same connections configuration.
+- Both modes use the same Qdrant and KB data locations.
+- Running one mode does not corrupt or unexpectedly lock the database when the other mode is running.
 
-Do not claim tests passed if they were not executed.
+Also ensure that simultaneous web and desktop instances are handled safely. If they cannot safely share a running backend or SQLite database, implement clear single-instance or coordination behavior instead of risking data corruption.
 
-Do not hide failures.
+6. Testing requirements
 
-G. Future deployment plan
+Test both execution modes.
 
-Explain exactly what will eventually be required for:
+Web mode:
 
-- IIS Angular hosting.
-- Python Windows Service.
-- Reverse proxy.
-- Corporate SSO.
-- Server secret management.
-- Desktop installer distribution.
-- Managed updates.
-- Server monitoring and logging.
+- Start the application.
+- Verify Angular loads.
+- Verify backend connectivity.
+- Test chat.
+- Test API calls.
+- Test voice functionality supported in the browser.
+- Test local storage.
+- Test credentials.
+- Test important existing workflows.
 
-Clearly identify anything that still requires decisions or approval from IT/security.
+Desktop mode:
 
----
+- Start Electron.
+- Verify the same Angular application loads.
+- Verify backend startup and connectivity.
+- Test desktop-specific APIs.
+- Test microphone permissions.
+- Test local file operations.
+- Test desktop notifications where implemented.
+- Test startup and shutdown.
+- Test application restart.
+- Verify that the same data is used.
 
-FINAL ACCEPTANCE CRITERIA
+Use Playwright for browser UI testing and appropriate Electron end-to-end tests for desktop behavior.
 
-The work is acceptable only when the following principles are satisfied:
+Do not claim that browser tests prove Electron functionality works.
 
-1. ASEA remains a Windows desktop application.
-2. Employees will eventually install one ASEA application, not separate development dependencies.
-3. Electron remains the desktop shell.
-4. Angular is designed for central IIS hosting.
-5. The main Python backend is designed for central server execution.
-6. A lightweight local Python agent handles local operations.
-7. Every employee's credentials remain on their own computer.
-8. Windows Credential Manager is used for local credential storage.
-9. Personal data is stored under "%LOCALAPPDATA%\ASEA".
-10. URLs and non-secret infrastructure settings are separated from SQLite.
-11. Secrets are not stored in SQLite, JSON, ".env" or frontend storage.
-12. The server cannot retrieve local credentials directly.
-13. Server-side proprietary business logic is not distributed to employees.
-14. Existing ASEA functionality remains intact.
-15. Existing data is migrated safely.
-16. Local and central components have clear interfaces.
-17. Electron and local-agent communication is protected.
-18. The architecture supports future server deployment.
-19. No actual server deployment is performed in this phase.
-20. Testing and security validation are completed and documented.
+7. Important future architecture consideration
 
-Most importantly, understand the intention behind this architecture:
+Eventually, ASEA will use:
 
-We want ASEA to be developed and maintained centrally, with its main business logic protected on the server, while every employee uses it as a normal Windows desktop application.
+- Electron as the desktop shell.
+- Angular hosted centrally on IIS.
+- Main Python backend running centrally as a Windows Service.
+- A lightweight local Python agent on each employee's computer.
 
-Employees should not have to install Electron, Angular, Python or Node.js individually. They install ASEA, sign in, and use it.
+Every employee's personal credentials and personal data must remain local.
 
-Their personal credentials, files, workspaces and personal data stay on their own computers. The local agent handles those responsibilities, while the central server handles shared ASEA intelligence and business logic.
+However, we are NOT implementing that complete server architecture now.
 
-Do not compromise this separation just to make implementation easier.
+Do not:
 
-Start by understanding the existing application completely. Produce the architecture audit first, identify risks and dependencies, and then proceed with the implementation phases in a controlled manner. Preserve existing functionality and provide evidence for every major change.
+- Move the entire backend to the server now.
+- Deploy Angular to IIS.
+- Configure a Windows Service.
+- Implement production server communication.
+- Introduce unnecessary server abstractions before understanding the current code.
+
+For now, continue using local Python for both web and desktop development.
+
+We want to keep the code reasonably ready for future separation without complicating current development.
+
+8. Execution order
+
+Before modifying anything:
+
+1. Inspect the current Angular project.
+2. Inspect the Python backend.
+3. Inspect the Electron project.
+4. Inspect all existing BAT scripts.
+5. Understand how web mode currently works.
+6. Understand how desktop mode currently works.
+7. Identify duplicated functionality or environment-specific dependencies.
+8. Identify problems with local storage consistency.
+9. Prepare a concise audit and proposed changes.
+
+After the audit, implement only the necessary changes.
+
+Preserve all existing features.
+
+Run the web and desktop tests separately, fix issues introduced by the changes, and provide an actual test report.
+
+Do not begin a major redesign merely to achieve the suggested folder structure.
+
+The final objective is simple:
+
+I should be able to develop ASEA primarily through the browser, test the desktop experience whenever necessary, and eventually distribute ASEA as a Windows desktop application without rewriting the application or maintaining separate versions.
