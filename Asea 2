@@ -1,391 +1,386 @@
-ASEA Voice Architecture Finalisation, Cleanup and Complete Testing
+We are planning a major architectural improvement to ASEA because we are converting it into a proper Windows desktop application that will eventually be distributed to multiple employees.
 
-I want you to now finalise the voice implementation in the MAIN ASEA repository based on the following requirements.
+IMPORTANT: This is an investigation and discovery task ONLY. Do not modify, refactor, delete, create, move or rewrite any existing application code or files. Do not start implementation yet.
 
-Do not make assumptions or immediately start deleting existing files. First understand the current implementation, identify what is obsolete, and then make the necessary changes carefully.
+First, thoroughly understand the existing ASEA application, inspect its architecture and identify exactly how storage, credentials, conversation history, files, tasks, configuration, application startup and shutdown currently work.
 
-1. Final voice architecture
+After completing the investigation, provide a detailed technical assessment and a proposed refactoring plan. We will give you a separate implementation prompt after reviewing and approving your findings.
 
-Do not design ASEA's voice architecture around Whisper-specific behaviour.
+1. Understand the complete existing ASEA architecture
 
-Implement a provider-independent audio pipeline with independently replaceable components:
+Inspect the entire existing application, including:
 
-1. Audio capture.
-2. Voice Activity Detection (VAD).
-3. Speech-to-Text (STT).
-4. Assistant processing and orchestration.
-5. Text-to-Speech (TTS).
-6. Audio playback.
+- Electron desktop application and its configuration.
+- Angular frontend and its communication with Electron.
+- Python/FastAPI backend.
+- Backend startup and shutdown mechanisms.
+- Existing APIs and service layers.
+- SQLite databases and their schemas.
+- Qdrant and existing Knowledge Base implementation.
+- Local file handling.
+- Agent orchestration and task execution.
+- Application settings and configuration.
+- Packaging, installer and distribution configuration.
 
-Keep clear interfaces between these components so that we can replace individual providers without rewriting the entire voice workflow.
+Understand how all these components interact. Do not rely only on documentation. Verify your findings against the actual implementation.
 
-Initial implementation
+2. Perform a complete storage audit
 
-Audio capture
+Identify every place where ASEA currently stores or retrieves data.
 
-- Use the working Python-based microphone capture implementation.
-- Use sounddevice or the verified working capture library.
-- Avoid relying on browser microphone capture for the primary voice input.
-- Ensure only one component owns microphone capture at a time.
+Investigate the following individually:
 
-VAD
+A. Database and structured data
 
-- Initially use energy-based VAD.
-- Implement configurable thresholds, silence duration and speech detection.
-- Keep VAD independent of the STT engine.
-- Design the interface so Silero VAD can replace energy-based VAD later.
+- All SQLite database files.
+- Database locations and creation mechanisms.
+- Existing tables and relationships.
+- Conversation and message persistence.
+- Task and agent execution history.
+- User settings and preferences.
+- Connection metadata.
+- Whether multiple databases are unnecessarily maintained.
+- Database migration mechanisms, if any.
 
-STT
+B. Credentials and secrets
 
-- Initially use the available offline Whisper-small model.
-- Implement chunk-based transcription with appropriate buffering and overlap handling.
-- Handle duplicate text, incomplete phrases and transcription corrections.
-- Keep the STT provider independent of Whisper.
-- Do not claim that Whisper provides native streaming recognition or genuine streaming partial results.
-- Clearly distinguish interim chunk results from final recognised speech.
-- Avoid repeatedly transcribing the entire conversation audio.
+- Bitbucket credentials.
+- Jira credentials.
+- Qwen gateway credentials.
+- API keys and access tokens.
+- Environment variables.
+- ".env" files.
+- Configuration files containing sensitive information.
+- Any hardcoded credentials or tokens.
 
-Future streaming STT
+Identify precisely how credentials are currently stored, accessed, exposed and logged.
 
-- Keep sherpa-onnx as the preferred future streaming STT candidate.
-- Benchmark Vosk as an alternative when its required model becomes available.
-- Do not introduce either as an active provider until the necessary packages and model files are verified and tested.
+Never print actual passwords, API keys or tokens in your report. Report their locations and storage mechanisms without exposing their values.
 
-TTS
+C. Files and documents
 
-- Piper should be the primary intended offline TTS provider once the required voice models are available.
-- Browser "speechSynthesis" should remain as a fallback.
-- Verify actual available voices before displaying them as selectable.
-- Handle unavailable voice models gracefully.
-- Do not pretend that Alex, Arjun, Maya, Ananya or AURA are available if the underlying engine does not provide them.
+- Uploaded attachments.
+- Imported documents.
+- Downloaded files.
+- Generated reports.
+- Agent artifacts.
+- Conversation exports.
+- Temporary files.
+- Cache files.
+- Any other files created by ASEA.
 
-Important architecture requirement
+Identify the actual storage paths and which components access them.
 
-The voice workflow must not depend directly on Whisper, Vosk, sherpa-onnx, Silero or Piper-specific methods.
+D. History and persistence
 
-Use appropriate provider interfaces and implementations, for example:
+Understand how ASEA currently maintains:
 
-- "AudioCaptureProvider"
-- "VADProvider"
-- "STTProvider"
-- "TTSProvider"
-- "AudioPlaybackProvider"
+- Conversations.
+- Messages.
+- Conversation titles.
+- Conversation timestamps.
+- Task history.
+- Agent execution history.
+- Intermediate execution results.
+- Generated artifacts.
+- Application activity logs.
 
-These are conceptual interface names. Follow the existing project's naming conventions and avoid creating unnecessary abstractions.
+Identify what survives an application restart and what gets lost.
 
-Keep provider configuration centralised and make it possible to select or replace providers without changing the assistant's main conversation logic.
+E. Configuration and logs
 
-2. Remove obsolete and unwanted voice implementations
+Inspect application configuration, environment variables, hardcoded paths, logs, temporary directories and cache management.
 
-We previously experimented with browser-based microphone capture and then explored Python-based audio capture.
+Identify every persistent path that could cause problems when ASEA is installed on another employee's computer.
 
-Now that we are moving towards the Python-based microphone architecture, I do not want multiple old and new microphone implementations running together or confusing the application.
+3. Proposed personal local storage architecture
 
-Inspect the complete main repository and identify:
+We are planning to make all personal application data local to the current Windows user.
 
-- Old browser "getUserMedia()" microphone capture implementation.
-- Old MediaRecorder-based microphone recording workflows.
-- Previous browser microphone permission handling that is no longer needed.
-- Duplicate microphone services.
-- Old voice components and unused voice pages.
-- Old recording and upload endpoints that are no longer used.
-- Duplicate audio-processing utilities.
-- Unused frontend controls and settings.
-- Old experimental code, unused dependencies and obsolete configuration.
-- Previous temporary POCs that were copied into the main repository but are no longer required.
+Our proposed storage root is:
 
-Cleanup rules
+"%LOCALAPPDATA%\ASEA\"
 
-Remove obsolete implementations only after verifying that they are not required by another part of ASEA.
+The final directory structure will be decided after your investigation.
 
-In particular:
+The intended responsibilities are:
 
-- Remove the old browser microphone capture as the primary or alternative STT input path.
-- Remove obsolete browser recording and audio-upload workflows if the new pipeline replaces them.
-- Remove duplicate microphone handling and unused permission code.
-- Remove unused dependencies only after checking their actual usage.
-- Remove old UI controls that no longer represent the new architecture.
-- Remove dead code, duplicate services and obsolete configuration.
-- Update documentation to reflect the final architecture.
+- SQLite: Conversations, messages, tasks, execution history, settings and structured application data.
+- Windows Credential Manager or an appropriate OS-backed secure credential mechanism: Passwords, API keys and access tokens.
+- Local filesystem: Attachments, documents, reports, exports and agent artifacts.
+- Local filesystem: Logs, cache, backups and temporary files.
 
-Important exceptions:
+Investigate whether this architecture fits our current implementation and recommend any improvements.
 
-- Keep browser "speechSynthesis" because it is our planned TTS fallback.
-- Do not remove normal Angular browser functionality.
-- Do not remove the existing Chat interface or unrelated application features.
-- Do not remove the Electron-specific work or desktop integration.
-- Do not remove existing assistant, Jira, Bitbucket, SQL, Knowledge Base or conversation functionality.
-- Do not remove code merely because its filename contains the word browser or voice.
-- Do not remove a working component just to make the codebase smaller.
+Pay particular attention to Electron's "app.getPath('userData')", Windows AppData conventions and the distinction between roaming and local application data.
 
-Before deleting anything, produce an inventory of what is obsolete, what is being retained and why. Check dependencies and references.
+We want every Windows user to have an independent ASEA data directory.
 
-Do not touch the separate Electron project's Electron-specific implementation during this main-repository cleanup.
+For example:
 
-Preserve the main repository as the source of truth.
-
-3. Expected voice behaviour
+- Windows User A → Their own ASEA database, credentials, files and history.
+- Windows User B → Their own ASEA database, credentials, files and history.
+- Windows User C → Their own ASEA database, credentials, files and history.
 
-The final experience should work as follows:
+All users can use the same installed ASEA application, but their personal information must remain isolated.
 
-1. User opens the Voice page.
-2. User clicks the microphone button.
-3. Python audio capture starts.
-4. ASEA continuously captures microphone audio.
-5. The audio pipeline detects speech using VAD.
-6. Audio is buffered into appropriate chunks.
-7. Whisper-small processes the chunks.
-8. Recognised text is displayed in the transcript.
-9. Once the user finishes speaking, ASEA finalises the recognised sentence.
-10. ASEA automatically sends the final recognised text into the existing assistant workflow.
-11. The assistant processes the request using the selected reasoning model and enabled Sources.
-12. ASEA generates a response.
-13. TTS speaks the response.
-14. Continuous listening resumes if enabled.
-
-There must be no requirement to press Send after speaking.
-
-Interruption behaviour
-
-Test and implement these independently:
-
-- Stop listening: Stop microphone capture.
-- Stop investigation: Cancel the active investigation.
-- Barge-in: Stop current TTS playback when the user begins speaking and process the new speech.
-
-Barge-in must not cancel the ongoing investigation.
-
-Ensure that ASEA's own spoken output is not repeatedly recognised as user speech. Evaluate playback-aware VAD, echo cancellation or another suitable approach.
-
-Do not fake real-time streaming or display misleading status indicators.
-
-4. Comprehensive testing requirements
-
-After implementation and cleanup, perform a complete testing exercise.
-
-Do not limit testing to checking whether the frontend buttons work.
-
-Test the actual Python audio capture, VAD, Whisper transcription, assistant integration, TTS and playback.
-
-Use:
-
-- Pytest for Python unit and integration tests.
-- Playwright for frontend and end-to-end tests.
-- Appropriate mocks for isolated tests.
-- Real microphone and actual model tests wherever the environment permits.
-
-Clearly distinguish mocked tests from real hardware/model tests.
-
-A. Audio capture tests
-
-Test| Expected behaviour
-Start microphone| Capture starts successfully and UI shows listening
-Stop microphone| Capture stops and releases the device
-Restart microphone| Capture starts again without duplicate streams
-Missing microphone| Display a meaningful error
-Microphone disconnected| Detect failure and stop safely
-Microphone reconnected| Allow the user to restart capture
-Multiple audio devices| Correctly identify and switch devices
-Device unavailable| Show an appropriate error
-Long-running capture| Continue without memory leaks or audio-resource problems
-Capture failure| Recover gracefully without crashing ASEA
-
-B. VAD tests
-
-Test| Expected behaviour
-Silence| Do not send unnecessary audio for transcription
-Normal speech| Detect speech correctly
-Short sentence| Capture the complete sentence
-Long sentence| Preserve speech without truncation
-Natural pauses| Do not prematurely finalise the sentence
-End of speech| Finalise after the configured silence duration
-Background noise| Avoid excessive false speech detection
-Quiet speech| Avoid incorrectly discarding legitimate speech
-Different speaking volumes| Handle reasonable variations
-Playback from ASEA| Avoid treating its own TTS as user speech
-
-Test configurable thresholds and silence durations.
-
-C. Whisper STT tests
-
-Use real audio samples where possible.
-
-Test| Expected behaviour
-Simple English| Correct transcription
-Indian English| Evaluate recognition quality
-Technical terminology| Test NYBOSS, SQL, C#, Angular and .NET terminology
-Short speech| Return the correct recognised text
-Long speech| Preserve the complete sentence
-Chunk boundary| Avoid losing words between chunks
-Overlapping chunks| Avoid duplicate text
-Background noise| Handle reasonably or report low confidence where supported
-Silence| Avoid producing meaningless text
-Repeated words| Avoid unnecessary duplication
-Invalid audio| Return a controlled error
-Missing model| Report the exact missing model and fail gracefully
-Model loading| Load the model successfully and avoid repeated unnecessary loading
-
-Measure transcription latency and record the limitations of chunk-based Whisper recognition.
-
-Do not mark native streaming or token-level partial transcription as passed.
-
-D. Assistant integration tests
-
-Test| Expected behaviour
-Voice question| Automatically reaches the assistant
-Final transcript| Process only the finalised utterance
-Chat-to-Voice continuity| Preserve the same conversation context
-Voice-to-Chat continuity| Show the voice conversation in Chat
-Selected model| Use the currently selected reasoning model
-Sources disabled| Do not use disabled integrations
-Sources enabled| Use only permitted integrations
-Multiple sentences| Process the intended utterances correctly
-Empty transcript| Do not invoke the assistant unnecessarily
-Backend unavailable| Display an understandable error
-Assistant failure| Recover without leaving the microphone in an inconsistent state
-Investigation progress| Show actual backend progress
-Stop investigation| Cancel the active investigation correctly
-
-E. TTS tests
-
-Test| Expected behaviour
-Generate speech| Convert assistant response into audio
-Piper unavailable| Use browser speech synthesis fallback
-Browser TTS unavailable| Report the issue clearly
-Missing Piper voice| Do not pretend the voice exists
-Voice selection| Use the actual selected voice
-Voice preview| Play the selected voice sample
-Speech speed| Apply the configured speed
-Long response| Speak without truncating the response
-Empty response| Do not generate unnecessary audio
-TTS failure| Preserve the written assistant response
-Stop playback| Immediately stop current speech
-
-Verify the actual voice availability for Alex, Arjun, Maya, Ananya and AURA.
-
-F. Barge-in and state-management tests
-
-These are especially important.
-
-Test| Expected behaviour
-User speaks during TTS| Stop current playback and capture new speech
-Barge-in during investigation| Stop TTS but keep investigation running
-Stop listening during investigation| Stop microphone only
-Stop investigation| Cancel the investigation explicitly
-Start listening repeatedly| Do not create duplicate capture processes
-Switch Chat to Voice| Preserve conversation context
-Switch Voice to Chat| Preserve conversation context
-TTS finishes| Resume listening if continuous mode is enabled
-User interrupts repeatedly| Maintain consistent audio and assistant states
-Backend response arrives after interruption| Handle the response without corrupting the new interaction
-
-Test all state transitions, including listening, thinking, investigating, speaking, muted, stopped and error.
-
-G. UI and Playwright tests
-
-Test:
-
-- Voice page loads correctly.
-- Microphone button works.
-- Listening status is accurate.
-- Transcript updates correctly.
-- Automatic processing happens after speech ends.
-- No unnecessary Send button is displayed.
-- Stop listening works.
-- Stop investigation works.
-- Barge-in behaves correctly.
-- Voice selection works.
-- Voice preview works.
-- Speech speed works.
-- Audio device selection works.
-- Error messages are understandable.
-- Light theme works.
-- Dark theme works.
-- Chat and Voice share conversation history.
-- Conversation switching does not mix audio or transcripts.
-- Repeated navigation does not create duplicate audio sessions.
-
-Do not use mocked UI results to claim that actual microphone capture and speech recognition work.
-
-H. Regression tests
-
-Verify that voice changes and cleanup have not broken:
-
-- Normal Chat.
-- Conversation creation.
-- Conversation history.
-- Rename and delete conversation.
-- Reasoning-model selection.
-- Sources configuration.
-- Jira integration.
-- Bitbucket integration.
-- SQL MCP integration.
-- Knowledge Base.
-- Local file permissions.
-- Existing investigation functionality.
-- Existing frontend navigation.
-- Electron development configuration.
-
-5. Code quality and security review
-
-After testing, review:
-
-- Resource and microphone cleanup.
-- Background task management.
-- Async task cancellation.
-- Audio buffering and memory usage.
-- Thread safety.
-- WebSocket or local communication security, if used.
-- Local service authentication.
-- Error handling.
-- Logging.
-- Configuration management.
-- Unused dependencies.
-- Duplicate code.
-- Race conditions.
-- Conversation isolation.
-- Microphone state consistency.
-
-Do not introduce unnecessary new frameworks or dependencies.
-
-Do not expose arbitrary filesystem or process access to the Angular frontend.
-
-6. Final report
-
-Once everything is complete, provide:
-
-1. Final voice architecture.
-2. STT, VAD and TTS providers implemented.
-3. What is currently working.
-4. What is still dependent on future Artifactory model availability.
-5. Obsolete browser microphone code removed.
-6. Browser speech synthesis fallback retained.
-7. Files added, modified and deleted.
-8. Test cases executed and results.
-9. Tests that could not be performed and why.
-10. Actual microphone and model testing results.
-11. Known limitations.
-12. Commands to run and test the updated ASEA application.
-
-Do not report every test as passed without actually executing it.
-
-If a real microphone or required model is unavailable in the test environment, mark that test as blocked or not tested.
-
-Execution order
-
-Follow this sequence:
-
-1. Inspect the current voice implementation.
-2. Prepare the obsolete-code inventory.
-3. Confirm the final architecture.
-4. Implement provider-independent audio interfaces.
-5. Implement Python microphone capture, energy-based VAD and Whisper-small chunk-based STT.
-6. Implement Piper-ready TTS with browser speech synthesis fallback.
-7. Integrate the pipeline with existing ASEA assistant functionality.
-8. Remove obsolete browser microphone and duplicate voice implementations.
-9. Run unit, integration and Playwright tests.
-10. Test actual microphone and model functionality.
-11. Run regression tests for the rest of ASEA.
-12. Review the code and provide the final report.
-
-Most importantly: I want one clean, maintainable voice architecture, not multiple experimental implementations running together. Keep the existing ASEA functionality intact, make the voice components replaceable, and verify everything before declaring the work complete.
+Determine whether the current application already supports this or whether it has shared paths, hardcoded directories or other issues.
+
+4. Plan the SQLite restructuring
+
+Investigate whether the existing SQLite database can become the main personal application database.
+
+Propose a suitable schema covering:
+
+- Conversations.
+- Messages.
+- Conversation attachments.
+- Tasks.
+- Agent execution records.
+- Agent results and artifact references.
+- Application settings.
+- Connected-service metadata.
+- Activity history.
+- Storage metadata.
+- Schema and migration versions.
+
+Do not assume that all these require separate tables or that every item must be stored in SQLite.
+
+Explain the appropriate relationships and recommend a maintainable schema.
+
+Investigate Alembic or another suitable migration mechanism.
+
+Most importantly, plan how existing user data will be migrated without losing conversations, messages or task history.
+
+5. Credential management investigation
+
+Recommend the safest practical way to store credentials on Windows.
+
+Evaluate Windows Credential Manager, Python keyring and Electron's OS-backed secure storage capabilities.
+
+Consider:
+
+- Windows user-level isolation.
+- Secure retrieval.
+- Credential rotation.
+- Disconnecting accounts.
+- Avoiding plaintext storage.
+- Preventing credentials from reaching Angular.
+- Avoiding credentials in application logs.
+- Compatibility with our Electron and Python architecture.
+
+Recommend one approach rather than introducing multiple unnecessary credential-storage mechanisms.
+
+6. Application startup and shutdown
+
+Understand the current startup and shutdown lifecycle.
+
+Propose the correct sequence for:
+
+1. Launching Electron.
+2. Identifying the current Windows user.
+3. Resolving their ASEA data directory.
+4. Initialising the Python backend.
+5. Opening the personal SQLite database.
+6. Running required database migrations.
+7. Loading user settings.
+8. Loading previous conversations and task history.
+9. Starting the Angular interface.
+10. Handling application shutdown.
+11. Closing database connections.
+12. Stopping background processes safely.
+
+The application must not become dependent on a central SQL Server or shared personal-data database.
+
+ASEA should still open if an optional external service is unavailable.
+
+7. Application update management – investigate and plan
+
+We also want an application update mechanism because ASEA will eventually be distributed to multiple employees.
+
+We want to release new application versions centrally and allow users to update their installations without manually reinstalling ASEA every time.
+
+Investigate the current Electron packaging and installer configuration.
+
+Evaluate an appropriate solution, including Electron Builder and "electron-updater" if compatible with the existing project.
+
+Our intended update experience:
+
+When ASEA launches:
+
+- Read the currently installed application version.
+- Check an approved internal update source.
+- Compare it against the latest approved release.
+- If a newer version exists, notify the user.
+
+When an update is available:
+
+- Show an update indicator in the application header.
+- Provide a Settings → About / Updates page.
+- Display the installed version and available version.
+- Display release notes.
+- Allow the user to download the update.
+- Display download progress.
+- Ask the user before restarting and installing.
+- Provide appropriate failure and retry messages.
+
+We want users to control when to install updates. Do not force-close an application during an active task.
+
+Investigate the possibility of using an internally hosted HTTPS update feed or Artifactory, subject to organisational approval.
+
+Evaluate:
+
+- Installer compatibility.
+- Per-user versus machine-wide installation.
+- Digital signing.
+- Update package integrity.
+- Version metadata.
+- Release channels.
+- Update rollback.
+- Interrupted downloads.
+- Running Python backend processes during updates.
+- Compatibility between application versions and SQLite schema migrations.
+
+Critical requirement: Application updates must never delete, overwrite or reset the user's personal data.
+
+The application binaries and persistent user data must be separated.
+
+Do not assume that public GitHub downloads or unrestricted internet access are available.
+
+8. Knowledge Base – understand existing implementation, but DO NOT CHANGE IT
+
+For this phase, we are deliberately postponing Knowledge Base refactoring.
+
+We will eventually introduce a separate Admin concept.
+
+Our future architecture will have:
+
+- A common Knowledge Base hosted on an internal server.
+- Admins responsible for repository ingestion, chunking, embedding generation, indexing, validation and publishing.
+- Regular ASEA users consuming authorised shared knowledge through an API.
+- No requirement for every employee to independently maintain and index the same project repositories.
+
+For now, only investigate and document:
+
+- Existing Qdrant implementation.
+- Collection configuration.
+- Embedding model.
+- Chunking strategy.
+- Database-object indexing.
+- Source-code indexing.
+- Existing indexing workflows.
+- Existing KB APIs and dependencies.
+- Locations where KB data is currently stored.
+
+Do not delete, migrate, redesign or implement any Knowledge Base functionality.
+
+We will address it in a separate phase after personal storage is completed.
+
+9. Security and data isolation audit
+
+Check whether the existing implementation has:
+
+- Shared writable directories.
+- Insecure credential handling.
+- Hardcoded secrets.
+- Local backend ports exposed to the network.
+- Insecure Electron IPC.
+- Inadequate context isolation.
+- Unrestricted renderer access to local files.
+- Sensitive data in logs.
+- Inadequate backup protection.
+- Inadequate process permissions.
+- Database corruption or concurrent-access risks.
+
+Recommend appropriate security improvements.
+
+Also distinguish between different Windows user profiles and multiple people sharing the same Windows account.
+
+10. Testing requirements
+
+Before proposing implementation, identify the testing scenarios we will eventually need.
+
+Include:
+
+- First-time installation.
+- First application launch.
+- Creating a new conversation.
+- Closing and reopening ASEA.
+- Restoring previous conversations.
+- Saving and retrieving credentials.
+- Multiple Windows users on the same computer.
+- File upload and retrieval.
+- Task history persistence.
+- Application restart during a task.
+- Database migration.
+- Existing-data migration.
+- Application update.
+- Interrupted update.
+- Failed update.
+- Data preservation after updating.
+- Application uninstall and reinstall.
+- Backup and restore.
+- Missing or corrupted database.
+- Missing configuration files.
+- Backend startup failure.
+
+Identify where Playwright, Python tests and integration tests would be appropriate.
+
+11. Required final report
+
+After the investigation, provide a comprehensive report with these sections:
+
+1. Current ASEA architecture.
+2. Current storage architecture and actual storage paths.
+3. Existing SQLite databases and schema.
+4. Credential storage audit.
+5. File and attachment storage audit.
+6. Conversation and task-history audit.
+7. Startup and shutdown lifecycle.
+8. Current Electron packaging and installer configuration.
+9. Application update implementation assessment.
+10. Security and data-isolation issues.
+11. Existing Knowledge Base architecture (documentation only).
+12. Proposed personal local-storage architecture.
+13. Proposed SQLite schema and migration strategy.
+14. Proposed credential-management architecture.
+15. Proposed desktop update architecture.
+16. Recommended directory structure.
+17. Existing files and modules that would need changes.
+18. Migration risks and data-loss risks.
+19. Testing strategy.
+20. Step-by-step implementation roadmap.
+
+For every important finding, provide actual file paths, relevant class/function names and code references.
+
+Clearly distinguish:
+
+- What currently exists.
+- What is missing.
+- What is incorrectly implemented.
+- What you recommend changing.
+
+Do not make assumptions where you can inspect the actual implementation.
+
+If an important dependency, installer configuration or internal infrastructure requirement cannot be verified, explicitly identify it as an open question.
+
+12. Strict instructions
+
+- Do not modify any files.
+- Do not create new application modules.
+- Do not install or remove dependencies.
+- Do not change the database.
+- Do not migrate existing data.
+- Do not modify Qdrant.
+- Do not remove existing chatbot or assistant functionality.
+- Do not modify the frontend.
+- Do not implement the update mechanism.
+- Do not start the Admin or shared Knowledge Base implementation.
+
+We are currently in the architecture discovery and planning stage.
+
+Our immediate objective is to understand exactly how ASEA currently works, identify every personal-data storage location and produce a technically correct refactoring plan before implementing anything.
+
+At the end, give me your recommended final architecture and identify the safest implementation order, including which existing modules need to be changed and how we can preserve all existing user data.
+
+Wait for my approval before making any code changes.
