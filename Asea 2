@@ -1,247 +1,571 @@
-I want to establish a clean development approach for ASEA before we continue adding more functionality.
+ASEA – Complete Architecture Audit, Development Standards, Code Reuse and Web/Desktop Readiness
 
-First, understand our current development workflow.
+Before I continue developing new ASEA features, I want you to perform a complete review of the existing application and establish a proper development foundation.
 
-Currently:
+Do not immediately start rewriting or restructuring the project. First understand the existing implementation, architecture, project structure, integrations, dependencies and development workflow. Then identify problems and make only the changes that are genuinely required.
 
-- ASEA is being developed using Angular and Python.
-- I primarily run and test ASEA as a web application through my browser.
-- We also have Electron desktop functionality.
-- You previously created BAT scripts that allow me to launch/build the desktop application.
-- I want to continue developing and testing most functionality through the browser for now.
-- Later, I want to package ASEA as a proper Windows desktop application.
+ASEA is currently being developed and tested locally as a web application using Angular and Python/FastAPI. We also have an Electron desktop application that can be launched/built using the existing BAT scripts.
 
-I do NOT want to create two separate applications or maintain two separate implementations.
+Our immediate goal is to continue developing and testing ASEA locally. We are NOT deploying to a central server now. However, the code and architecture must be organised so that future server deployment will not require us to rewrite the entire application.
 
-1. Our development approach
+1. Understand the complete existing project
 
-We will maintain ONE ASEA codebase with TWO execution modes.
+First inspect the entire repository and understand:
 
-Mode A – Web development mode (our primary development mode)
+- Current folder structure and purpose of each folder.
+- Angular application structure, components, pages, services, routing and state management.
+- Python/FastAPI application structure, routers, services, business logic and utilities.
+- Electron main process, preload scripts, IPC handlers and desktop lifecycle.
+- Existing BAT files and how they start, build and package ASEA.
+- Database structure, models, migrations and repositories.
+- Qdrant configuration, collections, embeddings and knowledge-base implementation.
+- Jira, Bitbucket, TFS, SonarQube, SQL Server, LLM and other integrations.
+- Voice/audio implementation and any separate audio service.
+- Playwright, API, unit and Electron tests.
+- Existing configuration files, environment variables, local storage paths and logging.
+- Dependencies and packages currently used.
 
-This is what I will use most of the time during development.
+Trace how the important application flows work from the Angular UI through the backend and integrations.
 
-Expected behavior:
+Do not assume that a module is unused or unnecessary just because its purpose is not immediately obvious. Check its references and actual execution paths first.
 
-- Angular runs through its development server.
-- Python FastAPI runs locally.
-- Angular communicates with the local Python backend.
-- SQLite and other user data use our centralized local storage configuration.
-- Existing chat, voice, AI, integrations, task workflows and other features continue working.
-- I can access ASEA through my browser for development and testing.
+2. Establish one codebase for web and desktop
 
-Mode B – Desktop development mode
+We must maintain a single application implementation.
 
-This is for testing the actual desktop experience.
+Web development mode
 
-Expected behavior:
+- Angular runs in the browser.
+- Python/FastAPI runs locally.
+- ASEA uses the user's local data and credentials.
+- This is our primary development and testing mode.
 
-- Electron launches the desktop application.
-- Electron uses the same Angular application.
-- Electron starts or connects to the same local Python backend.
-- The same Python business logic and storage implementation are reused.
-- Electron provides desktop-specific capabilities through controlled IPC and native integrations.
+Desktop development mode
 
-Do not create separate Angular frontends or duplicate Python business logic for these two modes.
+- Electron opens the same Angular application.
+- The same Python backend and business logic are used.
+- The same local storage and Credential Manager implementation are used.
+- Electron-specific features are accessed through controlled IPC or platform adapters.
 
-2. Browser and desktop compatibility
+Do not create a separate Angular frontend or duplicate Python business logic for desktop.
 
-Inspect all existing frontend and backend functionality.
+Identify functionality that behaves differently in a browser and Electron, such as:
 
-Identify components that work in both environments and components that require desktop-specific capabilities.
+- Microphone and audio access.
+- Local file and folder access.
+- Native notifications.
+- Application lifecycle and shutdown.
+- Window management.
+- Local process management.
+- Credential access.
+- Desktop-specific permissions.
 
-Examples:
+Create or reuse small, well-defined interfaces/adapters where genuinely needed. Do not introduce unnecessary abstraction layers.
 
-Common functionality:
+Make sure that developing a feature in web mode does not prevent it from working in desktop mode.
 
-- Chat.
-- AI responses.
-- Task management.
-- Jira and Bitbucket integrations.
-- Verity.
-- Coding workflows.
-- SQL Inspector.
+3. Verify the local storage and credential architecture
+
+We have already instructed you to implement local storage management and Windows Credential Manager integration.
+
+Review the implementation and verify that it follows these requirements. Do not unnecessarily redesign or duplicate work already completed.
+
+- User-specific ASEA data must be stored under "%LOCALAPPDATA%\ASEA".
+- Persistent data must not depend on the application's current working directory.
+- Secrets must be stored using Windows Credential Manager through the approved credential service.
+- Verify that the actual Windows Credential Manager backend is being used.
+- No plaintext fallback for credentials.
+- No secrets in SQLite, JSON, ".env", Angular local storage, session storage, logs or reports.
+- Angular must never receive saved plaintext credentials.
+- Non-secret configuration must have a clear single source of truth.
+- Database migrations must preserve existing user data.
+- Existing Qdrant collections, embeddings, payloads and knowledge-base data must be preserved.
+- Web and desktop modes must resolve the same local data directory.
+- Avoid concurrent application instances corrupting or locking the SQLite database.
+
+Check the implementation rather than simply assuming the earlier task was completed correctly. Report any incomplete work.
+
+4. Centralise integration configuration in code
+
+This is an important requirement.
+
+I want the non-secret service base URLs and integration configuration to be maintained centrally in code, not stored in the database or ".env" files.
+
+Inspect all existing configuration and identify every place where service URLs are currently defined or read.
+
+Create or reuse one appropriate central configuration module.
+
+It should cover the required integrations, such as:
+
+- Jira base URL.
+- Bitbucket base URL.
+- TFS/Azure DevOps base URL.
+- SonarQube base URL.
+- SharePoint base URL.
+- LLM gateway/base URL and model configuration.
+- Any other existing internal service endpoints.
+
+Requirements:
+
+1. Each base URL must have one authoritative definition.
+2. Integration clients must read the configuration from that central module.
+3. Do not duplicate URLs across routers, services, components or individual integration files.
+4. Do not store these base URLs in SQLite.
+5. Do not use ".env" as the source of truth for these base URLs.
+6. Do not place passwords, PATs, API keys or tokens in this configuration module.
+7. Secrets must continue to be retrieved through the credential service.
+8. Angular should not contain unnecessary internal service URLs or integration secrets.
+9. Remove obsolete or duplicate configuration sources after safely migrating any required settings.
+
+Keep development, testing and future deployment requirements in mind. Do not scatter environment-specific assumptions throughout the code. If a future deployment requires different non-secret endpoints, we should be able to make that change in a controlled configuration location rather than modifying every integration.
+
+Document every configuration setting, its purpose, its owner and where it is maintained.
+
+5. Audit integration reuse – do not write duplicate code
+
+This is one of the most important parts of the review.
+
+ASEA already has integration-related code for Jira, Bitbucket and other systems. I do not want new implementations created when existing working modules can be reused.
+
+For each integration, locate and inspect:
+
+- Existing API clients.
+- Authentication and credential handling.
+- Request/response models.
+- Repository or service classes.
+- HTTP clients and connection management.
+- Pagination, retries and timeout handling.
+- Error handling.
+- Existing API endpoints.
+- Shared utilities and helper functions.
+- Existing tests and mocks.
+
+For Jira:
+
+- Reuse the existing Jira client and authentication implementation.
+- Reuse existing issue retrieval, issue creation/update, comments, attachments, transitions and other supported operations wherever available.
+- Do not write another Jira API client for a new ASEA feature.
+
+For Bitbucket:
+
+- Reuse the existing Bitbucket client and authentication implementation.
+- Reuse existing repository, branch, commit, file and pull-request operations wherever available.
+- Do not create duplicate API request logic.
+
+Apply the same approach to TFS, SonarQube, SharePoint, SQL Server and other integrations.
+
+If a required operation is missing, extend the existing client or service using its established design. Do not create a parallel implementation.
+
+Create an integration reuse inventory in the documentation showing:
+
+- Integration name.
+- Existing client/service location.
+- Existing supported operations.
+- Authentication mechanism.
+- Credential source.
+- Configuration source.
+- How new features should reuse it.
+- Any genuinely missing functionality.
+
+6. Review and correct the project structure
+
+Evaluate whether the current structure is suitable for:
+
+- Local web development.
+- Electron desktop execution.
+- Python backend execution.
+- Automated testing.
+- Future central backend deployment.
+- A lightweight local desktop agent in the future, if required.
+
+Use a clear separation of responsibilities. Conceptually, the application should keep these areas distinguishable:
+
+- Angular frontend.
+- Python backend and business logic.
+- Electron desktop shell.
+- Shared API contracts and schemas.
+- Integration clients.
+- Local storage and credential services.
+- Tests.
+- Development and build scripts.
+- Documentation.
+
+This is a conceptual guide, not an instruction to move everything into new folders.
+
+Do not restructure the entire repository unnecessarily. First identify what is already correctly organised. Preserve working modules and imports. Only make structural changes where they provide a clear benefit.
+
+Ensure that:
+
+- Python business logic does not depend on Electron APIs.
+- Angular components do not contain integration API implementation logic.
+- Electron main-process code does not contain application business logic.
+- Integration clients are reusable and independent of individual UI screens.
+- Shared models and API contracts are not duplicated.
+- Future server-side execution will not depend on the developer's local machine paths.
+
+Provide a proposed structure and explain the purpose of each important folder.
+
+7. Inspect all ports and local services
+
+Inspect the actual application and identify every port currently used by:
+
+- Angular development server.
+- Python/FastAPI backend.
+- WebSocket endpoints.
+- Voice/audio service.
+- Electron-related local services.
+- Any other ASEA process.
+
+I remember that earlier development used ports such as 1234, 1235 and 8791, but do not assume these are still the current ports. Verify the actual code, BAT files, configuration and running processes.
+
+For each port, report:
+
+- What service uses it.
+- Where it is configured.
+- Whether it is hardcoded.
+- Whether another service depends on it.
+- Whether it conflicts with another process on this machine.
+
+Then establish a clear, centralised local port strategy.
+
+Requirements:
+
+1. Check actual port availability before selecting or changing a local development port.
+2. Do not choose a port simply because it looks uncommon.
+3. Avoid unnecessary fixed ports.
+4. Where appropriate, use dynamic port allocation and communicate the selected port to dependent processes through a controlled mechanism.
+5. If a fixed development port is genuinely required, define it in one central location and handle startup conflicts clearly.
+6. Do not use a check-then-bind approach that creates a port race.
+7. Backend services should bind to "127.0.0.1" in local mode unless there is a documented reason otherwise.
+8. Do not expose development services on "0.0.0.0" unnecessarily.
+9. Ensure Electron can discover and connect to the correct backend endpoint.
+10. Ensure the audio service follows the same reliable startup and shutdown approach.
+
+Document the final local port allocation and the reason for each choice.
+
+Important: Do not claim that a port is guaranteed to be free on a future server. Future server ports must be coordinated with the infrastructure/network team. Our current task is to establish reliable local development ports without unnecessary conflicts.
+
+8. Review the Angular and Python architecture
+
+Angular:
+
+- Reuse existing shared components, services, interceptors, guards and utilities.
+- Centralise backend API communication.
+- Avoid duplicate HTTP request logic.
+- Keep components focused on UI and user interaction.
+- Reuse existing forms, validation and shared models.
+- Remove duplicate styles and unnecessary dependencies only after checking their usage.
+- Ensure API URLs are not scattered throughout components.
+- Make sure the application works in both browser and Electron.
+
+Python:
+
+- Reuse existing services, repositories, clients and utilities.
+- Separate API routes from business logic.
+- Avoid duplicate database access and integration logic.
+- Use consistent validation and error handling.
+- Keep local machine operations separate from reusable business logic.
+- Avoid circular imports and unnecessary global state.
+- Ensure resources are closed correctly.
+- Keep future server execution in mind without implementing server deployment now.
+
+9. Audit dependencies and unused code
+
+Perform a careful project-wide review.
+
+Inspect:
+
+- Unused Python modules, classes, functions and imports.
+- Unused Angular components, services, modules and dependencies.
+- Unused Electron handlers and IPC channels.
+- Duplicate helper functions.
+- Duplicate API endpoints.
+- Dead code and obsolete implementations.
+- Unused npm and Python dependencies.
+- Old configuration files and obsolete scripts.
+- Deprecated APIs and incompatible package versions.
+- Circular dependencies and suspicious import patterns.
+- Debug code, temporary files and unnecessary test artifacts.
+
+Do not delete something merely because a simple text search shows no reference. Check dynamic imports, dependency injection, routing, plugin registration, entry points, runtime discovery and build configuration.
+
+Before removing anything:
+
+- Confirm that it is genuinely unused.
+- Check whether another part of the application loads it dynamically.
+- Check whether a BAT file, Electron configuration or test depends on it.
+- Record what is being removed and why.
+
+Do not delete user data, databases, Qdrant data, generated reports or existing workspaces as part of cleanup.
+
+10. Rewrite the development documentation
+
+Locate the existing development Markdown file that is intended to guide future ASEA development, such as "DEVELOPMENT.md", "DEVELOPMENT_GUIDE.md" or its current equivalent.
+
+First identify which file is the authoritative development guide.
+
+I want you to replace its contents completely with a clear, accurate and practical development guide based on the actual audited implementation.
+
+Do not simply append another section to the old document. Remove outdated, duplicate and incorrect instructions, then rewrite the document from scratch.
+
+The new document must explain the following:
+
+A. ASEA architecture
+
+- Overall architecture and component responsibilities.
+- Angular, Python/FastAPI and Electron responsibilities.
+- How web mode works.
+- How desktop mode works.
+- How frontend, backend and integrations communicate.
+- Which modules are shared and which are platform-specific.
+
+B. Project structure
+
+- Important folders and files.
+- What each folder is responsible for.
+- Where new Angular features should be implemented.
+- Where new Python functionality should be implemented.
+- Where Electron-specific functionality belongs.
+- Where integration clients and shared models belong.
+- Where tests and scripts belong.
+
+C. Development workflow
+
+- How to start ASEA in web development mode.
+- How to start ASEA in desktop development mode.
+- How to run tests.
+- How to build the desktop application.
+- Which existing BAT files to use.
+- How to troubleshoot common startup issues.
+
+Do not invent commands. Verify the actual scripts and commands before documenting them.
+
+D. Mandatory coding rules
+
+Clearly explain that before writing new code, developers must:
+
+1. Search the repository for an existing implementation.
+2. Understand the existing implementation and its dependencies.
+3. Reuse existing components, services, clients, utilities and models wherever possible.
+4. Extend existing implementations rather than creating duplicates.
+5. Follow existing naming, folder and coding conventions.
+6. Keep UI, business logic, integration logic and platform-specific code separate.
+7. Avoid unnecessary abstractions, libraries and dependencies.
+8. Avoid hardcoded local file paths and scattered service URLs.
+9. Never store credentials or secrets in source code, database records, frontend storage or logs.
+10. Preserve backward compatibility and existing user data.
+11. Add or update tests whenever functionality changes.
+12. Verify both web and desktop compatibility when a change affects shared functionality.
+13. Update the documentation when architecture, configuration, scripts or development instructions change.
+
+E. Code reuse guide
+
+Document exactly which existing modules should be reused for:
+
+- Jira.
+- Bitbucket.
+- TFS.
+- SonarQube.
+- SharePoint.
+- SQL Server.
+- LLM integration.
+- Credential management.
+- Database access.
 - Qdrant and knowledge-base operations.
-- API communication.
-- Personal settings.
+- Logging and error handling.
+- Voice/audio.
+- File and workspace management.
 
-Potentially environment-specific functionality:
+Use actual file paths and class/function names from the repository. Do not invent them.
 
-- Electron IPC.
-- Native desktop notifications.
-- Microphone and audio device handling.
-- Native file access.
-- Desktop window management.
-- Electron lifecycle.
-- Local agent communication.
+F. Configuration and security
 
-Where necessary, introduce small, well-defined interfaces or adapters.
+- Where non-secret base URLs are configured in code.
+- How credentials are retrieved from Windows Credential Manager.
+- How local data paths are resolved.
+- Which environment variables are allowed and their purpose.
+- What must never be stored in ".env", SQLite, JSON or frontend storage.
+- How local services and ports are configured.
 
-For example:
+G. Testing standards
 
-PlatformService
-    |
-    ├── BrowserPlatformService
-    |
-    └── ElectronPlatformService
+- Unit testing.
+- Python API testing.
+- Angular UI testing.
+- Playwright UI and browser testing.
+- Integration testing with mocked services.
+- Electron desktop testing.
+- Local storage and Credential Manager testing.
+- Regression testing.
 
-Do not overengineer this or introduce unnecessary abstractions.
+H. Future deployment considerations
 
-The browser implementation should use supported browser APIs and communicate with the local Python backend for operations that require filesystem access.
+Explain the architectural boundaries that must be preserved for future central server deployment.
 
-The desktop implementation should use controlled Electron APIs.
+Do not include instructions to deploy now. Clearly state that server deployment, IIS, central Windows Services, server authentication infrastructure and production hosting are outside the current development phase.
 
-Angular components should not directly depend on Electron APIs or Node.js.
+I. Rules for future Qwen development
 
-3. Preserve our current BAT scripts
+Include a mandatory checklist that Qwen must follow before implementing any new feature:
 
-Inspect all existing BAT scripts and understand their actual behavior before changing anything.
+- Inspect relevant existing code.
+- Search for reusable functionality.
+- Explain the intended files and changes.
+- Avoid duplicate implementations.
+- Preserve existing behaviour.
+- Implement with web and desktop compatibility.
+- Add tests.
+- Run relevant regression tests.
+- Fix issues introduced by the change.
+- Update documentation.
 
-I want a clear separation between these workflows:
+The development guide must be based on the real codebase, not assumptions or an idealised architecture.
 
-1. Start ASEA in web development mode.
-2. Start ASEA in desktop development mode.
-3. Build/package ASEA as a Windows desktop application.
+11. Review BAT files and development scripts
 
-If our current scripts already provide some of these capabilities, preserve and improve them rather than unnecessarily replacing them.
+Inspect all existing BAT files and understand their current behaviour.
 
-If appropriate, organize them into:
+Verify that we can independently:
 
-scripts/
-    start-web.bat
-    start-desktop.bat
-    build-desktop.bat
+- Start the web development environment.
+- Start the desktop development environment.
+- Build/package the desktop application.
 
-These are suggested names. Inspect the existing repository and choose the correct names and locations.
+Reuse and improve existing scripts instead of creating duplicate scripts unnecessarily.
 
-The scripts should:
+Ensure scripts:
 
-- Validate required dependencies.
+- Check required dependencies.
 - Start services in the correct order.
-- Wait for backend readiness rather than relying on arbitrary delays.
-- Show useful startup errors.
-- Avoid accidentally launching multiple backend instances.
-- Clean up processes correctly when stopping.
-- Display useful logs.
+- Handle startup failures.
+- Display useful error messages.
+- Avoid launching duplicate backend processes.
+- Shut down child processes cleanly.
+- Use the correct local data directory.
+- Do not rely on an arbitrary current working directory.
 
-Do not make the scripts dependent on a particular developer's machine paths.
+Do not change the existing packaging technology or download additional tools without a genuine requirement.
 
-4. Desktop packaging
+12. Testing and quality verification
 
-Inspect the existing Electron packaging and build process.
+After the audit and necessary changes, perform thorough testing.
 
-The eventual desktop package must reuse the same application code.
+At minimum, verify:
 
-Do not:
+Backend
 
-- Create a separate desktop frontend.
-- Duplicate backend business logic.
-- Package unnecessary development tools.
-- Expose the main future server-side Python backend.
-- Break the existing web development workflow.
+- Python imports and application startup.
+- API endpoint functionality.
+- Database connections and migrations.
+- Credential retrieval and storage.
+- Integration client behaviour.
+- Qdrant connectivity and existing collection preservation.
+- Local file and workspace operations.
+- Error handling and logging.
 
-The desktop package should eventually bundle the Electron runtime and the required local Python agent/runtime so employees do not need to install Python, Node.js, Angular or Electron separately.
+Frontend
 
-However, we are not preparing the final employee installer or production distribution now.
+- Angular build.
+- Application startup.
+- Routing and navigation.
+- API communication.
+- Existing features and forms.
+- Error handling.
+- Browser compatibility.
 
-For now, maintain the existing desktop build workflow and ensure it remains usable for local testing.
+Desktop
 
-5. Local storage consistency
+- Electron startup.
+- Backend process startup and connection.
+- Preload and IPC functionality.
+- Local storage and Credential Manager access.
+- Audio/microphone functionality where applicable.
+- Graceful shutdown.
+- No duplicate or orphaned processes.
 
-The recent local storage and credential-management changes must work in both modes.
+Regression and security
 
-Verify that:
+- Existing application functionality must continue working.
+- No secrets should appear in SQLite, JSON, frontend storage, logs or reports.
+- Existing user data must remain intact.
+- Verify that web and desktop modes use the intended local data location.
+- Verify that concurrent instances cannot corrupt the database.
 
-- Web mode uses the correct local user data directory.
-- Desktop mode uses the same local user data directory.
-- Neither mode creates a separate database accidentally.
-- Both modes use the same credential service.
-- Both modes use the same connections configuration.
-- Both modes use the same Qdrant and KB data locations.
-- Running one mode does not corrupt or unexpectedly lock the database when the other mode is running.
+Use Playwright for browser UI tests where appropriate, API tests for backend functionality, and Electron E2E tests for desktop-specific behaviour.
 
-Also ensure that simultaneous web and desktop instances are handled safely. If they cannot safely share a running backend or SQLite database, implement clear single-instance or coordination behavior instead of risking data corruption.
+Do not report a test as passed unless it was actually executed and its result was checked.
 
-6. Testing requirements
+13. Implementation approach
 
-Test both execution modes.
+Follow this order:
 
-Web mode:
+Phase 1 – Audit
 
-- Start the application.
-- Verify Angular loads.
-- Verify backend connectivity.
-- Test chat.
-- Test API calls.
-- Test voice functionality supported in the browser.
-- Test local storage.
-- Test credentials.
-- Test important existing workflows.
+- Understand the entire repository.
+- Inspect architecture, code reuse, configuration, ports, storage, scripts and tests.
+- Identify bugs, risks, duplicate code and missing development rules.
 
-Desktop mode:
+Phase 2 – Report
+Before making broad changes, provide:
 
-- Start Electron.
-- Verify the same Angular application loads.
-- Verify backend startup and connectivity.
-- Test desktop-specific APIs.
-- Test microphone permissions.
-- Test local file operations.
-- Test desktop notifications where implemented.
-- Test startup and shutdown.
-- Test application restart.
-- Verify that the same data is used.
+- Current architecture.
+- Current project structure.
+- Actual web, backend and audio ports.
+- Existing integration clients and reusable modules.
+- Configuration inventory.
+- Current development workflow.
+- Problems and proposed fixes.
+- Proposed development guide structure.
 
-Use Playwright for browser UI testing and appropriate Electron end-to-end tests for desktop behavior.
+Phase 3 – Correct
 
-Do not claim that browser tests prove Electron functionality works.
+- Fix verified bugs and configuration inconsistencies.
+- Improve the structure only where needed.
+- Remove confirmed unused code safely.
+- Centralise non-secret integration URLs in code.
+- Verify existing Credential Manager and local storage work.
+- Ensure web and desktop compatibility.
+- Rewrite the development Markdown guide completely.
 
-7. Important future architecture consideration
+Phase 4 – Test
 
-Eventually, ASEA will use:
+- Run relevant backend, frontend, integration, Playwright and Electron tests.
+- Fix failures caused by the changes.
+- Run regression tests again.
+- Check the final Git diff.
 
-- Electron as the desktop shell.
-- Angular hosted centrally on IIS.
-- Main Python backend running centrally as a Windows Service.
-- A lightweight local Python agent on each employee's computer.
+Do not make unrelated feature changes or redesign working modules just for the sake of refactoring.
 
-Every employee's personal credentials and personal data must remain local.
+14. Final report
 
-However, we are NOT implementing that complete server architecture now.
+When finished, provide a detailed report containing:
 
-Do not:
+1. Current and final project structure.
+2. Architecture and responsibility of each major part.
+3. How web and desktop modes share the same implementation.
+4. Actual local ports and final port strategy.
+5. Configuration module and all configured service URLs.
+6. Credential Manager implementation status.
+7. Local storage implementation status.
+8. Jira, Bitbucket and other integration reuse inventory.
+9. Duplicate code removed or consolidated.
+10. Unused files, dependencies and code removed, with reasons.
+11. Bugs found and fixes made.
+12. Development Markdown file rewritten and its contents.
+13. BAT files and development workflow.
+14. Tests actually executed and their results.
+15. Remaining issues and anything requiring manual verification.
+16. Any considerations to preserve for future server deployment.
 
-- Move the entire backend to the server now.
-- Deploy Angular to IIS.
-- Configure a Windows Service.
-- Implement production server communication.
-- Introduce unnecessary server abstractions before understanding the current code.
+Important final conditions:
 
-For now, continue using local Python for both web and desktop development.
+- Do not deploy ASEA to a server.
+- Do not introduce a separate desktop frontend.
+- Do not duplicate Python business logic.
+- Do not redesign the knowledge base or unnecessarily reindex Qdrant.
+- Do not remove existing features or user data.
+- Do not invent integration modules, file paths, ports or test results.
+- Do not create new Jira or Bitbucket API clients if existing ones can be reused.
+- Keep the current local web development workflow working.
 
-We want to keep the code reasonably ready for future separation without complicating current development.
-
-8. Execution order
-
-Before modifying anything:
-
-1. Inspect the current Angular project.
-2. Inspect the Python backend.
-3. Inspect the Electron project.
-4. Inspect all existing BAT scripts.
-5. Understand how web mode currently works.
-6. Understand how desktop mode currently works.
-7. Identify duplicated functionality or environment-specific dependencies.
-8. Identify problems with local storage consistency.
-9. Prepare a concise audit and proposed changes.
-
-After the audit, implement only the necessary changes.
-
-Preserve all existing features.
-
-Run the web and desktop tests separately, fix issues introduced by the changes, and provide an actual test report.
-
-Do not begin a major redesign merely to achieve the suggested folder structure.
-
-The final objective is simple:
-
-I should be able to develop ASEA primarily through the browser, test the desktop experience whenever necessary, and eventually distribute ASEA as a Windows desktop application without rewriting the application or maintaining separate versions.
+The objective is to establish a clean, reliable and well-documented foundation so that future ASEA feature development follows consistent rules and reuses existing code instead of repeatedly creating new implementations.
