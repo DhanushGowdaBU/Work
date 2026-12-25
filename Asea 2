@@ -1,571 +1,463 @@
-ASEA – Complete Architecture Audit, Development Standards, Code Reuse and Web/Desktop Readiness
+ASEA — Credential Storage Audit and Complete SQL Script Inspector Technical Assessment
 
-Before I continue developing new ASEA features, I want you to perform a complete review of the existing application and establish a proper development foundation.
+We are preparing to significantly redesign and upgrade ASEA. Before implementing any new functionality, I need you to perform a thorough investigation of the existing implementation.
 
-Do not immediately start rewriting or restructuring the project. First understand the existing implementation, architecture, project structure, integrations, dependencies and development workflow. Then identify problems and make only the changes that are genuinely required.
+IMPORTANT: This is an investigation and documentation task only. Do not modify, refactor, delete, create or rewrite application code. Do not change databases, credentials, configurations or existing functionality.
 
-ASEA is currently being developed and tested locally as a web application using Angular and Python/FastAPI. We also have an Electron desktop application that can be launched/built using the existing BAT scripts.
+We will use your findings to plan the next development phase.
 
-Our immediate goal is to continue developing and testing ASEA locally. We are NOT deploying to a central server now. However, the code and architecture must be organised so that future server deployment will not require us to rewrite the entire application.
+There are TWO major parts to this task. Complete Part 1 first, then Part 2.
 
-1. Understand the complete existing project
+---
 
-First inspect the entire repository and understand:
+PART 1 — AUDIT CREDENTIAL RETRIEVAL AND LOCAL STORAGE
 
-- Current folder structure and purpose of each folder.
-- Angular application structure, components, pages, services, routing and state management.
-- Python/FastAPI application structure, routers, services, business logic and utilities.
-- Electron main process, preload scripts, IPC handlers and desktop lifecycle.
-- Existing BAT files and how they start, build and package ASEA.
-- Database structure, models, migrations and repositories.
-- Qdrant configuration, collections, embeddings and knowledge-base implementation.
-- Jira, Bitbucket, TFS, SonarQube, SQL Server, LLM and other integrations.
-- Voice/audio implementation and any separate audio service.
-- Playwright, API, unit and Electron tests.
-- Existing configuration files, environment variables, local storage paths and logging.
-- Dependencies and packages currently used.
+We previously decided that ASEA will ultimately be a desktop application using Electron, Angular and Python.
 
-Trace how the important application flows work from the Angular UI through the backend and integrations.
+For initial development and testing, we are using a browser-based application. In the future, Angular and Python services will be deployed to servers, while personal credentials and user-specific information must remain on each developer's local machine.
 
-Do not assume that a module is unused or unnecessary just because its purpose is not immediately obvious. Check its references and actual execution paths first.
+We have also decided to separate Angular and Python responsibilities for local storage.
 
-2. Establish one codebase for web and desktop
+Before proceeding with the SQL Script Inspector investigation, thoroughly inspect how credentials are currently managed.
 
-We must maintain a single application implementation.
+1.1 Identify every credential type
 
-Web development mode
+Find all credential types used or supported by ASEA, including:
 
-- Angular runs in the browser.
-- Python/FastAPI runs locally.
-- ASEA uses the user's local data and credentials.
-- This is our primary development and testing mode.
+- SQL Server usernames and passwords.
+- SQL Server connection strings.
+- Bitbucket credentials and access tokens.
+- Jira credentials and API tokens.
+- Qwen/model gateway credentials.
+- External API keys.
+- Other integration credentials.
+- Any service-specific authentication information.
 
-Desktop development mode
+Do not assume these integrations are implemented. Report actual findings separately from planned functionality.
 
-- Electron opens the same Angular application.
-- The same Python backend and business logic are used.
-- The same local storage and Credential Manager implementation are used.
-- Electron-specific features are accessed through controlled IPC or platform adapters.
+1.2 Trace the complete credential lifecycle
 
-Do not create a separate Angular frontend or duplicate Python business logic for desktop.
+For every credential type, investigate:
 
-Identify functionality that behaves differently in a browser and Electron, such as:
+1. Where the credential is initially entered.
+2. Which Angular component or page collects it.
+3. How Angular sends it to Python.
+4. Which Python endpoint receives it.
+5. Which service processes it.
+6. Where it is stored.
+7. How it is retrieved later.
+8. How it is supplied to the relevant integration.
+9. How it is updated or replaced.
+10. How it is deleted.
+11. Whether it appears in logs, error messages, database records or API responses.
 
-- Microphone and audio access.
-- Local file and folder access.
-- Native notifications.
-- Application lifecycle and shutdown.
-- Window management.
-- Local process management.
-- Credential access.
-- Desktop-specific permissions.
+Trace the complete implementation using actual source files and line references.
 
-Create or reuse small, well-defined interfaces/adapters where genuinely needed. Do not introduce unnecessary abstraction layers.
+1.3 Inspect the storage mechanism
 
-Make sure that developing a feature in web mode does not prevent it from working in desktop mode.
+Determine whether ASEA currently uses:
 
-3. Verify the local storage and credential architecture
+- Windows Credential Manager.
+- Python keyring or another OS credential-store integration.
+- SQLite.
+- JSON or configuration files.
+- Environment variables.
+- Angular localStorage or sessionStorage.
+- Browser cookies.
+- Electron secure storage, if implemented.
+- Other storage mechanisms.
 
-We have already instructed you to implement local storage management and Windows Credential Manager integration.
+For each credential, clearly identify the actual storage location and whether the information is encrypted or stored in plaintext.
 
-Review the implementation and verify that it follows these requirements. Do not unnecessarily redesign or duplicate work already completed.
+Do not expose actual passwords, tokens, secrets or connection-string credentials in your report.
 
-- User-specific ASEA data must be stored under "%LOCALAPPDATA%\ASEA".
-- Persistent data must not depend on the application's current working directory.
-- Secrets must be stored using Windows Credential Manager through the approved credential service.
-- Verify that the actual Windows Credential Manager backend is being used.
-- No plaintext fallback for credentials.
-- No secrets in SQLite, JSON, ".env", Angular local storage, session storage, logs or reports.
-- Angular must never receive saved plaintext credentials.
-- Non-secret configuration must have a clear single source of truth.
-- Database migrations must preserve existing user data.
-- Existing Qdrant collections, embeddings, payloads and knowledge-base data must be preserved.
-- Web and desktop modes must resolve the same local data directory.
-- Avoid concurrent application instances corrupting or locking the SQLite database.
+1.4 Verify local ownership and security
 
-Check the implementation rather than simply assuming the earlier task was completed correctly. Report any incomplete work.
+Check:
 
-4. Centralise integration configuration in code
+- Whether credentials are genuinely stored locally.
+- Whether Angular can access secrets directly.
+- Whether credentials are exposed through API responses.
+- Whether credentials appear in logs or exception traces.
+- Whether SQLite contains secrets.
+- Whether connection strings are stored insecurely.
+- Whether credentials are protected from other local users.
+- Whether credential access has appropriate permission checks.
+- Whether credential deletion actually removes the stored secret.
+- Whether application restarts preserve credentials correctly.
 
-This is an important requirement.
+Also inspect whether the current browser-based development setup is secure enough and what additional protection Electron will need.
 
-I want the non-secret service base URLs and integration configuration to be maintained centrally in code, not stored in the database or ".env" files.
+1.5 Check compatibility with future server deployment
 
-Inspect all existing configuration and identify every place where service URLs are currently defined or read.
+We have decided that:
 
-Create or reuse one appropriate central configuration module.
+- Angular will eventually be server-hosted.
+- Python application services will eventually be server-hosted.
+- Personal credentials and personal data must remain local.
+- A local companion service may be required for machine-specific operations.
+- Desktop execution will eventually use Electron.
 
-It should cover the required integrations, such as:
+Determine whether the current credential architecture supports this separation.
 
-- Jira base URL.
-- Bitbucket base URL.
-- TFS/Azure DevOps base URL.
-- SonarQube base URL.
-- SharePoint base URL.
-- LLM gateway/base URL and model configuration.
-- Any other existing internal service endpoints.
+Identify which responsibilities must remain local and which may be handled remotely.
 
-Requirements:
+Do not implement anything.
 
-1. Each base URL must have one authoritative definition.
-2. Integration clients must read the configuration from that central module.
-3. Do not duplicate URLs across routers, services, components or individual integration files.
-4. Do not store these base URLs in SQLite.
-5. Do not use ".env" as the source of truth for these base URLs.
-6. Do not place passwords, PATs, API keys or tokens in this configuration module.
-7. Secrets must continue to be retrieved through the credential service.
-8. Angular should not contain unnecessary internal service URLs or integration secrets.
-9. Remove obsolete or duplicate configuration sources after safely migrating any required settings.
+1.6 Credential audit report
 
-Keep development, testing and future deployment requirements in mind. Do not scatter environment-specific assumptions throughout the code. If a future deployment requires different non-secret endpoints, we should be able to make that change in a controlled configuration location rather than modifying every integration.
+Provide a detailed report with:
 
-Document every configuration setting, its purpose, its owner and where it is maintained.
+Credential type| Current storage| Retrieval mechanism| Actual local?| Security status| Required changes
 
-5. Audit integration reuse – do not write duplicate code
+Classify findings as:
 
-This is one of the most important parts of the review.
+- Correctly implemented.
+- Partially implemented.
+- Insecure.
+- Not implemented.
+- Cannot be verified.
 
-ASEA already has integration-related code for Jira, Bitbucket and other systems. I do not want new implementations created when existing working modules can be reused.
+Give file paths, class names, functions, API endpoints and line references wherever possible.
 
-For each integration, locate and inspect:
+Finish Part 1 with a clear conclusion about whether ASEA currently follows our local-first credential architecture.
 
-- Existing API clients.
-- Authentication and credential handling.
-- Request/response models.
-- Repository or service classes.
-- HTTP clients and connection management.
-- Pagination, retries and timeout handling.
+---
+
+PART 2 — COMPLETE SQL SCRIPT INSPECTOR INVESTIGATION
+
+Now investigate the existing SQL Script Inspector menu and every backend service associated with it.
+
+This is extremely important.
+
+We are not asking you to design a new SQL Inspector yet. We first need to understand everything that already exists.
+
+Do not assume the existing functionality is complete merely because a UI option or backend function exists.
+
+Trace actual execution paths.
+
+2.1 Identify the complete architecture
+
+Find:
+
+- The exact Angular menu name.
+- Its route and navigation configuration.
+- All Angular components.
+- HTML templates and styling.
+- Forms and input controls.
+- Services and API clients.
+- Python API endpoints.
+- Python business logic.
+- SQL execution services.
+- Database connection-management services.
+- Supporting utilities.
+- Database tables used for history or configuration.
+- External integrations.
+- Background tasks, if any.
+
+Explain how a user's action travels from the Angular interface through Python to SQL Server and back.
+
+Include an architecture diagram.
+
+2.2 Explain the complete user workflow
+
+Describe exactly how the Inspector currently works.
+
+Investigate:
+
+1. Opening the SQL Inspector.
+2. Uploading a SQL file.
+3. Entering or pasting SQL manually.
+4. Selecting database environments.
+5. Selecting Read or Write mode.
+6. Saving a script.
+7. Starting validation.
+8. Viewing validation results.
+9. Confirming execution, if supported.
+10. Executing scripts, if supported.
+11. Tracking progress.
+12. Viewing errors.
+13. Verifying database changes.
+14. Viewing previous runs and reports.
+
+For every step, identify what is actually implemented and what is only a UI placeholder or proposed feature.
+
+2.3 SQL Server connection and environment management
+
+Investigate how ASEA connects to:
+
+- DEV.
+- TCOE.
+- UAT1.
+- UAT2.
+
+Explain:
+
+- Where environment configurations are stored.
+- How connection strings are constructed.
+- How credentials are retrieved.
+- Whether connections are opened independently.
+- Whether connection pooling is used.
+- Whether connections are closed correctly.
+- How connection failures are handled.
+- Whether different environments can be processed independently.
+- Whether environment selection is validated against backend permissions.
+
+Check whether the TCOE read-only restriction is enforced in Python and SQL execution layers, not merely hidden or disabled in Angular.
+
+2.4 Existing SQL validation capabilities
+
+Identify every validation currently implemented.
+
+Investigate:
+
+- SQL parsing and syntax validation.
+- SQL Server object existence checks.
+- Table validation.
+- Column validation.
+- Stored procedure validation.
+- View and function validation.
+- Object references.
+- Dependencies.
+- Execution order.
+- Duplicate scripts.
+- Conflicting scripts.
+- Transaction handling.
+- Destructive operations.
+- Permissions.
+- SQL Server compatibility.
 - Error handling.
-- Existing API endpoints.
-- Shared utilities and helper functions.
-- Existing tests and mocks.
+- Validation result generation.
 
-For Jira:
+For each capability, explain:
 
-- Reuse the existing Jira client and authentication implementation.
-- Reuse existing issue retrieval, issue creation/update, comments, attachments, transitions and other supported operations wherever available.
-- Do not write another Jira API client for a new ASEA feature.
+- How it works.
+- Which library or SQL Server mechanism it uses.
+- Whether it is deterministic or AI-based.
+- Whether it actually connects to SQL Server.
+- Whether it is read-only.
+- Its limitations.
 
-For Bitbucket:
+Do not list a feature as implemented simply because its name appears in the source code.
 
-- Reuse the existing Bitbucket client and authentication implementation.
-- Reuse existing repository, branch, commit, file and pull-request operations wherever available.
-- Do not create duplicate API request logic.
+2.5 SQL Server metadata discovery
+
+We previously discussed making SQL Server metadata discovery a major part of ASEA.
 
-Apply the same approach to TFS, SonarQube, SharePoint, SQL Server and other integrations.
+Check whether we currently retrieve:
 
-If a required operation is missing, extend the existing client or service using its established design. Do not create a parallel implementation.
+- Tables.
+- Columns.
+- Data types.
+- Nullability.
+- Primary keys.
+- Foreign keys.
+- Indexes.
+- Views.
+- Stored procedures.
+- Functions.
+- Triggers.
+- Object dependencies.
+- Permissions.
+- Schemas.
+- Existing database definitions.
 
-Create an integration reuse inventory in the documentation showing:
+Identify the exact SQL Server system catalog queries or other mechanisms used.
 
-- Integration name.
-- Existing client/service location.
-- Existing supported operations.
-- Authentication mechanism.
-- Credential source.
-- Configuration source.
-- How new features should reuse it.
-- Any genuinely missing functionality.
+Explain whether metadata is fetched live or read from cached/indexed information.
 
-6. Review and correct the project structure
+Determine whether metadata is environment-specific.
 
-Evaluate whether the current structure is suitable for:
+2.6 Execution and deployment safety
 
-- Local web development.
-- Electron desktop execution.
-- Python backend execution.
-- Automated testing.
-- Future central backend deployment.
-- A lightweight local desktop agent in the future, if required.
+Investigate the existing implementation of:
 
-Use a clear separation of responsibilities. Conceptually, the application should keep these areas distinguishable:
+- Read versus Write mode.
+- TCOE write restrictions.
+- User confirmation.
+- Pre-execution validation.
+- Transaction management.
+- Script execution order.
+- Partial failures.
+- Rollback behaviour.
+- Timeouts.
+- Cancellation.
+- Retry handling.
+- Post-execution verification.
+- Execution logs.
 
-- Angular frontend.
-- Python backend and business logic.
-- Electron desktop shell.
-- Shared API contracts and schemas.
-- Integration clients.
-- Local storage and credential services.
-- Tests.
-- Development and build scripts.
-- Documentation.
+Determine whether Write mode genuinely performs all applicable Read validations before execution.
 
-This is a conceptual guide, not an instruction to move everything into new folders.
+Identify any way an unsafe script could bypass these controls.
 
-Do not restructure the entire repository unnecessarily. First identify what is already correctly organised. Preserve working modules and imports. Only make structural changes where they provide a clear benefit.
+Do not execute any scripts during this investigation.
 
-Ensure that:
+2.7 Error handling and troubleshooting
 
-- Python business logic does not depend on Electron APIs.
-- Angular components do not contain integration API implementation logic.
-- Electron main-process code does not contain application business logic.
-- Integration clients are reusable and independent of individual UI screens.
-- Shared models and API contracts are not duplicated.
-- Future server-side execution will not depend on the developer's local machine paths.
+Explain how the Inspector currently handles:
 
-Provide a proposed structure and explain the purpose of each important folder.
+- Invalid SQL syntax.
+- Missing objects.
+- Missing columns.
+- Invalid dependencies.
+- Permission errors.
+- Connection failures.
+- Timeouts.
+- Partial script execution.
+- Duplicate object creation.
+- Environment-specific failures.
 
-7. Inspect all ports and local services
+Check whether it provides useful diagnostics or merely displays raw SQL Server exceptions.
 
-Inspect the actual application and identify every port currently used by:
+Explain what information is preserved for troubleshooting.
 
-- Angular development server.
-- Python/FastAPI backend.
-- WebSocket endpoints.
-- Voice/audio service.
-- Electron-related local services.
-- Any other ASEA process.
+2.8 Existing AI integration
 
-I remember that earlier development used ports such as 1234, 1235 and 8791, but do not assume these are still the current ports. Verify the actual code, BAT files, configuration and running processes.
+If the SQL Inspector uses Qwen or another AI component, investigate:
 
-For each port, report:
+- Which model is called.
+- What prompts are used.
+- Which context is provided.
+- Whether SQL metadata is supplied.
+- Whether AI findings are verified.
+- Whether AI can execute SQL.
+- Whether AI results are distinguished from deterministic validation.
+- Whether conversation history is retained.
 
-- What service uses it.
-- Where it is configured.
-- Whether it is hardcoded.
-- Whether another service depends on it.
-- Whether it conflicts with another process on this machine.
+Identify whether AI is currently used for real analysis or only for basic explanations.
+
+2.9 History, reports and auditability
+
+Check whether the Inspector stores:
+
+- Uploaded SQL scripts.
+- Script hashes.
+- Selected environments.
+- Read/Write mode.
+- Validation results.
+- Execution results.
+- SQL Server errors.
+- User approvals.
+- Timestamps.
+- Before-and-after metadata.
+- Reports.
+
+Identify where this information is stored and whether it is local or shared.
+
+2.10 Integration with NYBOSS database builds
+
+This is an important area.
 
-Then establish a clear, centralised local port strategy.
-
-Requirements:
-
-1. Check actual port availability before selecting or changing a local development port.
-2. Do not choose a port simply because it looks uncommon.
-3. Avoid unnecessary fixed ports.
-4. Where appropriate, use dynamic port allocation and communicate the selected port to dependent processes through a controlled mechanism.
-5. If a fixed development port is genuinely required, define it in one central location and handle startup conflicts clearly.
-6. Do not use a check-then-bind approach that creates a port race.
-7. Backend services should bind to "127.0.0.1" in local mode unless there is a documented reason otherwise.
-8. Do not expose development services on "0.0.0.0" unnecessarily.
-9. Ensure Electron can discover and connect to the correct backend endpoint.
-10. Ensure the audio service follows the same reliable startup and shutdown approach.
-
-Document the final local port allocation and the reason for each choice.
-
-Important: Do not claim that a port is guaranteed to be free on a future server. Future server ports must be coordinated with the infrastructure/network team. Our current task is to establish reliable local development ports without unnecessary conflicts.
-
-8. Review the Angular and Python architecture
-
-Angular:
-
-- Reuse existing shared components, services, interceptors, guards and utilities.
-- Centralise backend API communication.
-- Avoid duplicate HTTP request logic.
-- Keep components focused on UI and user interaction.
-- Reuse existing forms, validation and shared models.
-- Remove duplicate styles and unnecessary dependencies only after checking their usage.
-- Ensure API URLs are not scattered throughout components.
-- Make sure the application works in both browser and Electron.
-
-Python:
-
-- Reuse existing services, repositories, clients and utilities.
-- Separate API routes from business logic.
-- Avoid duplicate database access and integration logic.
-- Use consistent validation and error handling.
-- Keep local machine operations separate from reusable business logic.
-- Avoid circular imports and unnecessary global state.
-- Ensure resources are closed correctly.
-- Keep future server execution in mind without implementing server deployment now.
-
-9. Audit dependencies and unused code
-
-Perform a careful project-wide review.
-
-Inspect:
-
-- Unused Python modules, classes, functions and imports.
-- Unused Angular components, services, modules and dependencies.
-- Unused Electron handlers and IPC channels.
-- Duplicate helper functions.
-- Duplicate API endpoints.
-- Dead code and obsolete implementations.
-- Unused npm and Python dependencies.
-- Old configuration files and obsolete scripts.
-- Deprecated APIs and incompatible package versions.
-- Circular dependencies and suspicious import patterns.
-- Debug code, temporary files and unnecessary test artifacts.
-
-Do not delete something merely because a simple text search shows no reference. Check dynamic imports, dependency injection, routing, plugin registration, entry points, runtime discovery and build configuration.
-
-Before removing anything:
-
-- Confirm that it is genuinely unused.
-- Check whether another part of the application loads it dynamically.
-- Check whether a BAT file, Electron configuration or test depends on it.
-- Record what is being removed and why.
-
-Do not delete user data, databases, Qdrant data, generated reports or existing workspaces as part of cleanup.
-
-10. Rewrite the development documentation
-
-Locate the existing development Markdown file that is intended to guide future ASEA development, such as "DEVELOPMENT.md", "DEVELOPMENT_GUIDE.md" or its current equivalent.
-
-First identify which file is the authoritative development guide.
-
-I want you to replace its contents completely with a clear, accurate and practical development guide based on the actual audited implementation.
-
-Do not simply append another section to the old document. Remove outdated, duplicate and incorrect instructions, then rewrite the document from scratch.
-
-The new document must explain the following:
-
-A. ASEA architecture
-
-- Overall architecture and component responsibilities.
-- Angular, Python/FastAPI and Electron responsibilities.
-- How web mode works.
-- How desktop mode works.
-- How frontend, backend and integrations communicate.
-- Which modules are shared and which are platform-specific.
-
-B. Project structure
-
-- Important folders and files.
-- What each folder is responsible for.
-- Where new Angular features should be implemented.
-- Where new Python functionality should be implemented.
-- Where Electron-specific functionality belongs.
-- Where integration clients and shared models belong.
-- Where tests and scripts belong.
-
-C. Development workflow
-
-- How to start ASEA in web development mode.
-- How to start ASEA in desktop development mode.
-- How to run tests.
-- How to build the desktop application.
-- Which existing BAT files to use.
-- How to troubleshoot common startup issues.
-
-Do not invent commands. Verify the actual scripts and commands before documenting them.
-
-D. Mandatory coding rules
-
-Clearly explain that before writing new code, developers must:
-
-1. Search the repository for an existing implementation.
-2. Understand the existing implementation and its dependencies.
-3. Reuse existing components, services, clients, utilities and models wherever possible.
-4. Extend existing implementations rather than creating duplicates.
-5. Follow existing naming, folder and coding conventions.
-6. Keep UI, business logic, integration logic and platform-specific code separate.
-7. Avoid unnecessary abstractions, libraries and dependencies.
-8. Avoid hardcoded local file paths and scattered service URLs.
-9. Never store credentials or secrets in source code, database records, frontend storage or logs.
-10. Preserve backward compatibility and existing user data.
-11. Add or update tests whenever functionality changes.
-12. Verify both web and desktop compatibility when a change affects shared functionality.
-13. Update the documentation when architecture, configuration, scripts or development instructions change.
-
-E. Code reuse guide
-
-Document exactly which existing modules should be reused for:
-
-- Jira.
-- Bitbucket.
-- TFS.
-- SonarQube.
-- SharePoint.
-- SQL Server.
-- LLM integration.
-- Credential management.
-- Database access.
-- Qdrant and knowledge-base operations.
-- Logging and error handling.
-- Voice/audio.
-- File and workspace management.
-
-Use actual file paths and class/function names from the repository. Do not invent them.
-
-F. Configuration and security
-
-- Where non-secret base URLs are configured in code.
-- How credentials are retrieved from Windows Credential Manager.
-- How local data paths are resolved.
-- Which environment variables are allowed and their purpose.
-- What must never be stored in ".env", SQLite, JSON or frontend storage.
-- How local services and ports are configured.
-
-G. Testing standards
-
-- Unit testing.
-- Python API testing.
-- Angular UI testing.
-- Playwright UI and browser testing.
-- Integration testing with mocked services.
-- Electron desktop testing.
-- Local storage and Credential Manager testing.
-- Regression testing.
-
-H. Future deployment considerations
-
-Explain the architectural boundaries that must be preserved for future central server deployment.
-
-Do not include instructions to deploy now. Clearly state that server deployment, IIS, central Windows Services, server authentication infrastructure and production hosting are outside the current development phase.
-
-I. Rules for future Qwen development
-
-Include a mandatory checklist that Qwen must follow before implementing any new feature:
-
-- Inspect relevant existing code.
-- Search for reusable functionality.
-- Explain the intended files and changes.
-- Avoid duplicate implementations.
-- Preserve existing behaviour.
-- Implement with web and desktop compatibility.
-- Add tests.
-- Run relevant regression tests.
-- Fix issues introduced by the change.
-- Update documentation.
-
-The development guide must be based on the real codebase, not assumptions or an idealised architecture.
-
-11. Review BAT files and development scripts
-
-Inspect all existing BAT files and understand their current behaviour.
-
-Verify that we can independently:
-
-- Start the web development environment.
-- Start the desktop development environment.
-- Build/package the desktop application.
-
-Reuse and improve existing scripts instead of creating duplicate scripts unnecessarily.
-
-Ensure scripts:
-
-- Check required dependencies.
-- Start services in the correct order.
-- Handle startup failures.
-- Display useful error messages.
-- Avoid launching duplicate backend processes.
-- Shut down child processes cleanly.
-- Use the correct local data directory.
-- Do not rely on an arbitrary current working directory.
-
-Do not change the existing packaging technology or download additional tools without a genuine requirement.
-
-12. Testing and quality verification
-
-After the audit and necessary changes, perform thorough testing.
-
-At minimum, verify:
-
-Backend
-
-- Python imports and application startup.
-- API endpoint functionality.
-- Database connections and migrations.
-- Credential retrieval and storage.
-- Integration client behaviour.
-- Qdrant connectivity and existing collection preservation.
-- Local file and workspace operations.
-- Error handling and logging.
-
-Frontend
-
-- Angular build.
-- Application startup.
-- Routing and navigation.
-- API communication.
-- Existing features and forms.
-- Error handling.
-- Browser compatibility.
-
-Desktop
-
-- Electron startup.
-- Backend process startup and connection.
-- Preload and IPC functionality.
-- Local storage and Credential Manager access.
-- Audio/microphone functionality where applicable.
-- Graceful shutdown.
-- No duplicate or orphaned processes.
-
-Regression and security
-
-- Existing application functionality must continue working.
-- No secrets should appear in SQLite, JSON, frontend storage, logs or reports.
-- Existing user data must remain intact.
-- Verify that web and desktop modes use the intended local data location.
-- Verify that concurrent instances cannot corrupt the database.
-
-Use Playwright for browser UI tests where appropriate, API tests for backend functionality, and Electron E2E tests for desktop-specific behaviour.
-
-Do not report a test as passed unless it was actually executed and its result was checked.
-
-13. Implementation approach
-
-Follow this order:
-
-Phase 1 – Audit
-
-- Understand the entire repository.
-- Inspect architecture, code reuse, configuration, ports, storage, scripts and tests.
-- Identify bugs, risks, duplicate code and missing development rules.
-
-Phase 2 – Report
-Before making broad changes, provide:
-
-- Current architecture.
-- Current project structure.
-- Actual web, backend and audio ports.
-- Existing integration clients and reusable modules.
-- Configuration inventory.
-- Current development workflow.
-- Problems and proposed fixes.
-- Proposed development guide structure.
-
-Phase 3 – Correct
-
-- Fix verified bugs and configuration inconsistencies.
-- Improve the structure only where needed.
-- Remove confirmed unused code safely.
-- Centralise non-secret integration URLs in code.
-- Verify existing Credential Manager and local storage work.
-- Ensure web and desktop compatibility.
-- Rewrite the development Markdown guide completely.
-
-Phase 4 – Test
-
-- Run relevant backend, frontend, integration, Playwright and Electron tests.
-- Fix failures caused by the changes.
-- Run regression tests again.
-- Check the final Git diff.
-
-Do not make unrelated feature changes or redesign working modules just for the sake of refactoring.
-
-14. Final report
-
-When finished, provide a detailed report containing:
-
-1. Current and final project structure.
-2. Architecture and responsibility of each major part.
-3. How web and desktop modes share the same implementation.
-4. Actual local ports and final port strategy.
-5. Configuration module and all configured service URLs.
-6. Credential Manager implementation status.
-7. Local storage implementation status.
-8. Jira, Bitbucket and other integration reuse inventory.
-9. Duplicate code removed or consolidated.
-10. Unused files, dependencies and code removed, with reasons.
-11. Bugs found and fixes made.
-12. Development Markdown file rewritten and its contents.
-13. BAT files and development workflow.
-14. Tests actually executed and their results.
-15. Remaining issues and anything requiring manual verification.
-16. Any considerations to preserve for future server deployment.
-
-Important final conditions:
-
-- Do not deploy ASEA to a server.
-- Do not introduce a separate desktop frontend.
-- Do not duplicate Python business logic.
-- Do not redesign the knowledge base or unnecessarily reindex Qdrant.
-- Do not remove existing features or user data.
-- Do not invent integration modules, file paths, ports or test results.
-- Do not create new Jira or Bitbucket API clients if existing ones can be reused.
-- Keep the current local web development workflow working.
-
-The objective is to establish a clean, reliable and well-documented foundation so that future ASEA feature development follows consistent rules and reuses existing code instead of repeatedly creating new implementations.
+Our NYBOSS team takes database builds through TFS into TCOE and QA. We frequently encounter problems with database scripts and build execution.
+
+Investigate whether the existing Inspector can process a complete database build or only individual SQL scripts.
+
+Check whether it supports:
+
+- Multiple scripts in one build.
+- Script ordering.
+- Dependency analysis between scripts.
+- Duplicate scripts.
+- Missing prerequisites.
+- Build completeness.
+- Environment differences.
+- Schema comparisons.
+- Post-deployment verification.
+- Build-level reports.
+
+Clearly explain what is currently possible and what is missing.
+
+Do not implement the additional functionality yet.
+
+---
+
+PART 3 — EXISTING IMPLEMENTATION AND GAP ANALYSIS
+
+Prepare a complete inventory.
+
+For every feature, classify it as:
+
+1. Fully implemented and working.
+2. Implemented but partially working.
+3. UI implemented, backend missing.
+4. Backend implemented, UI missing.
+5. Prototype or placeholder.
+6. Planned but not implemented.
+7. Broken or duplicated.
+
+Also identify:
+
+- Dead code.
+- Duplicate logic.
+- Unnecessary dependencies.
+- Security weaknesses.
+- Performance problems.
+- Architectural limitations.
+- Hardcoded environment configurations.
+- Missing tests.
+- Incorrect assumptions.
+- Technical debt.
+
+Do not change any of these.
+
+PART 4 — HOW TO PRESENT YOUR FINDINGS
+
+I need a comprehensive technical explanation that another engineer can use to understand the entire SQL Script Inspector without opening the application first.
+
+Organise your response as follows:
+
+1. Executive summary.
+2. Credential and local storage audit.
+3. SQL Inspector purpose and current functionality.
+4. Complete architecture diagram.
+5. Frontend implementation.
+6. Python backend implementation.
+7. SQL Server connection architecture.
+8. Environment management.
+9. SQL validation engine.
+10. SQL metadata discovery.
+11. Read/Write execution workflow.
+12. Safety and permissions.
+13. Error handling.
+14. AI integration.
+15. History and reporting.
+16. NYBOSS database-build support.
+17. Database and API dependencies.
+18. Complete file and function inventory.
+19. Existing tests and test coverage.
+20. Current limitations and known issues.
+21. Security findings.
+22. Feature implementation matrix.
+23. Recommended areas for future improvement (analysis only, no implementation).
+
+For every important finding, include:
+
+- Actual file path.
+- Class or function name.
+- API endpoint, if applicable.
+- Relevant line numbers.
+- Whether the behaviour is verified or inferred.
+- Any missing evidence.
+
+Include Mermaid architecture and workflow diagrams where useful.
+
+If a feature is not implemented, explicitly say so.
+
+If you cannot verify something, say so rather than guessing.
+
+FINAL RESTRICTIONS
+
+- Do not modify any code.
+- Do not create a new SQL Inspector.
+- Do not change existing database connections.
+- Do not access or display actual credentials.
+- Do not execute SQL scripts.
+- Do not change environment configurations.
+- Do not remove existing features.
+- Do not begin implementing proposed enhancements.
+
+Your task is to give us an accurate and complete understanding of the existing ASEA credential architecture and SQL Script Inspector.
+
+We will use your report to redesign and upgrade the existing feature in the next phase.
+
+Take the time necessary to inspect the actual implementation. Accuracy is more important than producing a short report.
