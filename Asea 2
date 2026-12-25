@@ -1,386 +1,1159 @@
-We are planning a major architectural improvement to ASEA because we are converting it into a proper Windows desktop application that will eventually be distributed to multiple employees.
+ASEA — Complete Local Storage Refactoring, Configuration Separation, Credential Security and Reliability Implementation
 
-IMPORTANT: This is an investigation and discovery task ONLY. Do not modify, refactor, delete, create, move or rewrite any existing application code or files. Do not start implementation yet.
+You are working on the existing NYBOSS ASEA application. You have already completed an architecture investigation and provided the detailed report titled ASEA Desktop Architecture Investigation Report & Refactoring Plan.
 
-First, thoroughly understand the existing ASEA application, inspect its architecture and identify exactly how storage, credentials, conversation history, files, tasks, configuration, application startup and shutdown currently work.
+Now I want you to implement the required changes properly.
 
-After completing the investigation, provide a detailed technical assessment and a proposed refactoring plan. We will give you a separate implementation prompt after reviewing and approving your findings.
+This is not a request to create a new application or redesign ASEA. You must understand the existing implementation, preserve working functionality, refactor the existing code carefully and verify every change.
 
-1. Understand the complete existing ASEA architecture
+1. Overall objective
 
-Inspect the entire existing application, including:
+Our immediate objective is to make ASEA a properly isolated, reliable desktop application where each Windows user has their own persistent application data, configuration and credentials.
 
-- Electron desktop application and its configuration.
-- Angular frontend and its communication with Electron.
-- Python/FastAPI backend.
-- Backend startup and shutdown mechanisms.
-- Existing APIs and service layers.
-- SQLite databases and their schemas.
-- Qdrant and existing Knowledge Base implementation.
-- Local file handling.
-- Agent orchestration and task execution.
-- Application settings and configuration.
-- Packaging, installer and distribution configuration.
+The application must:
 
-Understand how all these components interact. Do not rely only on documentation. Verify your findings against the actual implementation.
+- Store all personal application data under the current Windows user's "%LOCALAPPDATA%\ASEA" directory.
+- Preserve all existing conversations, messages, tasks, investigations, agent executions, settings, reports and other persistent data.
+- Store connection URLs and infrastructure configuration in a separate configuration file, NOT in SQLite.
+- Store passwords, API keys, PATs and other credentials in Windows Credential Manager, NOT in SQLite or ".env".
+- Keep the existing SQLite database as the main personal application database.
+- Use Alembic properly for future database schema changes.
+- Correctly manage Python backend startup and shutdown.
+- Avoid fixed-port conflicts between multiple Windows users.
+- Ensure updates or reinstallations in the future cannot delete personal application data.
+- Maintain all existing ASEA functionality.
 
-2. Perform a complete storage audit
+We will eventually deploy the Angular frontend separately through IIS and the Python backend separately as a Windows Service. However, DO NOT deploy ASEA to a server now.
 
-Identify every place where ASEA currently stores or retrieves data.
+The current implementation must continue working locally through Electron.
 
-Investigate the following individually:
+Prepare the architecture so that future deployment is possible without unnecessarily rewriting the application, but do not perform the actual deployment separation, IIS configuration, Windows Service installation or server migration in this task.
 
-A. Database and structured data
+2. Strict implementation rules
 
-- All SQLite database files.
-- Database locations and creation mechanisms.
-- Existing tables and relationships.
-- Conversation and message persistence.
-- Task and agent execution history.
-- User settings and preferences.
-- Connection metadata.
-- Whether multiple databases are unnecessarily maintained.
-- Database migration mechanisms, if any.
+Before changing code:
 
-B. Credentials and secrets
+1. Read the existing repository and understand its complete architecture.
+2. Verify every file path, class, function and behaviour mentioned in the investigation report.
+3. Do not blindly trust the report's line numbers because some extracted text may be malformed.
+4. Identify all references to existing storage paths, database settings, environment variables, credentials and connection URLs.
+5. Identify all frontend dependencies on existing settings APIs.
+6. Identify all existing database tables, indexes, constraints, migrations and background tasks.
+7. Record the current behaviour and establish a baseline.
+8. Create a safe backup and a migration/recovery strategy.
 
-- Bitbucket credentials.
-- Jira credentials.
-- Qwen gateway credentials.
-- API keys and access tokens.
-- Environment variables.
-- ".env" files.
-- Configuration files containing sensitive information.
-- Any hardcoded credentials or tokens.
+Do not rewrite existing functionality simply to make the refactoring easier.
 
-Identify precisely how credentials are currently stored, accessed, exposed and logged.
+Do not remove working functionality, change the Knowledge Base implementation, change the UI design, change the LLM provider architecture or replace existing technologies unnecessarily.
 
-Never print actual passwords, API keys or tokens in your report. Report their locations and storage mechanisms without exposing their values.
+Do not silently ignore failures.
 
-C. Files and documents
+Do not create duplicate storage mechanisms.
 
-- Uploaded attachments.
-- Imported documents.
-- Downloaded files.
-- Generated reports.
-- Agent artifacts.
-- Conversation exports.
-- Temporary files.
-- Cache files.
-- Any other files created by ASEA.
+Do not leave old storage paths in use after migrating to the new canonical paths.
 
-Identify the actual storage paths and which components access them.
+Do not proceed with a destructive operation unless the data has been backed up and validated.
 
-D. History and persistence
+If an implementation detail in this prompt conflicts with the actual repository, investigate the difference and implement the safest design that satisfies the objective. Document the reason.
 
-Understand how ASEA currently maintains:
+3. Establish the permanent storage policy
 
-- Conversations.
-- Messages.
-- Conversation titles.
-- Conversation timestamps.
-- Task history.
-- Agent execution history.
-- Intermediate execution results.
-- Generated artifacts.
-- Application activity logs.
+The canonical root must be:
 
-Identify what survives an application restart and what gets lost.
+"%LOCALAPPDATA%\ASEA"
 
-E. Configuration and logs
+On Windows, resolve it using the current Windows user's "LOCALAPPDATA" environment variable.
 
-Inspect application configuration, environment variables, hardcoded paths, logs, temporary directories and cache management.
+Create one central storage-path implementation in the existing "common/paths.py" module or the appropriate existing equivalent.
 
-Identify every persistent path that could cause problems when ASEA is installed on another employee's computer.
+Use a single function such as:
 
-3. Proposed personal local storage architecture
+- "storage_root()"
+- "data_dir()"
+- "config_dir()"
+- "database_path()"
+- "attachments_dir()"
+- "reports_dir()"
+- "workspaces_dir()"
+- "backups_dir()"
+- "logs_dir()"
+- "cache_dir()"
 
-We are planning to make all personal application data local to the current Windows user.
+All persistent paths must be resolved through this central implementation.
 
-Our proposed storage root is:
+Do not independently construct paths in routers, services, Electron files or background jobs.
 
-"%LOCALAPPDATA%\ASEA\"
+Support an explicit "ASEA_DATA_DIR" override for tests and approved development scenarios. The normal Windows desktop default must remain "%LOCALAPPDATA%\ASEA".
 
-The final directory structure will be decided after your investigation.
+The root directory should have this structure:
 
-The intended responsibilities are:
+%LOCALAPPDATA%\ASEA\
+│
+├── asea.db
+│
+├── config\
+│   └── connections.json
+│
+├── qdrant\
+│
+├── attachments\
+│
+├── artifacts\
+│
+├── reports\
+│
+├── exports\
+│
+├── workspaces\
+│   ├── coding\
+│   └── verity\
+│
+├── backups\
+│
+├── logs\
+│
+├── cache\
+│   └── whisper\
+│
+├── audio\
+│
+└── migration\
+
+You may adjust names or add necessary directories, but maintain one clear and documented storage structure.
+
+Storage rules
+
+- SQLite is the main personal application database.
+- Attachments and generated files must be stored as files where appropriate.
+- Qdrant data must remain persistent.
+- Existing KB data must not be lost.
+- Backups must use the canonical backup directory.
+- Coding and Verity workspaces must use the canonical workspace directory.
+- Audio configuration must not remain in a project-relative location.
+- Whisper model caching must use a predictable per-user cache location.
+- Temporary files must be separated from permanent application data.
+- Logs must use rotation and must not contain credentials.
+- Application binaries must remain separate from personal data.
+
+Do not store personal data under the repository, installation directory, Electron "userData" roaming directory or an arbitrary working directory.
+
+Do not retain hardcoded paths such as "C:\my practice\personal".
+
+Do not rely on the process's current working directory to locate persistent data.
+
+4. Configuration architecture — IMPORTANT
+
+This is a major requirement.
+
+I do NOT want connection URLs, infrastructure endpoints or server connection details stored in the SQLite settings table.
+
+Create a dedicated configuration service and a validated configuration file.
+
+Initial file:
+
+"%LOCALAPPDATA%\ASEA\config\connections.json"
+
+The configuration file must contain non-secret configuration only.
+
+Examples of configuration:
+
+{
+  "llm": {
+    "base_url": "https://internal-llm-endpoint.example",
+    "model": "configured-model"
+  },
+  "jira": {
+    "base_url": "https://jira.internal.example"
+  },
+  "bitbucket": {
+    "base_url": "https://bitbucket.internal.example"
+  },
+  "tfs": {
+    "base_url": "https://tfs.internal.example"
+  },
+  "sonarqube": {
+    "base_url": "https://sonarqube.internal.example"
+  },
+  "sharepoint": {
+    "site_url": "https://sharepoint.internal.example"
+  },
+  "sql_server": {
+    "host": "configured-server",
+    "instance": "configured-instance",
+    "database": "configured-database",
+    "authentication": "configured-authentication"
+  },
+  "qdrant": {
+    "mode": "local"
+  }
+}
 
-- SQLite: Conversations, messages, tasks, execution history, settings and structured application data.
-- Windows Credential Manager or an appropriate OS-backed secure credential mechanism: Passwords, API keys and access tokens.
-- Local filesystem: Attachments, documents, reports, exports and agent artifacts.
-- Local filesystem: Logs, cache, backups and temporary files.
+This is only an illustrative structure. Inspect the existing implementation and design a schema containing the actual configuration ASEA requires.
 
-Investigate whether this architecture fits our current implementation and recommend any improvements.
+Do not copy these example addresses into the actual application.
 
-Pay particular attention to Electron's "app.getPath('userData')", Windows AppData conventions and the distinction between roaming and local application data.
+Values that must be stored in this configuration file, not SQLite
 
-We want every Windows user to have an independent ASEA data directory.
+- LLM API base URL.
+- LLM model endpoint and model identifier.
+- Jira base URL.
+- Bitbucket base URL.
+- TFS/Azure DevOps URL.
+- SonarQube URL.
+- SharePoint tenant/site URL.
+- SQL Server hostname.
+- SQL Server instance.
+- SQL database name.
+- Qdrant endpoint, if applicable.
+- Other external integration URLs and non-secret connection details.
 
-For example:
+Audit every existing settings key and identify any additional endpoint or infrastructure configuration.
 
-- Windows User A → Their own ASEA database, credentials, files and history.
-- Windows User B → Their own ASEA database, credentials, files and history.
-- Windows User C → Their own ASEA database, credentials, files and history.
+Do not miss URLs simply because their setting names differ.
 
-All users can use the same installed ASEA application, but their personal information must remain isolated.
+Configuration behaviour
 
-Determine whether the current application already supports this or whether it has shared paths, hardcoded directories or other issues.
+- Load the configuration through one central configuration service.
+- Validate its schema and data types.
+- Provide safe defaults only where they are genuinely valid.
+- If a required endpoint is missing or invalid, show a useful configuration error.
+- Do not invent or silently substitute endpoint addresses.
+- Do not silently replace an existing configuration file.
+- Support atomic writes when configuration changes are allowed.
+- Do not allow an ordinary API request to change protected configuration accidentally.
+- Provide a documented method to update configuration.
+- Do not write endpoint values into SQLite after this refactoring.
+- Do not expose internal integration configuration unnecessarily to Angular.
 
-4. Plan the SQLite restructuring
+Decide whether configuration should be per-user or centrally administered based on the existing use case. The initial implementation can use the per-user file above, but it must be possible to introduce a centrally managed, read-only configuration source later.
 
-Investigate whether the existing SQLite database can become the main personal application database.
+The backend must own the loading and use of integration configuration.
 
-Propose a suitable schema covering:
+The frontend should not need to know Jira, Bitbucket, SQL Server or Qwen service credentials or internal connection details.
 
-- Conversations.
-- Messages.
-- Conversation attachments.
-- Tasks.
-- Agent execution records.
-- Agent results and artifact references.
-- Application settings.
-- Connected-service metadata.
-- Activity history.
-- Storage metadata.
-- Schema and migration versions.
+Existing configuration migration
 
-Do not assume that all these require separate tables or that every item must be stored in SQLite.
+Inspect the current SQLite settings table and all settings-related services.
 
-Explain the appropriate relationships and recommend a maintainable schema.
+Find every existing URL and non-secret infrastructure setting.
 
-Investigate Alembic or another suitable migration mechanism.
+Migrate these values to "connections.json" without losing them.
 
-Most importantly, plan how existing user data will be migrated without losing conversations, messages or task history.
+Validate the generated configuration before removing the old database entries.
 
-5. Credential management investigation
+Keep personal UI preferences and genuine user preferences in SQLite.
 
-Recommend the safest practical way to store credentials on Windows.
+Once the migration is successful, remove endpoint and infrastructure configuration from the SQLite settings table using a proper migration.
 
-Evaluate Windows Credential Manager, Python keyring and Electron's OS-backed secure storage capabilities.
+Do not retain duplicate copies in the database.
 
-Consider:
+5. Environment variable and ".env" audit
 
-- Windows user-level isolation.
-- Secure retrieval.
-- Credential rotation.
-- Disconnecting accounts.
-- Avoiding plaintext storage.
-- Preventing credentials from reaching Angular.
-- Avoiding credentials in application logs.
-- Compatibility with our Electron and Python architecture.
+I specifically want a complete audit of every environment variable currently used by ASEA.
 
-Recommend one approach rather than introducing multiple unnecessary credential-storage mechanisms.
+Search the whole repository, including:
 
-6. Application startup and shutdown
+- Python files.
+- TypeScript files.
+- JavaScript files.
+- Batch files.
+- PowerShell scripts.
+- Docker or deployment files, if present.
+- Configuration files.
+- Documentation and examples.
 
-Understand the current startup and shutdown lifecycle.
+Produce a classification of every variable:
 
-Propose the correct sequence for:
+1. Non-secret runtime setting.
+2. Non-secret connection configuration.
+3. Credential or secret.
+4. Test-only setting.
+5. Development-only setting.
+6. Deprecated or unused variable.
 
-1. Launching Electron.
-2. Identifying the current Windows user.
-3. Resolving their ASEA data directory.
-4. Initialising the Python backend.
-5. Opening the personal SQLite database.
-6. Running required database migrations.
-7. Loading user settings.
-8. Loading previous conversations and task history.
-9. Starting the Angular interface.
-10. Handling application shutdown.
-11. Closing database connections.
-12. Stopping background processes safely.
+Required policy
 
-The application must not become dependent on a central SQL Server or shared personal-data database.
+".env" must NOT be the production credential store.
 
-ASEA should still open if an optional external service is unavailable.
+Do not place API keys, passwords, PATs, access tokens, refresh tokens or private keys in ".env".
 
-7. Application update management – investigate and plan
+Do not commit actual ".env" files.
 
-We also want an application update mechanism because ASEA will eventually be distributed to multiple employees.
+Ensure ".env", local configuration files containing sensitive information, credential exports, database backups and similar sensitive files are correctly excluded from Git where appropriate.
 
-We want to release new application versions centrally and allow users to update their installations without manually reinstalling ASEA every time.
+Keep an ".env.example" only with non-secret variable names and placeholder values.
 
-Investigate the current Electron packaging and installer configuration.
+Use environment variables only for legitimate runtime overrides, such as:
 
-Evaluate an appropriate solution, including Electron Builder and "electron-updater" if compatible with the existing project.
+- "ASEA_DATA_DIR" for tests or explicit overrides.
+- Development mode.
+- Test configuration.
+- Approved runtime options.
 
-Our intended update experience:
+Do not duplicate the same configuration across SQLite, ".env", JSON files and hardcoded defaults.
 
-When ASEA launches:
+Establish one clear source of truth for every setting.
 
-- Read the currently installed application version.
-- Check an approved internal update source.
-- Compare it against the latest approved release.
-- If a newer version exists, notify the user.
+For the eventual server deployment, we must be able to use the server's approved configuration and secret-provisioning mechanism without changing the business logic.
 
-When an update is available:
+6. Credential management — Windows Credential Manager
 
-- Show an update indicator in the application header.
-- Provide a Settings → About / Updates page.
-- Display the installed version and available version.
-- Display release notes.
-- Allow the user to download the update.
-- Display download progress.
-- Ask the user before restarting and installing.
-- Provide appropriate failure and retry messages.
+Use the Python "keyring" library with the actual Windows Credential Manager backend.
 
-We want users to control when to install updates. Do not force-close an application during an active task.
+The Python backend is the owner of credential access.
 
-Investigate the possibility of using an internally hosted HTTPS update feed or Artifactory, subject to organisational approval.
+Do not expose credentials to Angular or store them in frontend local storage, session storage or browser storage.
 
-Evaluate:
+Create a small reusable credential-storage service.
 
-- Installer compatibility.
-- Per-user versus machine-wide installation.
-- Digital signing.
-- Update package integrity.
-- Version metadata.
-- Release channels.
-- Update rollback.
-- Interrupted downloads.
-- Running Python backend processes during updates.
-- Compatibility between application versions and SQLite schema migrations.
+It should support:
 
-Critical requirement: Application updates must never delete, overwrite or reset the user's personal data.
+- Save.
+- Retrieve.
+- Update.
+- Delete.
+- Check whether configured.
+- Verify that the expected credential exists.
 
-The application binaries and persistent user data must be separated.
+Use consistent service identifiers and account names.
 
-Do not assume that public GitHub downloads or unrestricted internet access are available.
+For example, logically identify credentials by application, Windows user, integration and credential type.
 
-8. Knowledge Base – understand existing implementation, but DO NOT CHANGE IT
+Support:
 
-For this phase, we are deliberately postponing Knowledge Base refactoring.
+- LLM/Qwen API keys.
+- Jira tokens.
+- Bitbucket tokens.
+- TFS/PAT tokens.
+- SonarQube tokens.
+- SharePoint authentication credentials.
+- SQL Server passwords.
+- Qdrant API keys, if applicable.
+- Any other credentials found in the repository.
 
-We will eventually introduce a separate Admin concept.
+Critical security requirements
 
-Our future architecture will have:
+- Verify that the selected keyring backend is actually Windows Credential Manager.
+- Do not silently fall back to plaintext storage.
+- Do not store credentials in SQLite.
+- Do not store credentials in JSON configuration files.
+- Do not store credentials in ".env".
+- Do not log credentials.
+- Do not include credentials in exception messages.
+- Do not return credentials in API responses.
+- Do not return credentials in backup files.
+- Do not include credentials in generated diagnostic reports.
 
-- A common Knowledge Base hosted on an internal server.
-- Admins responsible for repository ingestion, chunking, embedding generation, indexing, validation and publishing.
-- Regular ASEA users consuming authorised shared knowledge through an API.
-- No requirement for every employee to independently maintain and index the same project repositories.
+If Credential Manager is unavailable or fails, show a clear error and do not silently save the credential somewhere else.
 
-For now, only investigate and document:
+Existing credential migration
 
-- Existing Qdrant implementation.
-- Collection configuration.
+The investigation identified that some existing secrets are stored as plaintext in SQLite.
+
+Audit every row and every code path that stores or reads secrets.
+
+Implement a safe, idempotent migration:
+
+1. Read an existing secret from SQLite.
+2. Write it to Windows Credential Manager.
+3. Read it back and verify that it matches.
+4. Only after successful verification, clear the plaintext value from SQLite.
+5. Update the relevant metadata to indicate that the credential is configured.
+6. Record successful migration without recording the secret itself.
+
+If any step fails, preserve the original credential and report the failure.
+
+Never clear the original value before the Credential Manager write has succeeded.
+
+The migration must safely resume after an interruption.
+
+Backup security
+
+A full database backup made before this migration may contain plaintext credentials.
+
+Do not retain an unprotected backup containing old plaintext secrets indefinitely.
+
+Use an approved current-user-protected backup mechanism, such as Windows DPAPI protection, for the sensitive migration backup. Verify that restoration is possible.
+
+After successful migration, ensure ordinary application backups do not contain credentials.
+
+Document the retention and cleanup behaviour of legacy backups.
+
+Frontend and API changes
+
+Audit every endpoint that can return secrets.
+
+In particular, investigate the existing "reveal=true", "mask_secrets=false" and equivalent behaviour.
+
+Remove plaintext credential-return functionality.
+
+The frontend may receive:
+
+- Whether a credential is configured.
+- A masked status.
+- A safe display label.
+- Whether the user needs to replace or reconnect a credential.
+
+The frontend must never receive the actual stored secret.
+
+A user must be able to replace or delete a credential without retrieving its existing value.
+
+Make the minimum necessary Angular changes to preserve the existing settings experience.
+
+Do not defer this security correction if the backend changes would otherwise leave the frontend depending on plaintext credential responses.
+
+7. SQLite and Alembic
+
+Keep one main SQLite database:
+
+"%LOCALAPPDATA%\ASEA\asea.db"
+
+Preserve the existing core and settings metadata in the same database if that is how the current implementation is structured.
+
+Do not split the database unnecessarily.
+
+Database reliability
+
+Review:
+
+- Async SQLite engine configuration.
+- Connection lifecycle.
+- SQLite WAL mode.
+- Busy timeout.
+- Foreign key enforcement.
+- Transaction handling.
+- Database backup and restore.
+- SQLAlchemy logging.
+- Database corruption recovery.
+
+Disable SQLAlchemy SQL echo/debug logging in normal production operation.
+
+Ensure SQL parameters and credentials cannot appear in logs.
+
+Configure WAL and appropriate busy-timeout settings after testing the application's actual concurrent access patterns.
+
+Alembic repair
+
+The investigation reported that the existing Alembic configuration is broken.
+
+Verify this against the actual files.
+
+Fix "alembic/env.py" using a correct asynchronous SQLAlchemy integration.
+
+Do not invent a migration baseline by assuming the current schema contains exactly 42 tables.
+
+Inspect both SQLAlchemy metadata sets and compare them against the actual live SQLite schema.
+
+Inspect:
+
+- Tables.
+- Columns.
+- Types.
+- Defaults.
+- Indexes.
+- Foreign keys.
+- Constraints.
+- Relationships.
+
+Generate a baseline that accurately represents the existing schema.
+
+Existing databases must be backed up and safely stamped only after verifying that their actual schema matches the intended baseline.
+
+New installations must create the complete schema through migrations.
+
+Move existing manual schema alterations into formal Alembic migrations.
+
+Stop relying on "create_all()" as the production schema upgrade mechanism.
+
+Future schema changes must use Alembic.
+
+Do not perform a destructive downgrade to recover from a failed migration.
+
+Use a verified database backup for recovery.
+
+Migration tests
+
+Test:
+
+- New empty database.
+- Existing database without Alembic version table.
+- Existing database with the expected schema.
+- Database with a schema mismatch.
+- Database with existing conversations and tasks.
+- Failed migration.
+- Interrupted migration.
+- Repeated startup.
+- Database restore.
+
+Do not lose existing data.
+
+8. Existing data migration to LOCALAPPDATA
+
+Implement a one-time, idempotent migration from the actual legacy locations.
+
+Investigate all possible locations, including:
+
+- Existing Electron Roaming "userData".
+- Existing project-relative "data" directory.
+- Existing development database.
+- Other locations discovered in the repository.
+
+Do not assume the paths in the investigation report are exhaustive.
+
+Migration behaviour
+
+When ASEA first starts after the change:
+
+1. Resolve "%LOCALAPPDATA%\ASEA".
+2. Check whether the new database already exists.
+3. If it exists, validate it and do not overwrite it.
+4. If it does not exist, search the known legacy locations.
+5. Back up the source database safely.
+6. Copy the existing database to the new location.
+7. Validate that the copied database opens.
+8. Run an integrity check.
+9. Run the required Alembic migration.
+10. Verify that expected records and relationships remain intact.
+11. Record successful migration metadata.
+12. Preserve a safe recovery copy.
+
+The operation must be idempotent.
+
+Repeated application launches must not import duplicate data or overwrite newer data.
+
+If migration fails, preserve the source and provide a useful error.
+
+Do not start with a blank database if an existing user's data is available but migration has failed.
+
+Migrate other persistent data
+
+Investigate and safely relocate:
+
+- Qdrant storage.
+- KB sync state JSON files.
+- Database KB state.
+- Source-code KB state.
+- Knowledge orchestration state.
+- Backups.
+- Coding workspaces.
+- Verity workspaces.
+- Reports and screenshots.
+- Audio configuration.
+- Whisper model cache.
+- Logs.
+- Other persistent files.
+
+The existing Knowledge Base is NOT being redesigned in this task.
+
+Preserve the existing Qdrant collection, points, payloads, embedding configuration and indexing behaviour.
+
+Do not re-index everything unnecessarily.
+
+If a file is transient and can safely be recreated, document that decision.
+
+9. Fix every incorrect storage path
+
+Review all path references identified in the report and discover any additional ones.
+
+At minimum inspect:
+
+- "common/paths.py"
+- "database.py"
+- "main.py"
+- "api/backups.py"
+- "services/code_reference_indexer.py"
+- "coding/workspace.py"
+- "verity/services/job_runner.py"
+- "verity/services/runtime_discovery.py"
+- "api/verity.py"
+- "knowledge/vector_store.py"
+- Audio service configuration.
+- Whisper model cache.
+- Electron "main.js".
+- Development launch scripts.
+
+Correct:
+
+- Current-working-directory-relative backups.
+- Hardcoded personal workspace paths.
+- Writer/reader workspace-root mismatches.
+- KB checkpoint paths.
+- Project-relative persistent storage.
+- Incorrect Electron Roaming data paths.
+- Any path that can be overwritten during an application update.
+
+Every persistent path must resolve through the canonical storage service.
+
+Add tests proving that changing the current working directory does not change the resolved storage location.
+
+10. Electron and Python startup/shutdown
+
+Keep the existing Electron architecture unless a specific change is required.
+
+Preserve the hardened Electron configuration.
+
+Review:
+
+- "contextIsolation".
+- "nodeIntegration".
+- "sandbox".
+- "webSecurity".
+- IPC validation.
+- Navigation restrictions.
+- Window-opening restrictions.
+- Permission handlers.
+- Content Security Policy where applicable.
+
+Follow the official Electron security recommendations.
+
+Dynamic backend port
+
+The existing fixed backend port 1234 must be removed from the desktop startup design.
+
+The backend should bind to an OS-assigned available loopback port.
+
+Electron must discover the actual port through a controlled startup handshake.
+
+Do not assume a port is free by checking it first and binding it later. That creates a race condition.
+
+Use "127.0.0.1", not "0.0.0.0".
+
+Use a per-launch random authentication token or an equally effective local authentication mechanism so another local process or Windows user cannot simply connect to the backend and access application data.
+
+The token must:
+
+- Be generated securely.
+- Be unique per launch.
+- Not be stored in SQLite or configuration files.
+- Not appear in logs.
+- Not be exposed through unrestricted Electron APIs.
+- Be validated by the backend.
+- Be invalidated on shutdown.
+
+Design the minimum secure communication mechanism needed by the existing Angular frontend.
+
+If the current frontend directly calls FastAPI, make the necessary runtime API configuration change without introducing unnecessary IPC complexity.
+
+The optional audio bridge on port 8791 must also be audited. If it remains a separate process, apply equivalent port-allocation and local-access protections.
+
+Graceful shutdown
+
+The existing Electron implementation reportedly hard-kills the Python children.
+
+Correct this.
+
+Implement a controlled shutdown sequence:
+
+1. Electron stops accepting new application work.
+2. Electron requests graceful backend shutdown through a controlled authenticated mechanism.
+3. The backend stops accepting new tasks.
+4. Background asyncio tasks are cancelled or allowed to complete safely according to their purpose.
+5. Verity job-runner tasks are handled correctly.
+6. Model reconciliation tasks are tracked and cancelled.
+7. Playwright/browser resources are closed.
+8. Qdrant clients are closed.
+9. Database sessions and engines are disposed.
+10. Audio bridge processes are stopped.
+11. Electron waits for process exit.
+12. A bounded timeout is applied.
+13. Only if graceful shutdown fails should a controlled force-termination fallback be used.
+
+Do not leave background tasks running after application exit.
+
+Do not lose completed task history.
+
+Do not interrupt database writes without a recovery strategy.
+
+Test application close, Windows shutdown and forced termination scenarios.
+
+11. Settings and application behaviour
+
+Preserve existing application functionality.
+
+Review the settings page and its backend API.
+
+Separate these categories:
+
+- Personal UI preferences: SQLite.
+- Connection URLs and infrastructure configuration: configuration file.
+- Credentials: Windows Credential Manager.
+- Runtime overrides: approved environment variables.
+- Application metadata: SQLite or appropriate application metadata storage.
+
+Do not put URLs back into SQLite simply because the existing Settings UI expects to save them there.
+
+If necessary, make connection configuration read-only in the normal user settings interface and document the supported configuration method.
+
+Keep the credential management UI functional without revealing stored credentials.
+
+Show useful statuses such as:
+
+- Configured.
+- Not configured.
+- Connection test successful.
+- Connection test failed.
+- Credential needs updating.
+
+Do not expose actual secrets.
+
+12. Knowledge Base scope
+
+The Knowledge Base is deliberately out of scope for functional redesign.
+
+Do not change:
+
+- Qdrant collection architecture.
 - Embedding model.
-- Chunking strategy.
-- Database-object indexing.
-- Source-code indexing.
-- Existing indexing workflows.
-- Existing KB APIs and dependencies.
-- Locations where KB data is currently stored.
+- Chunking.
+- Bitbucket sync strategy.
+- Database object indexing.
+- Knowledge enrichment.
+- Search ranking.
+- Knowledge orchestration.
 
-Do not delete, migrate, redesign or implement any Knowledge Base functionality.
+Only change storage paths where required by the new root.
 
-We will address it in a separate phase after personal storage is completed.
+Verify that existing indexed data remains usable after migration.
 
-9. Security and data isolation audit
+Document any future work required for the shared, centrally hosted Knowledge Base.
 
-Check whether the existing implementation has:
+13. Server deployment readiness — future only
 
-- Shared writable directories.
-- Insecure credential handling.
-- Hardcoded secrets.
-- Local backend ports exposed to the network.
-- Insecure Electron IPC.
-- Inadequate context isolation.
-- Unrestricted renderer access to local files.
-- Sensitive data in logs.
-- Inadequate backup protection.
-- Inadequate process permissions.
-- Database corruption or concurrent-access risks.
+We will later deploy:
 
-Recommend appropriate security improvements.
+- Angular frontend as a separate IIS website/application.
+- Python FastAPI backend as a separate Windows Service.
+- IIS reverse proxy for backend API routing.
 
-Also distinguish between different Windows user profiles and multiple people sharing the same Windows account.
+Do not perform that deployment now.
 
-10. Testing requirements
+Do not configure production IIS.
 
-Before proposing implementation, identify the testing scenarios we will eventually need.
+Do not install a Windows Service.
 
-Include:
+Do not require a new externally exposed port.
 
-- First-time installation.
-- First application launch.
-- Creating a new conversation.
-- Closing and reopening ASEA.
-- Restoring previous conversations.
-- Saving and retrieving credentials.
-- Multiple Windows users on the same computer.
-- File upload and retrieval.
-- Task history persistence.
-- Application restart during a task.
-- Database migration.
-- Existing-data migration.
-- Application update.
-- Interrupted update.
-- Failed update.
-- Data preservation after updating.
-- Application uninstall and reinstall.
-- Backup and restore.
-- Missing or corrupted database.
-- Missing configuration files.
-- Backend startup failure.
+However, avoid unnecessary hardcoded assumptions that prevent this future architecture.
 
-Identify where Playwright, Python tests and integration tests would be appropriate.
+In particular:
 
-11. Required final report
+- Centralize application API configuration.
+- Separate frontend and backend responsibilities.
+- Keep integration URLs and credentials in backend-owned configuration.
+- Do not make the Python backend dependent on Electron-specific APIs.
+- Keep Electron-only functionality behind the existing minimal preload/IPC boundary.
+- Avoid assuming the backend will always be a child process of Electron.
+- Keep local storage and server-side configuration separable.
 
-After the investigation, provide a comprehensive report with these sections:
+Document the future changes required to move from local child-process mode to centrally hosted FastAPI.
 
-1. Current ASEA architecture.
-2. Current storage architecture and actual storage paths.
-3. Existing SQLite databases and schema.
-4. Credential storage audit.
-5. File and attachment storage audit.
-6. Conversation and task-history audit.
-7. Startup and shutdown lifecycle.
-8. Current Electron packaging and installer configuration.
-9. Application update implementation assessment.
-10. Security and data-isolation issues.
-11. Existing Knowledge Base architecture (documentation only).
-12. Proposed personal local-storage architecture.
-13. Proposed SQLite schema and migration strategy.
-14. Proposed credential-management architecture.
-15. Proposed desktop update architecture.
-16. Recommended directory structure.
-17. Existing files and modules that would need changes.
-18. Migration risks and data-loss risks.
-19. Testing strategy.
-20. Step-by-step implementation roadmap.
+14. Updates and packaging — defer
 
-For every important finding, provide actual file paths, relevant class/function names and code references.
+Do not implement electron-updater in this task.
 
-Clearly distinguish:
+Do not change the NSIS packaging configuration just for this storage refactoring.
 
-- What currently exists.
-- What is missing.
-- What is incorrectly implemented.
-- What you recommend changing.
+Do not require Artifactory or a code-signing certificate now.
 
-Do not make assumptions where you can inspect the actual implementation.
+The important requirement is that application binaries and personal data remain separate.
 
-If an important dependency, installer configuration or internal infrastructure requirement cannot be verified, explicitly identify it as an open question.
+Future installation and updates must not overwrite:
 
-12. Strict instructions
+"%LOCALAPPDATA%\ASEA"
 
-- Do not modify any files.
-- Do not create new application modules.
-- Do not install or remove dependencies.
-- Do not change the database.
-- Do not migrate existing data.
-- Do not modify Qdrant.
-- Do not remove existing chatbot or assistant functionality.
-- Do not modify the frontend.
-- Do not implement the update mechanism.
-- Do not start the Admin or shared Knowledge Base implementation.
+Document the future update design separately.
 
-We are currently in the architecture discovery and planning stage.
+15. Testing strategy — mandatory
 
-Our immediate objective is to understand exactly how ASEA currently works, identify every personal-data storage location and produce a technically correct refactoring plan before implementing anything.
+Do not finish after code compiles.
 
-At the end, give me your recommended final architecture and identify the safest implementation order, including which existing modules need to be changed and how we can preserve all existing user data.
+Create and execute automated tests.
 
-Wait for my approval before making any code changes.
+Use Python unit tests, integration tests, Electron tests and Playwright wherever appropriate.
+
+A. Storage path tests
+
+1. Fresh Windows user resolves the correct LOCALAPPDATA root.
+2. Two Windows users resolve different roots.
+3. "ASEA_DATA_DIR" overrides the default in tests.
+4. Changing current working directory does not change storage paths.
+5. No persistent files are created under the repository unexpectedly.
+6. All backups use the canonical backup directory.
+7. All workspaces use the canonical workspace directory.
+8. Audio and Whisper caches use the correct paths.
+9. No hardcoded developer paths remain.
+
+B. Configuration tests
+
+1. Load a valid "connections.json".
+2. Load a missing configuration file.
+3. Load malformed JSON.
+4. Load an invalid schema.
+5. Handle missing required endpoint values.
+6. Handle invalid URLs.
+7. Save configuration atomically where editing is supported.
+8. Confirm a configuration update does not create SQLite settings entries.
+9. Confirm Jira URL is not stored in SQLite.
+10. Confirm Bitbucket URL is not stored in SQLite.
+11. Confirm SQL Server connection details are not stored in SQLite.
+12. Confirm LLM base URL is not stored in SQLite.
+13. Confirm TFS, SonarQube, SharePoint and Qdrant endpoints are not stored in SQLite.
+14. Confirm configuration is not silently replaced with defaults.
+15. Confirm the frontend cannot retrieve unnecessary internal configuration.
+
+C. Environment variable tests
+
+1. Audit all environment variables.
+2. Confirm production secrets are not loaded from ".env".
+3. Confirm ".env" is Git-ignored.
+4. Confirm ".env.example" contains placeholders only.
+5. Confirm no real API key or password exists in tracked files.
+6. Confirm environment overrides behave correctly.
+7. Confirm duplicate configuration sources do not cause inconsistent behaviour.
+
+D. Credential Manager tests
+
+1. Save an API key.
+2. Retrieve the saved API key through the backend.
+3. Update the API key.
+4. Delete the API key.
+5. Verify a missing credential.
+6. Verify Credential Manager is actually being used.
+7. Simulate Credential Manager failure.
+8. Confirm no plaintext fallback occurs.
+9. Confirm no credentials appear in logs.
+10. Confirm no credentials appear in API responses.
+11. Confirm credentials are not written to SQLite.
+12. Confirm credentials are not written to JSON configuration.
+13. Confirm the frontend can replace a credential without retrieving its old value.
+14. Confirm credentials remain available after application restart under the same Windows user.
+15. Confirm another Windows user cannot access the first user's credentials through the application.
+
+Use a mocked credential provider for automated non-Windows CI tests, but also perform a real Windows Credential Manager integration test.
+
+E. Existing credential migration tests
+
+1. Migrate an existing plaintext credential.
+2. Verify the Credential Manager value.
+3. Confirm the SQLite value is cleared only after verification.
+4. Simulate failure before the keyring write.
+5. Simulate failure after writing but before clearing SQLite.
+6. Restart and repeat the migration.
+7. Confirm no duplicate or lost credential.
+8. Confirm migration is idempotent.
+9. Confirm legacy backups are protected.
+10. Confirm normal backups contain no plaintext credentials.
+
+F. Database and Alembic tests
+
+1. Create a fresh database through migrations.
+2. Verify all expected tables and indexes.
+3. Migrate an existing database.
+4. Verify both existing metadata sets.
+5. Verify foreign keys and constraints.
+6. Verify conversations and messages remain intact.
+7. Verify investigations and tasks remain intact.
+8. Verify Verity history remains intact.
+9. Verify settings and personal preferences remain intact.
+10. Verify database integrity.
+11. Test migration interruption.
+12. Test migration failure.
+13. Test repeated startup.
+14. Test database backup and restore.
+15. Confirm no duplicate schema creation.
+16. Confirm no unexpected destructive migration.
+17. Confirm SQL echo is disabled in normal operation.
+18. Confirm secrets do not appear in SQL logs.
+
+G. Existing-data migration tests
+
+Create a realistic legacy test database containing:
+
+- Multiple conversations.
+- Multiple messages.
+- Investigations.
+- Tasks.
+- Agent executions.
+- Findings.
+- Evidence.
+- Events.
+- Settings.
+- Verity records.
+- Artifacts.
+- Existing secret settings.
+- Existing connection URL settings.
+
+Test migration from every discovered legacy location.
+
+After migration, compare:
+
+- Row counts.
+- Primary keys.
+- Foreign-key relationships.
+- Conversation contents.
+- Timestamps.
+- Task statuses.
+- Execution history.
+- Configuration values.
+- Credential migration results.
+
+Test interrupted migration and retry.
+
+Test an existing new-root database to ensure it is never overwritten by an older legacy database.
+
+H. Knowledge Base tests
+
+1. Verify Qdrant data survives the storage move.
+2. Verify the existing collection remains available.
+3. Verify collection dimensions and distance configuration remain unchanged.
+4. Verify existing points and payloads remain intact.
+5. Verify existing searches still work.
+6. Verify KB state JSON files are located correctly.
+7. Verify no unnecessary full re-index occurs.
+8. Verify the existing Bitbucket sync flow still works.
+
+I. Lifecycle and port tests
+
+1. Electron starts the backend.
+2. Backend chooses an available loopback port.
+3. Electron discovers the actual port.
+4. Frontend connects successfully.
+5. Another application occupying the former fixed port does not prevent startup.
+6. Two independent Windows users can launch ASEA without accessing each other's backend.
+7. An unauthenticated local request is rejected.
+8. An invalid authentication token is rejected.
+9. The audio bridge starts and stops correctly.
+10. Application close performs graceful shutdown.
+11. Background tasks are cancelled correctly.
+12. Database connections are disposed.
+13. Qdrant and Playwright resources are closed.
+14. Backend startup failure is handled gracefully.
+15. Backend crash is reported clearly.
+16. A bounded forced-termination fallback works.
+17. Application restart restores personal history.
+
+J. Functional regression tests
+
+Test all existing major ASEA functionality after the changes:
+
+- Dashboard.
+- Chat.
+- Conversation history.
+- LLM integration.
+- Voice preferences.
+- Audio service.
+- SQL Inspector.
+- SQL validation.
+- Database Knowledge.
+- Source Code Knowledge.
+- Bitbucket integration.
+- Jira integration.
+- TFS integration.
+- SonarQube integration.
+- SharePoint integration.
+- Verity.
+- Agent execution.
+- Permission prompts.
+- Reports.
+- Artifacts.
+- Backups and restore.
+- Workspace management.
+- Settings.
+
+Do not assume that a successful application launch means the refactoring is complete.
+
+K. Playwright/Electron end-to-end tests
+
+Use Playwright for the actual application workflow where possible.
+
+At minimum automate:
+
+1. Fresh first launch.
+2. Directory creation.
+3. Database initialization.
+4. Configuration loading.
+5. Credential configuration.
+6. New conversation creation.
+7. Message submission.
+8. Conversation persistence.
+9. Close and reopen.
+10. History restoration.
+11. Task creation and execution.
+12. Report generation.
+13. Settings persistence.
+14. Backend startup failure.
+15. Backend recovery.
+16. Application shutdown.
+17. Restart without data loss.
+18. Separate Windows-user data isolation where the test environment supports it.
+
+For tests that require Windows Credential Manager or multiple Windows accounts, supplement automated tests with a documented manual Windows test procedure.
+
+16. Security verification
+
+Perform a final security audit.
+
+Search the complete repository and generated application data for:
+
+- API keys.
+- Passwords.
+- PATs.
+- Access tokens.
+- Refresh tokens.
+- Private keys.
+- Connection strings containing passwords.
+- Hardcoded developer paths.
+- Exposed secret-return endpoints.
+- Unauthenticated sensitive API routes.
+- Logs containing sensitive information.
+- Unnecessary frontend access to backend configuration.
+
+Check that Electron still follows its security configuration.
+
+Do not weaken context isolation, sandboxing or web security to make the refactoring easier.
+
+Validate IPC sender identity and allowed operations.
+
+Use restrictive permissions on the user's data directories and configuration files where possible.
+
+Remember that Windows administrators and users with sufficient local access may inspect their own machine. Do not claim that local storage is inaccessible to the machine owner.
+
+17. Final bug identification and fixing
+
+After implementation:
+
+1. Run the complete automated test suite.
+2. Run the application manually.
+3. Inspect backend logs.
+4. Inspect Electron logs.
+5. Inspect browser/renderer console errors.
+6. Inspect failed API requests.
+7. Inspect database integrity.
+8. Inspect the generated storage directory.
+9. Inspect Git changes for unintended files.
+10. Run static analysis and type checking where available.
+11. Check for unused imports, broken references and obsolete storage code.
+12. Check for race conditions during startup and shutdown.
+13. Check for data loss during migration and recovery.
+
+Fix every reproducible bug introduced by this refactoring.
+
+Do not merely report bugs while leaving them unresolved.
+
+If a bug cannot safely be fixed, explain exactly why and what remains.
+
+Do not claim that a test passed unless you actually executed it.
+
+Do not hide failing tests.
+
+Do not use mocked tests as proof that Windows Credential Manager works in the real Windows environment.
+
+18. Acceptance criteria
+
+The work is complete only when all applicable criteria are satisfied:
+
+- All personal persistent data is under "%LOCALAPPDATA%\ASEA".
+- Existing user data is preserved.
+- Existing Qdrant/KB data remains usable.
+- No connection URL or infrastructure endpoint is stored in SQLite.
+- No API key, password, PAT or token is stored in SQLite.
+- No production credentials are stored in ".env".
+- All credentials are accessed through the approved Credential Manager mechanism.
+- The frontend never receives plaintext credentials.
+- Configuration is loaded from a dedicated configuration source.
+- Database migrations work on both fresh and existing databases.
+- Backups and restores work.
+- Fixed-port conflicts are resolved.
+- Backend startup and shutdown are reliable.
+- Existing ASEA functionality continues working.
+- Two separate Windows user profiles are isolated.
+- The application survives restart without losing history.
+- No actual server deployment has been performed.
+- No unnecessary installer or updater changes have been made.
+
+19. Required final report
+
+After completing the work, provide a detailed implementation report containing:
+
+A. What was changed
+
+List each modified or created file and explain its purpose.
+
+B. Final storage architecture
+
+Show the actual resulting directory structure and explain what goes in every directory.
+
+C. Configuration inventory
+
+Provide a table of every connection/configuration value and where it is now stored.
+
+D. Credential inventory
+
+List every supported credential type and confirm its storage mechanism.
+
+E. Environment variable inventory
+
+List all remaining environment variables and their purpose. Identify deprecated variables.
+
+F. Database changes
+
+Explain Alembic changes, schema baseline, migrations and legacy-data handling.
+
+G. Data migration results
+
+Explain the discovered legacy paths, backup strategy, migration verification and recovery behaviour.
+
+H. Electron/backend lifecycle
+
+Explain dynamic port allocation, authentication, startup, shutdown and process cleanup.
+
+I. Testing results
+
+For every test category, report:
+
+- Test name.
+- Expected result.
+- Actual result.
+- Pass/fail.
+- Any issue found.
+- Fix applied.
+
+Clearly distinguish automated tests from manual tests.
+
+J. Remaining issues
+
+List any known limitations or items that require infrastructure approval.
+
+K. Future deployment readiness
+
+Explain what remains to be done later for:
+
+- Angular deployment to IIS.
+- Python backend deployment as a Windows Service.
+- IIS reverse proxy.
+- Server-side configuration and credentials.
+- Future shared Knowledge Base.
+
+Do not claim the application is server-ready merely because the local storage refactoring is complete.
+
+L. Final confirmation
+
+Confirm that existing ASEA functionality was tested and that no personal data was intentionally discarded.
+
+---
+
+Final instruction
+
+Work carefully and sequentially. Start by verifying the actual repository and current state. Then implement the phases in the order described.
+
+The most important priorities are:
+
+1. No loss of existing data.
+2. Correct separation of personal data, configuration and credentials.
+3. No plaintext secrets in SQLite, JSON or ".env".
+4. Reliable local startup, shutdown and storage.
+5. No regression in existing ASEA functionality.
+
+Do not stop after writing a plan. Implement, test, identify bugs, fix them and provide the final evidence-based report.
+
+Do not deploy to any server or make changes to corporate infrastructure during this task.
