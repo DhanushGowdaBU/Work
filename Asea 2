@@ -1,1691 +1,948 @@
-ASEA SQL Inspector – Complete Audit, Refactoring and TFS Release Inspector Implementation
+ASEA SQL Inspector – Complete Testing Method, Validation Accuracy and Test Coverage Audit
 
-1. Understand the objective before making changes
+I want you to perform a thorough technical audit of the existing SQL Inspector testing implementation.
 
-I want you to thoroughly inspect, improve and refactor the existing SQL Inspector in ASEA.
+This is an AUDIT-ONLY task.
 
-Do not start coding immediately. First understand the current implementation, trace the complete frontend-to-backend workflow, inspect the existing validation engine, identify reusable components and services, inspect the database schema, and understand the existing tests.
+Do not modify source code, do not add tests, do not change validation logic, do not modify database schemas and do not start implementing improvements yet.
 
-After completing this audit, prepare a concise technical summary of what exists, what needs improvement, and how you intend to implement the changes. Then proceed with the implementation described below.
+Your responsibility is to inspect the complete existing implementation and determine whether every SQL validation method is correctly implemented, correctly tested and actually performing the checks that our SQL Inspector is expected to perform.
 
-Do not replace working functionality unnecessarily. Refactor and improve the existing implementation wherever possible.
+I do not want a superficial audit that simply lists existing test files or reports that pytest is passing.
 
-Do not assume that anything described in this specification is already implemented. Verify it directly in the source code.
+I want you to investigate the actual behaviour of every testing and validation method.
 
----
+1. Understand the SQL Inspector architecture first
 
-2. Scope – Important
+The SQL Inspector has two intended workflows:
 
-The SQL Inspector will have TWO separate tabs.
+A. SQL Script
 
-Tab 1: SQL Script
+The existing individual SQL Script Inspector.
 
-This is the existing individual SQL Script Inspector.
+A developer can:
 
-A developer should be able to:
-
-- Paste an individual SQL script.
-- Upload a ".sql" or supported text file.
+- Paste SQL.
+- Upload a SQL script.
 - Select a database environment.
-- Select the validation/execution mode.
+- Select Read Only or Read & Write mode.
 - Run validation.
-- Review detailed findings.
-- View logs and execution results.
-- Generate/download a PDF report.
+- Review errors, warnings and findings.
+- Review execution results where applicable.
+- Generate a report.
 
-Preserve existing capabilities and improve their accuracy, reliability, security and presentation.
+B. TFS Release
 
-Tab 2: TFS Release
+The new NYB-DB-Release inspection workflow.
 
-This is a new feature.
+It retrieves SQL scripts from a selected release-version folder in the "NYB-DB-Release" branch, validates each script, performs cross-script analysis and generates one consolidated report.
 
-It must inspect SQL scripts stored in the "NYB-DB-Release" branch of our TFS/Azure DevOps Server repository.
+Important scope restrictions:
 
-It must retrieve all applicable SQL scripts from a selected release-version folder, validate each script individually, perform additional checks across the entire release, and generate a consolidated release report.
+- Only inspect the TFS Release functionality for "NYB-DB-Release".
+- Do not include NYB-DB.
+- Do not include NyBossDBBuildSolution.
+- Do not audit DACPAC or main database solution validation as part of this work.
+- Do not introduce historical intelligence or previous-release failure prediction.
 
-Strict exclusions
+The two workflows should share the same SQL validation core wherever appropriate.
 
-Do NOT implement anything for:
+2. First inspect the actual implementation
 
-- The "NYB-DB" branch.
-- "NyBossDBBuildSolution".
-- Database-project/DACPAC validation.
-- NYB-DB main database solution builds.
+Trace the complete execution path from the frontend to the backend and database.
 
-We are deliberately excluding these from the current implementation.
+Inspect:
 
-Do not create a generic TFS database build system. This feature is specifically for our existing "NYB-DB-Release" workflow.
-
-Also, do NOT implement:
-
-- Historical intelligence.
-- Historical failure prediction.
-- Previous-release failure pattern analysis.
-- Automatic recommendations based on past release failures.
-- Historical knowledge-based scoring.
-
-Every release must be analysed using its actual contents, current database metadata and available validation evidence.
-
----
-
-3. Understand our actual TFS structure
-
-Our TFS source-control branch is:
-
-"NYB-DB-Release"
-
-It contains release-version folders, for example:
-
-- 11.7.0
-- 11.9.0
-- 11.10.0
-- 11.12.0
-- 12.1.0
-- 12.2.0
-- 12.2.1
-- 12.3.0
-- 12.4.0
-- 12.5.0
-- 12.6.0
-- 12.6.1
-- 12.7.0
-- 12.9.0
-- 12.10.0
-- 12.11.0
-- 12.12.0
-- 14.1.0
-
-These are examples. The application must discover available folders dynamically instead of hardcoding this list.
-
-Each version folder contains multiple SQL scripts.
-
-Examples of actual naming patterns:
-
-"01_NYBOSS_15501_ScriptToInsertandUpdateTicketFee.sql"
-
-"01_NYBOSS-14589_StarNetting_Config_script.sql"
-
-"01_NYBOSS-14627_Generic-UpdateTableDescription.sql"
-
-"01_NYBOSS-15375_PROD_BNPP_Communications_ICI_Fails.sql"
-
-"01_NYBOSS-15375_PROD_BNPP_Communications_ICI_Open.sql"
-
-"01_NYBOSS-15470-InterAffiliate-ConfigScript.sql"
-
-"01_NYBOSS-15580-WFScript.sql"
-
-"01_NYBOSS-15583_WF1423_OneTimeScript.sql"
-
-"01_NYBOSS-15586-WFScript.sql"
-
-"01_NYBOSS-15594_WF_1367_CompletionEvent.sql"
-
-"02_NYBOSS-15594_WF_SLContracts_Load_QuarterEndData.sql"
-
-"03_NYBOSS-15594_WF_OFD_Load_QuarterEndData.sql"
-
-"04_NYBOSS-15375-NextGen-Confirms17a13-Agent17-Fileshares-DPROD.sql"
-
-The examples above illustrate the naming convention. The actual repository may contain additional variations, filenames and extensions.
-
-Filename interpretation
-
-The apparent naming convention is:
-
-"Sequence prefix + Jira reference + Script description"
-
-For example:
-
-"02_NYBOSS-15594_WF_SLContracts_Load_QuarterEndData.sql"
-
-Possible extracted information:
-
-- Sequence prefix: 02
-- Jira ID: NYBOSS-15594
-- Description: WF_SLContracts_Load_QuarterEndData
-
-Implement filename parsing as a best-effort metadata extraction feature.
-
-Important:
-
-- Not every filename follows exactly the same format.
-- Some scripts may not contain a Jira ID.
-- Some filenames may have inconsistent separators.
-- Some files may have unexpected extensions or naming patterns.
-- Do not reject a valid SQL script simply because its filename does not match the expected naming pattern.
-- Do not assume that all scripts with prefix 01 must run before all scripts with prefix 02 across the entire release.
-- Do not assume that the numerical prefix is the definitive execution order.
-
-Treat the prefix as a possible ordering indicator. Preserve repository ordering and any verified deployment ordering metadata. Report uncertain ordering as requiring confirmation.
-
-Release-folder selection
-
-The user must select one specific release version.
-
-Retrieve only the scripts belonging to that selected release version.
-
-Never combine scripts from all historical release folders.
-
-Do not assume the existence or meaning of a "Latest" folder. Discover the actual repository structure and determine whether any such folder exists or has a specific role before using it.
-
----
-
-4. Phase 1 – Complete audit of the existing SQL Inspector
-
-Before implementation, inspect the complete existing code.
-
-Trace the frontend, backend, database persistence, integrations, execution workflow and automated tests.
-
-At minimum, inspect:
-
-Frontend:
-
-- SQL Inspector route and navigation.
-- SQL Inspector page component.
-- HTML template and styles.
-- Environment selector.
-- Execution-mode selector.
-- Model selection.
-- Connection status integration.
-- Confirmation modal.
-- Validation progress.
-- Results and issue presentation.
-- Logs and report download.
-
-Backend:
-
-- SQL Inspector API routes.
-- Job creation and execution.
-- SQL validation engine.
+- SQL Inspector frontend.
+- SQL validation APIs.
+- Validation job creation.
+- Background job execution.
 - T-SQL parser.
 - Static analysis.
 - Metadata discovery.
 - Object validation.
 - Data type validation.
 - Constraint validation.
+- Data impact analysis.
 - Schema probes.
-- LLM integration.
-- SQL Server connection service.
-- Windows impersonation.
+- Dependency analysis.
+- Execution safety.
+- SQL execution.
+- Error handling.
+- Post-execution verification.
+- AI review.
 - Report generation.
 - Task persistence.
-- Cancellation behaviour.
+- TFS Release orchestration.
+- Release-level validation.
+- UI results and detailed findings.
 
-Database:
+Inspect all relevant existing test files and identify the actual test cases.
 
-- Existing SQL validation job tables.
-- Job steps.
-- Issues.
-- Logs.
-- Script storage and hashes.
-- Environment/mode configuration.
-- Report paths.
-- Existing migrations and settings.
+Search the repository for:
 
-TFS:
+- Unit tests.
+- Integration tests.
+- Scenario tests.
+- End-to-end tests.
+- Test fixtures.
+- Mock SQL responses.
+- SQL Server test database setup.
+- Test scripts.
+- Test helpers.
+- Frontend component tests.
+- API tests.
+- TFS integration tests.
+- Report-generation tests.
 
-- Existing TFS adapter.
-- Existing TFS connection functionality.
-- Repository and branch access.
-- Authentication and token handling.
-- Existing TFS API wrappers.
-- Existing connection test.
-- Existing tests.
+Do not rely only on test filenames. Read the test implementations and trace which production functions they exercise.
 
-Testing:
+3. Audit every SQL validation method
 
-- "test_tsql_parser.py"
-- "test_sql_validation_engine.py"
-- "test_schema_probes.py" and related tests.
-- "test_sql_script_battery.py"
-- "test_sqlserver.py"
-- "test_sqlserver_api.py"
-- Other related unit, integration and frontend tests.
+For each method below, inspect BOTH:
 
-These filenames are examples from the existing implementation report. Verify their actual locations and contents.
+1. The production implementation.
+2. The tests that verify that implementation.
 
-Audit requirements
+For every method, answer:
 
-Produce an implementation map showing:
+- Is the functionality actually implemented?
+- Which source files implement it?
+- Which functions and classes perform the checks?
+- Is it deterministic or heuristic?
+- Does it use regex, tokenisation, AST parsing, SQL Server metadata or actual execution?
+- What inputs does it support?
+- What inputs does it fail to handle?
+- Are there tests for normal cases?
+- Are there tests for negative cases?
+- Are there tests for edge cases?
+- Are there tests for false positives?
+- Are there tests for false negatives?
+- Do tests assert the exact expected findings?
+- Do tests verify line numbers, batch numbers and affected objects?
+- Are tests exercising real production code or merely mocking the result?
+- Is the implementation genuinely reliable enough for the stated purpose?
 
-1. What already works.
-2. What is partially implemented.
-3. What is missing.
-4. What is currently based on regex or heuristics.
-5. Which components can be reused.
-6. Which components need refactoring.
-7. Security and execution risks.
-8. Existing test coverage and gaps.
-9. Database migration requirements.
-10. Proposed implementation sequence.
+Do not mark a method as fully tested merely because one basic test exists.
 
-Do not create duplicate SQL parsers, SQL Server services, metadata services, TFS clients, or report generators if existing components can be extended safely.
+3.1 SQL parsing
 
-Do not silently remove existing features.
+Verify support for:
 
----
-
-5. Existing individual SQL Script Inspector – improvements
-
-The existing individual script workflow is valuable. Preserve it while improving its reliability.
-
-The current reported workflow has a 15-step validation pipeline:
-
-1. Connection check.
-2. Metadata retrieval.
-3. SQL parsing.
-4. Static analysis.
-5. Object validation.
-6. Data type validation.
-7. Constraint validation.
-8. Data impact checks.
-9. Schema probes.
-10. Execution safety analysis.
-11. SQL execution in Write mode.
-12. Error capture.
-13. Post-execution verification.
-14. AI final review.
-15. Final report.
-
-Verify that this is still the actual implementation and preserve the existing step responsibilities where appropriate.
-
-5.1 Improve SQL parsing
-
-The current parser handles T-SQL statements, comments, strings, GO batches, USE statements, object references, bracketed identifiers, three-part references and dynamic SQL detection.
-
-Inspect its actual limitations.
-
-Improve parsing to correctly handle:
-
-- Nested queries.
-- CTEs.
-- INSERT ... SELECT.
-- UPDATE with joins.
-- DELETE with joins.
+- SELECT.
+- INSERT VALUES.
+- INSERT SELECT.
+- UPDATE.
+- DELETE.
 - MERGE.
+- CREATE.
+- ALTER.
+- DROP.
+- EXEC and stored procedure calls.
+- CTEs.
+- Nested queries.
+- Joins.
+- Subqueries.
+- CASE expressions.
+- CAST and CONVERT.
+- Variables.
 - Temporary tables.
 - Table variables.
-- Variables and expressions.
-- CASE.
-- CAST and CONVERT.
 - Dynamic SQL.
-- Nested stored procedure calls.
+- Bracketed identifiers.
 - Schema-qualified identifiers.
 - Cross-database references.
-- SQL Server batch semantics.
-- Comments and string literals.
+- Comments.
+- String literals.
 - Quoted identifiers.
+- GO separators.
+- Multiple batches.
+- USE statements.
+- Nested procedure calls.
 
-Investigate Microsoft SQL Server ScriptDom as a stronger T-SQL parsing foundation.
+Check whether statements inside comments and string literals are incorrectly interpreted as SQL operations.
 
-Do not introduce an external dependency without checking our existing environment, Artifactory availability, compatibility and deployment restrictions.
+Check whether the parser correctly identifies line numbers, batch numbers, statement boundaries and referenced objects.
 
-If ScriptDom is not suitable for our Python backend, evaluate an appropriate supported integration. Do not pretend that regex is a complete SQL parser.
+Investigate whether Microsoft SQL Server ScriptDom or another reliable T-SQL parsing mechanism is used or should be evaluated.
 
-Preserve accurate line numbers, batch numbers, statement types and source locations.
+Identify exactly which SQL grammar features are unsupported.
 
-5.2 Improve data type validation
+3.2 Static analysis
 
-The current data type checks are partly regex-based.
+Verify whether the implementation correctly detects:
 
-Replace weak pattern matching with token-aware or AST-based analysis wherever possible.
+- Unbalanced parentheses.
+- Suspicious or malformed SQL.
+- Dangerous DROP operations.
+- TRUNCATE operations.
+- Unbounded UPDATE.
+- Unbounded DELETE.
+- Potentially dangerous MERGE.
+- Dynamic SQL.
+- Cross-database operations.
+- Remote references.
+- CREATE of existing objects.
+- ALTER of missing objects.
+- DROP of missing objects.
+- Suspicious deployment patterns.
+- Potentially destructive statements.
 
-Validate:
+Check whether the rules generate false positives.
+
+For example, an UPDATE without a literal WHERE clause is not automatically unsafe in every context. It may use an appropriate join, a controlled condition or another supported SQL pattern.
+
+Check whether the implementation understands these distinctions.
+
+3.3 Object validation
+
+Verify that ASEA correctly checks:
+
+- Database existence.
+- Schema existence.
+- Table existence.
+- Column existence.
+- View existence.
+- Stored procedure existence.
+- Function existence.
+- Trigger existence.
+- Synonyms.
+- Cross-database objects.
+- Objects created earlier in the same script.
+- Objects created by other scripts in the same release.
+
+Check whether temporary tables, table variables, CTEs, aliases and objects introduced earlier in a script are handled correctly.
+
+Very important:
+
+If metadata access is denied, ASEA must not claim that the object does not exist.
+
+It must distinguish:
+
+- Object confirmed missing.
+- Metadata access unavailable.
+- Object unresolved.
+- Object created by another script.
+- Object reference not supported by the parser.
+
+3.4 Data type validation
+
+Inspect the actual implementation carefully.
+
+Verify support for:
 
 - INSERT VALUES.
 - INSERT SELECT.
 - UPDATE assignments.
-- Explicit CAST and CONVERT.
-- Column-to-column compatibility.
+- Column-to-column assignment.
+- CAST.
+- CONVERT.
 - Numeric precision and scale.
-- String lengths.
-- NULL handling.
-- Date/time conversions.
-- Parameter types.
-- Computed expressions where determinable.
+- VARCHAR and NVARCHAR lengths.
+- INT and BIGINT compatibility.
+- DECIMAL and NUMERIC compatibility.
+- DATE and DATETIME conversions.
+- NULL values.
+- Variables.
+- CASE expressions.
+- Arithmetic expressions.
+- Functions.
+- Subqueries.
+- Computed expressions.
 
-Use live SQL Server metadata as evidence.
+Determine whether validation is regex-based, token-based, AST-based or metadata-driven.
 
-Do not report a definite error if the expression cannot be resolved reliably. Use a clearly labelled warning or manual-review finding instead.
+Check whether it understands SQL Server implicit conversion behaviour.
 
-5.3 Improve constraint validation
+Do not claim full type validation if it only checks simple INSERT VALUES patterns.
 
-Expand validation beyond simple NOT NULL checks.
+Identify exactly which expressions cannot be analysed reliably.
 
-Where evidence is available, inspect:
+3.5 Constraint validation
 
-- NOT NULL constraints.
+Verify checks for:
+
+- NOT NULL.
 - DEFAULT constraints.
-- Primary keys.
-- Foreign keys.
-- Unique constraints.
+- PRIMARY KEY.
+- FOREIGN KEY.
+- UNIQUE constraints.
 - CHECK constraints.
-- Identity columns.
+- IDENTITY columns.
 - Computed columns.
 - Unique indexes.
 
-For INSERT, UPDATE, DELETE and MERGE, identify potential constraint violations.
+Test INSERT, UPDATE and MERGE scenarios where applicable.
 
-Do not claim to prove data-level success without executing against representative test data.
+Check whether a default value is correctly considered when a column is omitted.
 
-5.4 Improve database metadata discovery
+Check whether identity and computed columns are handled correctly.
 
-Inspect the existing live SQL Server metadata discovery implementation.
+Distinguish:
 
-Improve coverage for:
+- A structurally possible constraint violation.
+- A violation confirmed by actual database execution.
+- A condition that cannot be determined without representative data.
 
-- Tables and columns.
-- Views.
-- Stored procedures.
-- Functions.
-- Triggers.
-- Indexes.
-- Primary keys.
-- Foreign keys.
-- Unique constraints.
-- Check constraints.
-- Default constraints.
-- Computed columns.
-- Identity columns.
-- Synonyms.
-- Sequences.
-- Schema ownership.
-- Procedure parameters.
-- Database dependencies.
-- Object definitions where permitted.
-- Database roles and permissions where permitted.
-- SQL Server version.
-- Database compatibility level.
+3.6 Data impact analysis
 
-Use efficient catalog queries and avoid unnecessary repeated queries.
+Check whether ASEA can identify potentially dangerous data modifications.
 
-Handle insufficient metadata permissions explicitly. Missing permission to inspect metadata must not be misreported as proof that an object does not exist.
+Inspect:
 
-Use caching only with clear environment/database identity and invalidation rules. Do not reuse stale metadata as current evidence.
+- UPDATE without a restrictive condition.
+- DELETE without a restrictive condition.
+- TRUNCATE.
+- MERGE.
+- Broad INSERT operations.
+- Cross-database modifications.
+- Large data modifications.
+- Operations affecting dependent objects.
 
-5.5 Improve dependency analysis
+Determine whether the implementation can estimate the affected row count using safe read-only queries.
 
-Build a more reliable dependency-analysis layer.
+Check whether its estimate is reliable or only approximate.
 
-Identify:
+Do not treat an estimated row count as an exact execution result.
+
+3.7 Dependency analysis
+
+Verify the actual dependency-analysis implementation.
+
+Check:
 
 - Table-to-procedure dependencies.
 - Table-to-view dependencies.
 - Table-to-function dependencies.
 - Trigger dependencies.
 - Foreign-key dependencies.
-- Procedure-to-procedure references where discoverable.
-- Column-level references where reliably determinable.
-- Dependencies introduced or removed by the submitted script.
+- Procedure-to-procedure dependencies.
+- Column-level dependencies.
+- Cross-database dependencies.
+- Dynamic SQL limitations.
+- Dependencies introduced by the current script.
 
-Use SQL Server dependency metadata and definitions where possible.
+Inspect the use of SQL Server dependency catalog views.
 
-Recognise the limitations of "sys.sql_expression_dependencies", especially for dynamic SQL and unresolved references.
+Determine whether the implementation correctly handles dependencies that SQL Server cannot resolve automatically.
 
-Do not claim complete dependency coverage when SQL Server cannot determine the dependency.
-
-Classify dependency results as:
+For every dependency, distinguish:
 
 - Verified.
 - Partially resolved.
+- Potential.
 - Unresolved.
-- Potential dependency.
 
-5.6 Improve schema probes
+Do not claim complete dependency analysis if the system only checks object existence.
 
-Preserve the existing safe schema-probe mechanism.
+3.8 Schema probes
 
-The LLM may suggest additional read-only probes, but every query must pass server-side validation before execution.
+Audit the complete LLM-proposed probe workflow.
 
-Keep strict restrictions:
+Verify:
 
-- No arbitrary LLM-generated SQL execution.
-- No DML or DDL.
-- No unsafe stored procedure calls.
-- No dynamic execution.
-- No multiple-statement queries.
-- Enforce query timeout and row limits.
-- Enforce metadata-only or explicitly approved read-only query scopes.
-- Validate database and environment boundaries.
-- Log the probe, source and execution result.
+- How the LLM proposes probes.
+- How proposed SQL is parsed.
+- How read-only restrictions are enforced.
+- Whether multiple statements are rejected.
+- Whether DDL and DML are rejected.
+- Whether EXEC is rejected.
+- Whether dynamic execution is rejected.
+- Whether query timeouts are enforced.
+- Whether row limits are enforced.
+- Whether the database/environment boundary is respected.
+- Whether probe results are actually used in subsequent validation.
 
-Do not weaken the existing allowlist to make the LLM more powerful.
+Attempt to identify possible bypasses in the validation logic through static inspection and safe tests.
 
-5.7 Improve execution safety
+Do not execute unsafe probes against real databases.
 
-The reported implementation commits individual GO batches. Earlier batches can remain committed if a later batch fails.
+Check whether probes are genuinely useful and provide evidence for findings rather than simply generating additional queries.
 
-Investigate this carefully.
+3.9 Permission validation
 
-Implement explicit execution policies rather than blindly wrapping all scripts in transactions.
+Determine what permission checks actually exist.
 
-Consider:
+Inspect whether the system can verify:
 
-- Transaction-compatible execution.
-- Per-batch execution.
-- Scripts that control their own transactions.
-- Explicit transaction statements.
-- Operations that cannot run inside a transaction.
-- Partial execution.
-- Batch failure.
+- Relevant database roles.
+- Object permissions.
+- EXECUTE permissions.
+- SELECT permissions.
+- INSERT permissions.
+- UPDATE permissions.
+- DELETE permissions.
+- CREATE and ALTER permissions where relevant.
+
+Check whether permission analysis is available in the current environment.
+
+If not implemented, clearly report it as missing.
+
+Do not assume that a script is executable just because the current metadata connection can read the database.
+
+Distinguish permissions available to the validation identity from permissions available to the eventual deployment identity.
+
+3.10 Environment compatibility
+
+Verify whether the selected environment is used consistently throughout the validation.
+
+Check:
+
+- Correct SQL Server connection.
+- Correct database.
+- Correct schema metadata.
+- Correct SQL Server version.
+- Correct database compatibility level.
+- Environment-specific object differences.
+- Environment-specific permissions.
+- Environment-specific configuration.
+
+Verify that the UI and backend agree on supported environments.
+
+Check that TCOE Read Only is enforced on the server, not merely hidden in the frontend.
+
+3.11 Execution testing
+
+Inspect Read Only and Read & Write separately.
+
+Read Only must not execute user-supplied modification scripts.
+
+Read & Write must follow the existing safety and approval controls.
+
+Inspect:
+
+- Connection creation.
+- Authentication and impersonation.
+- GO batch execution.
+- Commit behaviour.
 - Rollback behaviour.
+- Connection timeouts.
+- Command timeouts.
+- Lock timeout.
+- Cancellation.
 - Connection loss.
+- Partial execution.
+- SQL error handling.
+- TCOE restrictions.
+- Permission enforcement.
+
+Specifically verify whether each GO batch is committed independently.
+
+If an earlier batch commits and a later batch fails, ensure the result clearly reports partial execution.
+
+Do not assume that wrapping all SQL scripts in a transaction is safe.
+
+Determine whether execution tests use isolated test databases or real shared environments.
+
+Do not perform destructive tests against real TCOE, QA or production databases.
+
+3.12 Post-execution verification
+
+Check whether the system verifies actual changes.
+
+Inspect:
+
+- Before-and-after row counts.
+- Schema changes.
+- Object creation.
+- Object modification.
+- Column changes.
+- Constraint changes.
+- Index changes.
+- Expected data changes.
+- Execution output.
+
+Determine which checks are actually implemented and which are only reported.
+
+Check whether row counts alone are being treated as proof of correctness.
+
+Identify where expected-result assertions are needed.
+
+3.13 Error diagnostics
+
+Verify whether ASEA captures:
+
+- SQL error number.
+- Error message.
+- Line number.
+- Batch number.
+- Script filename.
+- Object name.
+- SQL statement.
+- Root-cause explanation.
+- Suggested correction.
+
+Check whether the line number refers to the original script or only the current batch.
+
+Verify diagnostics for:
+
+- Parser errors.
+- SQL Server errors.
+- Connection failures.
+- Permission failures.
+- Timeout errors.
 - Cancellation.
-- Recovery guidance.
-- Post-execution verification.
+- Partial execution.
+- Metadata retrieval failures.
 
-Clearly show whether execution was:
+Check that the UI displays the same error details that the backend records.
 
-- Not started.
-- Completed.
-- Partially completed.
-- Failed and rolled back.
-- Failed with earlier changes committed.
-- Unknown due to connection loss.
+3.14 AI review
 
-Never report a complete rollback if earlier batches were already committed.
-
-Improve backend enforcement of Write permissions and confirmation. Do not rely only on frontend confirmation.
-
-Keep TCOE read-only enforcement server-side.
-
-Initially, the TFS Release workflow must not execute modifications against real target environments.
-
-5.8 Improve test coverage
-
-Create a proper automated test strategy.
-
-Unit tests:
-
-- Parser grammar cases.
-- GO batch handling.
-- Comments and strings.
-- Object references.
-- Data type inference.
-- Constraint checks.
-- Dependency extraction.
-- Severity calculation.
-- Filename parsing.
-- Script hashing.
-
-Integration tests:
-
-- SQL Server metadata retrieval.
-- API validation.
-- Job persistence.
-- TFS retrieval.
-- Report generation.
-- Credential handling.
-- Cancellation.
-- Error handling.
-
-Scenario tests:
-
-- Missing table.
-- Missing column.
-- Wrong data type.
-- Missing procedure parameter.
-- NOT NULL violation.
-- Foreign-key violation.
-- Duplicate object creation.
-- Invalid dependency order.
-- Unsafe DELETE or UPDATE.
-- Dynamic SQL.
-- Cross-database references.
-- Partial execution failure.
-
-End-to-end tests:
-
-- Submit an individual script.
-- Upload a script.
-- Validate it.
-- View detailed issues.
-- Execute only in a controlled test environment.
-- Verify the report and persisted job results.
-
-Use known expected results for every scenario.
-
-Do not make tests pass by weakening validation rules.
-
----
-
-6. Preserve the two-phase LLM design
-
-The existing SQL Inspector uses two LLM phases.
+Verify both LLM phases.
 
 Phase 1: Schema Probe Review.
 
-The model can suggest additional read-only queries. The backend validates all proposed queries before execution.
-
 Phase 2: Senior DBA Review.
 
-The model receives structured evidence from the deterministic validation engine and produces additional advisory findings.
+Check:
 
-Preserve this architecture.
+- Model selection.
+- Prompt context.
+- Evidence supplied.
+- Token limits.
+- JSON validation.
+- Retry behaviour.
+- Invalid response handling.
+- Timeout handling.
+- Missing model behaviour.
+- AI findings classification.
+- Severity restrictions.
 
-The LLM must remain supplementary.
+Verify that AI findings cannot:
 
-It must not:
-
-- Replace the parser.
-- Execute arbitrary user SQL.
-- Execute arbitrary generated SQL.
 - Override deterministic failures.
-- Claim an object exists without metadata evidence.
-- Change execution permissions.
-- Make an unsafe script safe merely by giving it a favourable review.
+- Turn a failed script into a passed script.
+- Claim database evidence that was never collected.
+- Execute arbitrary SQL.
+- Bypass the read-only probe restrictions.
 
-Improve the quality of context supplied to the LLM.
-
-Provide structured findings with:
-
-- Finding ID.
-- Severity.
-- Rule or source.
-- File and line.
-- SQL statement.
-- Database object.
-- Evidence.
-- Confidence.
-- Explanation.
-
-Keep AI findings distinguishable from deterministic findings.
-
-AI findings must not independently turn a failed deterministic validation into a pass or independently create a successful result.
-
-Clearly label AI-generated observations as advisory and cap their severity according to the existing safety policy.
-
-Avoid sending unnecessarily large scripts or database metadata to the model. Use relevant structured context and enforce size limits.
+Check whether AI output is genuinely useful and sufficiently grounded in evidence.
 
 ---
 
-7. New feature – TFS Release Inspector
+4. Audit the complete testing infrastructure
 
-Now implement the new TFS Release tab.
+I want you to examine testing at four levels.
 
-This is a separate orchestration workflow that reuses the improved SQL validation core.
+4.1 Unit testing
 
-7.1 TFS integration
+For every validation rule, check whether there are isolated tests for:
 
-Inspect and reuse the existing TFS adapter.
+- Correct valid input.
+- Incorrect input.
+- Boundary cases.
+- Complex input.
+- False positives.
+- False negatives.
+- Unsupported syntax.
 
-Do not create a second independent TFS authentication system.
+Inspect the assertions.
 
-The new workflow must:
+A test that only checks "result is not None" is insufficient for a validation rule.
 
-- Connect to the configured TFS/Azure DevOps Server.
-- Access the "NYB-DB-Release" branch.
-- Discover available release-version folders dynamically.
-- Allow the user to select one release version.
-- Retrieve the applicable SQL scripts from that exact folder.
-- Retrieve file paths and available source-control metadata.
-- Handle pagination and large folders.
-- Handle inaccessible files.
-- Handle deleted or renamed files.
-- Handle connection failures and partial retrieval.
+The tests should verify the actual finding category, severity, location and expected result.
 
-Use the correct APIs supported by the existing TFS server version.
+4.2 Integration testing
 
-Do not assume that modern Azure DevOps APIs are available in our on-premises TFS environment.
+Check whether the following work together:
 
-Do not retrieve all scripts from every release folder.
+- Parser and validation engine.
+- Validation engine and SQL Server metadata.
+- SQL Server connection and impersonation.
+- Schema probes and read-only execution.
+- LLM gateway and AI review.
+- API and background job runner.
+- Database persistence and job status.
+- PDF generation and stored findings.
+- TFS retrieval and release orchestration.
 
-Do not retrieve scripts from NYB-DB.
+Determine which tests use mocks and which use real integration infrastructure.
 
-7.2 TFS authentication and security
+Mocks are useful for unit tests but should not replace all integration testing.
 
-Inspect the existing TFS PAT handling.
+4.3 Scenario testing
 
-The previous audit identified an environment-variable-based "TFS_PAT" as a possible remaining secret-handling gap.
-
-Verify whether this is still the case.
-
-Where appropriate, migrate TFS credentials into the existing Windows Credential Manager-based secret architecture.
-
-Do not store PATs in:
-
-- SQLite.
-- JSON configuration.
-- Angular state.
-- Browser local storage.
-- Logs.
-- Reports.
-- Source code.
-
-Use minimum necessary TFS permissions.
-
-Mask sensitive connection details.
-
-Do not expose credentials to the frontend.
-
-7.3 Release selection UI
-
-Add a new tab named:
-
-"TFS Release"
-
-It must be inside the existing SQL Inspector feature.
-
-Do not create a separate top-level navigation item unless the existing architecture requires it.
-
-The page should use ASEA's existing design system, theme tokens, typography, spacing and responsive layout.
-
-Do not introduce an unnecessary UI library.
-
-Initial screen
-
-Display:
-
-Title: TFS Release Inspector
-
-Description:
-Retrieve and validate SQL scripts from an NYB-DB-Release version folder before deployment.
-
-Fields:
-
-1. TFS connection.
-2. Repository/branch, showing NYB-DB-Release.
-3. Release version.
-4. Target environment.
-5. Optional analysis settings, only if actually needed.
-
-The release-version selector must load actual available folders from TFS.
-
-Do not hardcode release versions.
-
-Show loading, empty, error and disconnected states.
-
-Provide:
-
-- Refresh versions.
-- Retrieve release scripts.
-- Inspect release.
-
-Do not start validation before the user explicitly initiates it.
-
-Target environment
-
-Reuse the existing environment configuration and connection service.
-
-Do not create duplicate environment configuration.
-
-Use only environments that are actually configured and accessible.
-
-TCOE must remain read-only.
-
-For the initial TFS workflow, validation should be pre-deployment and non-destructive.
-
-Do not execute the release scripts against real DEV, TCOE, UAT or QA databases.
-
-Read-only metadata retrieval is allowed according to existing connection permissions.
-
----
-
-8. Release retrieval and manifest creation
-
-After the user selects a release version, retrieve its applicable files.
-
-Create a persistent release-inspection record and a manifest.
-
-For every retrieved script, store:
-
-- Release inspection ID.
-- Release version.
-- TFS repository.
-- Branch.
-- Repository path.
-- Filename.
-- File extension.
-- File size.
-- Available changeset/commit information.
-- Available author and modification metadata.
-- Script content or a controlled reference to it.
-- SHA-256 content hash.
-- Retrieval status.
-- Parsed Jira ID, if identifiable.
-- Parsed sequence prefix, if identifiable.
-- Validation status.
-
-Use hashes to identify changes in the source files and make inspection results reproducible.
-
-Do not assume a filename is unique. Use repository path and source identity.
-
-Support SQL scripts even when filename patterns are inconsistent.
-
-Exclude non-SQL files from SQL execution validation, but list them separately when useful. Do not silently ignore unexpected files.
-
-If a file is inaccessible, show it as not inspected. Do not silently omit it and report the release as successful.
-
-If retrieval is incomplete, mark the overall inspection as incomplete.
-
----
-
-9. Build a release-level orchestration engine
-
-Do not implement this by simply calling the existing single-script API in a frontend loop.
-
-Create a backend Release Inspection Orchestrator.
-
-It should:
-
-1. Create the release inspection.
-2. Retrieve the release manifest.
-3. Persist the manifest.
-4. Validate each applicable script using the shared validation core.
-5. Collect individual script results.
-6. Perform cross-script analysis.
-7. Aggregate release-level results.
-8. Persist logs and findings.
-9. Generate the consolidated report.
-
-Support:
-
-- Job progress.
-- Cancellation.
-- Retry of failed retrieval/validation where safe.
-- Resume or re-run using content hashes and environment identity.
-- Partial failure.
-- Background execution.
-- API polling or the existing progress mechanism.
-
-Avoid running too many SQL validations concurrently against the same database.
-
-Use controlled concurrency and respect SQL Server connection limits.
-
-A release inspection must not be considered complete until every applicable script has a terminal state.
-
----
-
-10. Individual script validation inside a release
-
-Each script must be validated using the shared SQL validation core.
-
-Reuse existing:
-
-- T-SQL parsing.
-- Metadata discovery.
-- Static analysis.
-- Object validation.
-- Data type checks.
-- Constraint checks.
-- Data impact analysis.
-- Dependency discovery.
-- Schema probes.
-- AI review.
-- Error classification.
-- Report generation.
-
-Do not create a second SQL validation engine for the TFS tab.
-
-However, release-specific checks must be added around the individual validation results.
-
-For every script, capture:
-
-- File name.
-- Repository path.
-- Jira ID, if available.
-- Sequence prefix, if available.
-- Script hash.
-- Environment.
-- Validation start and end time.
-- Individual status.
-- Findings.
-- Errors.
-- Warnings.
-- Logs.
-- Validation steps.
-- Whether execution simulation was performed.
-
-A failed script must have a clear and actionable explanation.
-
----
-
-11. Release-level analysis across all scripts
-
-This is a major difference from the existing individual SQL Inspector.
-
-The new orchestrator must analyse scripts together.
-
-11.1 Filename and Jira analysis
-
-Extract possible:
-
-- Sequence number.
-- Jira ticket ID.
-- Script purpose.
-- Script category.
-
-Support naming variations.
-
-Do not treat filename parsing as authoritative proof of script order.
-
-Allow the user to inspect extracted metadata when it is ambiguous.
-
-11.2 Duplicate script detection
-
-Identify:
-
-- Exact duplicate content using SHA-256.
-- Same script name in different paths.
-- Duplicate object creation.
-- Repeated operations.
-- Potential conflicting changes.
-
-Differentiate exact duplicates from scripts that merely look similar.
-
-11.3 Cross-script dependencies
-
-Identify dependencies between scripts.
-
-Example:
-
-Script 01 creates a table.
-
-Script 02 adds a column.
-
-Script 03 creates a stored procedure using that column.
-
-ASEA must understand that these scripts are related.
-
-Check:
-
-- Object creation dependencies.
-- Object modification dependencies.
-- Column dependencies.
-- Procedure/view/function dependencies.
-- Foreign-key dependencies.
-- References to objects introduced by other scripts.
-- References to objects missing from the current database and the release.
-- Conflicting object definitions.
-
-Use the current target database metadata as the baseline.
-
-If a required object is absent in the target but created earlier in the same release, do not incorrectly flag it as missing.
-
-11.4 Execution order analysis
-
-The filename prefix appears to contain sequence numbers such as 01, 02, 03 and 04.
-
-Treat these as possible ordering information only.
-
-Inspect the actual deployment mechanism and repository evidence before treating the prefix as authoritative.
-
-Preserve any verified order provided by the deployment process.
-
-Do not automatically reorder scripts.
-
-Do not assume that all 01 scripts must execute before all 02 scripts across unrelated Jira changes.
-
-If dependencies conflict with the known execution order, report:
-
-- The dependent script.
-- The prerequisite script.
-- The affected objects.
-- The expected dependency.
-- The ordering evidence.
-- The reason the order may be invalid.
-
-If order cannot be established, show it as unverified rather than inventing an order.
-
-11.5 Cross-script conflicts
-
-Detect:
-
-- Duplicate CREATE operations.
-- Conflicting ALTER operations.
-- DROP followed by unexpected references.
-- Repeated column creation.
-- Conflicting data type changes.
-- Objects modified by multiple scripts.
-- Scripts that assume incompatible object definitions.
-
-Do not report a conflict solely because multiple scripts touch the same object. Determine whether their changes are actually incompatible.
-
----
-
-12. Environment compatibility
-
-Use the selected target environment's live metadata as the baseline.
-
-Check:
-
-- Referenced databases and schemas.
-- Required tables and columns.
-- Existing object definitions.
-- Procedure parameters.
-- Data types and nullability.
-- Constraints.
-- Dependencies.
-- Relevant permissions, where available.
-- SQL Server version and compatibility level.
-
-Distinguish three cases:
-
-1. Object already exists in the target database.
-2. Object does not exist initially but is created by an earlier release script.
-3. Object does not exist and is not created by the release.
-
-This distinction is essential.
-
-Do not treat every initially missing object as a release error.
-
-Do not claim the release is compatible with every environment merely because one environment was checked.
-
-Display exactly which target environment was analysed.
-
-If metadata access is incomplete, reflect that in the result.
-
----
-
-13. Cumulative execution simulation – advanced capability
-
-Design the architecture to support a future isolated execution simulation.
-
-Do not execute the release against real target databases.
-
-Where a disposable SQL Server database can be provisioned from a suitable target baseline, the future simulation should:
-
-- Use an isolated database.
-- Use the actual release scripts.
-- Preserve verified deployment order.
-- Apply appropriate SQLCMD variables and deployment conditions.
-- Capture execution errors.
-- Record failed batch and script.
-- Verify resulting schema changes.
-- Clean up safely.
-
-Do not implement a fake simulation.
-
-Do not claim that a release passed execution testing if no actual isolated execution occurred.
-
-If isolated infrastructure is unavailable, report:
-"Execution simulation not performed".
-
-For the initial implementation, prioritise reliable static, metadata-based and cross-script validation. Keep simulation as a clearly separated advanced capability.
-
----
-
-14. Most important requirement – Consolidated release report
-
-The TFS Release tab must generate ONE consolidated report for the complete selected release.
-
-It must not force the developer to open 20 or 30 individual reports to understand the build.
-
-The report must include:
-
-14.1 Release summary
-
-- Release version.
-- TFS branch.
-- Repository.
-- Target environment.
-- Inspection ID.
-- Inspection timestamp.
-- Source changeset/commit where available.
-- Total files discovered.
-- Total applicable SQL scripts.
-- Total scripts inspected.
-- Total passed.
-- Total failed.
-- Total warnings.
-- Total not inspected.
-- Retrieval completeness.
-- Overall result.
-
-14.2 Individual script result table
-
-For every SQL script, show:
-
-Column| Description
-Script| Actual filename
-Jira| Extracted Jira ID, if available
-Sequence| Extracted prefix, if available
-Status| Passed / Failed / Warning / Not inspected
-Errors| Number of errors
-Warnings| Number of warnings
-Duration| Validation duration
-Details| Open detailed findings
-
-Do not omit failed or inaccessible scripts.
-
-14.3 Overall status rules
-
-Use a clear status model:
-
-PASSED:
-All required checks completed, with no blocking findings, and no required validation stage was skipped.
-
-FAILED:
-At least one script has a deterministic blocking validation failure, or a confirmed release-level blocker exists.
-
-PASSED WITH WARNINGS:
-All required checks completed without blocking failures, but non-blocking warnings remain.
-
-INCOMPLETE:
-Required scripts could not be retrieved or inspected, or essential checks could not be completed.
-
-NOT RUN:
-Inspection has not started.
-
-Do not mark an incomplete release as passed.
-
-Do not allow AI-only findings to independently fail a release.
-
-Keep deterministic and advisory findings separate.
-
-14.4 Detailed failed-script view
-
-This is a critical UI requirement.
-
-When the developer clicks a failed script, open a detailed panel, drawer or dedicated details view.
-
-Show:
-
-- Exact filename and path.
-- Jira ID and sequence if available.
-- Overall script result.
-- Validation step results.
-- All errors.
-- All warnings.
-- Exact line number.
-- Batch number.
-- SQL statement or relevant code excerpt.
-- Database object.
-- Actual database evidence.
-- Why the issue occurred.
-- Why it matters.
-- Suggested correction.
-- Confidence and finding source.
-- Whether the finding is deterministic or AI-generated.
-
-Group issues by category, such as:
-
-- Syntax.
-- Missing objects.
-- Missing columns.
-- Data types.
-- Constraints.
-- Dependencies.
-- Ordering.
-- Permissions.
-- Destructive operations.
-- Execution safety.
-- AI advisory findings.
-
-Where practical, show the affected SQL source with the relevant line highlighted.
-
-The developer must be able to understand exactly what failed without searching through raw logs.
-
-14.5 Passed-script view
-
-When a developer clicks a passed script, show:
-
-- Validation steps completed.
-- Checks performed.
-- Confirmed evidence.
-- Warnings, if any.
-- Checks not applicable.
-- Checks not performed.
-
-Do not show a misleading empty screen simply because there are no errors.
-
-14.6 Warnings
-
-Warnings must be visible separately from failures.
-
-Examples:
-
-- Dynamic SQL could not be fully resolved.
-- Potentially destructive statement.
-- Execution order could not be verified.
-- Metadata permissions were insufficient.
-- AI identified a possible issue requiring manual review.
-
-Do not promote every warning into a failure.
-
----
-
-15. TFS Release tab UI and user experience
-
-Design the feature as a polished, professional ASEA experience.
-
-Use the existing Angular architecture and design system.
-
-Keep the existing SQL Inspector navigation entry.
-
-Inside the page, provide two tabs:
-
-1. SQL Script.
-2. TFS Release.
-
-The selected tab should be visually clear.
-
-TFS Release initial screen
-
-Use a clean, structured layout.
-
-Section A – Source selection
-
-Show:
-
-- TFS connection status.
-- Repository/branch: NYB-DB-Release.
-- Release version dropdown.
-- Refresh versions action.
-- Target environment selector.
-
-Do not show unnecessary TFS technical details to ordinary developers.
-
-Advanced connection information can be placed in an expandable section if needed.
-
-Section B – Release information
-
-After selecting a version and retrieving it, show:
-
-- Release version.
-- Number of scripts discovered.
-- Number of other files.
-- Retrieval status.
-- Available source-control metadata.
-- Total content size where useful.
-
-Allow the developer to review the script list before starting inspection.
-
-Section C – Inspection progress
-
-Show:
-
-- Overall progress.
-- Current script.
-- Completed scripts.
-- Failed scripts.
-- Remaining scripts.
-- Current validation stage.
-
-Use a clear progress display.
-
-Support cancellation safely.
-
-Section D – Results dashboard
-
-After completion, show summary cards:
-
-- Total scripts.
-- Passed.
-- Failed.
-- Warnings.
-- Not inspected.
-
-Use meaningful visual distinctions without making the page overly colourful.
-
-Section E – Script results
-
-Create a searchable, filterable list/table.
-
-Filters:
-
-- All.
-- Passed.
-- Failed.
-- Warnings.
-- Not inspected.
-
-Search by:
-
-- Filename.
-- Jira ID.
-- Database object.
-
-Every row must be selectable.
-
-Clicking a failed row must open its detailed findings.
-
-Clicking a passed row must open its validation evidence.
-
-Section F – Report actions
-
-Provide:
-
-- View consolidated report.
-- Download PDF.
-- Export structured results if supported.
-- Re-run inspection.
-
-A rerun must create a reproducible inspection record and identify changed script hashes or environment metadata.
-
-Do not overwrite the old report silently.
-
-UX requirements
-
-- Responsive layout.
-- Clear empty states.
-- Loading states.
-- Error states.
-- Accessible controls.
-- Keyboard-friendly interaction.
-- Consistent spacing and typography.
-- No excessive modal dialogs.
-- No unnecessary charts.
-- No fabricated success percentages.
-- No dummy scripts or mock validation results in production screens.
-
-Use real backend data for every displayed result.
-
----
-
-16. Backend architecture and API design
-
-Inspect existing conventions before adding endpoints.
-
-Use the existing API structure, authentication, persistence and background-job infrastructure.
-
-Suggested logical operations:
-
-- Retrieve available release versions.
-- Retrieve release manifest.
-- Retrieve selected script content.
-- Create release inspection.
-- Start inspection.
-- Retrieve inspection status and progress.
-- Retrieve individual script results.
-- Retrieve detailed findings.
-- Retrieve release-level findings.
-- Cancel inspection.
-- Generate/download consolidated report.
-- Re-run inspection.
-
-Suggested resource structure:
-
-"/api/sql-inspector/tfs/releases"
-
-"/api/sql-inspector/tfs/releases/{version}/scripts"
-
-"/api/sql-inspector/tfs/inspections"
-
-"/api/sql-inspector/tfs/inspections/{inspection_id}"
-
-"/api/sql-inspector/tfs/inspections/{inspection_id}/scripts"
-
-"/api/sql-inspector/tfs/inspections/{inspection_id}/scripts/{script_id}"
-
-"/api/sql-inspector/tfs/inspections/{inspection_id}/report"
-
-These are proposed logical routes. Adapt them to the existing backend conventions rather than duplicating existing endpoints.
-
-Use strong input validation.
-
-Validate repository paths and release versions.
-
-Prevent path traversal.
-
-Enforce environment restrictions on the backend.
-
-Do not trust frontend-supplied script hashes or validation statuses.
-
-Persist sufficient information to reproduce and audit an inspection.
-
----
-
-17. Data persistence
-
-Inspect the existing SQLite schema and migration approach.
-
-Extend the existing persistence model where possible.
-
-Add release-specific entities only where necessary.
-
-The data model should represent:
-
-Release inspection:
-
-- Inspection ID.
-- Release version.
-- Repository and branch.
-- Target environment.
-- Source identity.
-- Status.
-- Progress.
-- Start/end timestamps.
-- Summary counts.
-- Overall result.
-
-Release script:
-
-- Script ID.
-- Inspection ID.
-- Repository path.
-- Filename.
-- Hash.
-- Parsed metadata.
-- Retrieval status.
-- Validation status.
-- Duration.
-
-Script findings:
-
-- Finding ID.
-- Script ID.
-- Severity.
-- Category.
-- Rule.
-- Line and batch.
-- Object.
-- Evidence.
-- Explanation.
-- Recommendation.
-- Source.
-- Confidence.
-
-Inspection logs:
-
-- Timestamp.
-- Stage.
-- Message.
-- Script ID where applicable.
-
-Keep report generation and source retrieval auditable.
-
-Do not store TFS credentials or database passwords in these tables.
-
-Do not store unnecessary duplicate script content if a safe content-addressed storage strategy is already available.
-
-Preserve existing user data and previous SQL Inspector job history.
-
-Use safe database migrations and verify upgrade behaviour.
-
----
-
-18. Report generation
-
-Reuse the existing PDF report generation system where possible.
-
-Create a dedicated consolidated release report.
-
-It must contain:
-
-1. Release summary.
-2. Source information.
-3. Target environment.
-4. Overall result.
-5. Script-by-script status.
-6. All failed findings.
-7. All warnings.
-8. Cross-script dependency issues.
-9. Ordering issues.
-10. Not-inspected items.
-11. Validation coverage.
-12. Execution simulation status.
-13. Inspection timestamp and identity.
-
-For large releases:
-
-- Use page breaks appropriately.
-- Repeat table headings.
-- Avoid truncating important findings.
-- Include script paths.
-- Include line and batch references.
-- Keep the PDF readable.
-
-The PDF must agree with the results shown in the UI.
-
-Do not generate a report that claims all scripts passed when some scripts were not inspected.
-
----
-
-19. Security and operational requirements
-
-Preserve the existing local-first credential architecture.
-
-Secrets should remain in Windows Credential Manager.
-
-Non-secret connection settings should remain in the appropriate configuration store.
-
-Do not expose credentials to Angular.
-
-Do not log:
-
-- PATs.
-- Passwords.
-- Connection strings containing secrets.
-- Sensitive authentication headers.
-
-Preserve Windows SQL authentication impersonation behaviour where currently required.
-
-Keep TCOE Read Only enforced on the backend.
-
-Keep TFS Release validation non-destructive.
-
-Use query timeouts, connection timeouts and bounded resource consumption.
-
-Do not allow an uploaded or retrieved SQL script to bypass the established validation and safety controls.
-
-Ensure cancellation does not leave misleading job statuses.
-
-Handle partial failures honestly.
-
----
-
-20. Testing and acceptance criteria
-
-Do not consider the work complete merely because the UI renders.
-
-Add and execute automated tests.
-
-Existing Inspector acceptance criteria
-
-- Existing SQL Script workflow still works.
-- Paste and upload still work.
-- Existing environments and execution modes are preserved.
-- Existing TCOE Read Only restriction still works.
-- SQL parser improvements have regression tests.
-- Data type and constraint validation handle supported complex cases.
-- Dependency analysis has known expected outcomes.
-- AI probes cannot execute unsafe queries.
-- AI findings cannot override deterministic failures.
-- Partial batch failures are reported correctly.
-- PDF report generation works.
-- Existing job history remains intact.
-
-TFS Release acceptance criteria
-
-1. ASEA connects to the correct TFS repository.
-2. It accesses only NYB-DB-Release.
-3. It discovers release folders dynamically.
-4. The user can select one release version.
-5. It retrieves all applicable SQL scripts in that version.
-6. It does not mix scripts from other releases.
-7. It records source paths and content hashes.
-8. It validates every retrieved SQL script.
-9. It identifies missing or inaccessible files.
-10. It analyses cross-script dependencies.
-11. It checks ordering where ordering evidence is available.
-12. It compares scripts with target database metadata.
-13. It generates a consolidated report.
-14. Every script has its own status.
-15. Failed scripts show exact actionable reasons.
-16. Clicking a failed script opens detailed findings.
-17. Passed scripts show what was actually validated.
-18. Warnings remain separate from failures.
-19. Incomplete inspections cannot be reported as passed.
-20. No real TCOE or QA database is modified.
-21. Report contents match the UI.
-22. Re-running an inspection does not silently overwrite previous results.
-
-Test scenarios to implement
-
-Include realistic multi-script release test fixtures.
+Check whether realistic multi-feature SQL scripts are tested.
 
 Examples:
 
 Scenario A:
-A release has three valid independent scripts. All should pass the checks applicable to them.
+A valid CREATE TABLE followed by a valid INSERT.
 
 Scenario B:
-Script 1 creates a table and Script 2 creates a procedure using it. The dependency should be recognised.
+A stored procedure references a missing table.
 
 Scenario C:
-Script 2 references a column that is never created by the target baseline or any release script. It should fail.
+A procedure references a missing column.
 
 Scenario D:
-A required column is added by Script 2 but referenced by Script 1. If verified deployment order puts Script 1 first, flag the ordering conflict.
+A script inserts an incompatible data type.
 
 Scenario E:
-Two scripts create the same object. Detect the duplicate or conflicting operation.
+A script violates a NOT NULL or foreign-key constraint.
 
 Scenario F:
-A script contains dynamic SQL. Report the limitations accurately instead of claiming complete dependency resolution.
+A script creates an object that already exists.
 
 Scenario G:
-A script is inaccessible from TFS. Mark it not inspected and mark the release incomplete.
+A script modifies a table used by several procedures.
 
 Scenario H:
-A release contains valid scripts with inconsistent filename conventions. Do not reject them merely because filename parsing fails.
+A script contains dynamic SQL.
 
 Scenario I:
-A script contains a potentially destructive operation. Show the appropriate safety finding.
+A script contains multiple GO batches and a later batch fails.
 
 Scenario J:
-An AI advisory finding exists but all deterministic checks pass. Do not incorrectly classify the script as failed.
+A script contains destructive operations.
 
 Scenario K:
-One script fails while the others pass. The consolidated report must show all individual statuses and the release must not pass.
+A script contains temporary tables and CTEs.
 
 Scenario L:
-Metadata access is denied. Distinguish insufficient permissions from a confirmed missing database object.
+A script has a dependency that is resolved by another script in the same release.
 
-Use test fixtures and controlled SQL Server test databases. Never use real production, TCOE or QA databases for destructive testing.
+Scenario M:
+Metadata permissions are insufficient.
 
----
+Scenario N:
+The selected environment has a different schema from another environment.
 
-21. Implementation sequence
+Scenario O:
+The AI suggests an unsafe probe and it is correctly rejected.
 
-Work in the following order.
+Scenario P:
+The SQL script executes successfully but produces an unexpected schema or data result.
 
-Phase 1 – Existing implementation audit:
+For every scenario, verify the expected outcome and whether it is covered by an actual automated test.
 
-- Trace the entire current workflow.
-- Document architecture and limitations.
-- Inspect test coverage.
-- Identify reusable services.
+4.4 End-to-end testing
 
-Phase 2 – SQL engine improvements:
+Check whether the real UI workflow is tested:
 
-- Improve parser.
-- Improve data type and constraint analysis.
-- Improve metadata discovery.
-- Improve dependencies.
-- Improve findings and evidence.
-- Improve execution safety.
-- Add regression tests.
+Individual SQL Script:
 
-Phase 3 – TFS Release integration:
+- Open SQL Inspector.
+- Paste SQL.
+- Upload SQL.
+- Select environment.
+- Select mode.
+- Submit validation.
+- View progress.
+- View findings.
+- View logs.
+- Generate report.
 
-- Reuse TFS adapter.
-- Secure authentication.
-- Discover release versions.
-- Retrieve selected release files.
-- Create release manifest.
-- Add retrieval tests.
+TFS Release:
 
-Phase 4 – Release orchestrator:
+- Open TFS Release tab.
+- Connect to TFS.
+- Retrieve available release versions.
+- Select a release.
+- Retrieve scripts.
+- Start inspection.
+- View progress.
+- View passed and failed scripts.
+- Click a failed script.
+- Inspect detailed reasons.
+- Open a passed script.
+- Download consolidated report.
 
-- Persist release inspection.
-- Validate each script through shared core.
-- Track progress.
-- Support cancellation.
-- Perform cross-script analysis.
-- Aggregate results.
+Check whether frontend tests verify actual API responses and error states.
 
-Phase 5 – UI:
-
-- Preserve existing SQL Script tab.
-- Add TFS Release tab.
-- Add release selection.
-- Add retrieval and progress views.
-- Add result dashboard.
-- Add detailed script findings.
-- Add consolidated report actions.
-
-Phase 6 – Reporting:
-
-- Generate consolidated PDF.
-- Include all individual results.
-- Include release-level issues.
-- Include coverage and incomplete statuses.
-
-Phase 7 – Full testing:
-
-- Run backend tests.
-- Run frontend tests.
-- Run integration tests.
-- Run scenario tests.
-- Run end-to-end tests.
-- Verify migrations.
-- Verify existing functionality has not regressed.
+Do not consider a page-rendering test sufficient for end-to-end coverage.
 
 ---
 
-22. Rules while implementing
+5. Audit the new TFS Release validation separately
 
-1. First understand the existing code. Do not make assumptions.
-2. Do not rebuild existing functionality without a reason.
-3. Do not duplicate existing services.
-4. Do not create a second SQL validation engine.
-5. Do not implement NYB-DB or NyBossDBBuildSolution.
-6. Do not implement historical intelligence.
-7. Do not invent TFS API capabilities.
-8. Do not hardcode release versions.
-9. Do not assume filename prefixes guarantee deployment order.
-10. Do not silently skip scripts.
-11. Do not claim unperformed validation passed.
-12. Do not use LLM output as the source of truth.
-13. Do not execute release scripts against real target environments.
-14. Do not weaken credential or SQL execution security.
-15. Do not remove existing SQL Script Inspector capabilities.
-16. Do not introduce unnecessary dependencies or UI libraries.
-17. Do not use mock data in the production workflow.
-18. Do not hide errors or incomplete validation.
-19. Follow existing code conventions and architecture.
-20. Keep implementation maintainable and properly tested.
+The TFS Release feature must inspect only "NYB-DB-Release".
 
-If you discover that an essential capability depends on an unavailable TFS API, permission or SQL Server infrastructure, implement the supported portion safely and clearly document the limitation. Do not create fake functionality to make the feature appear complete.
+Verify that the following tests exist and genuinely work.
+
+TFS retrieval tests
+
+- Discover release-version folders dynamically.
+- Retrieve only the selected release folder.
+- Retrieve all applicable SQL scripts.
+- Preserve repository paths.
+- Calculate content hashes.
+- Handle pagination.
+- Handle inaccessible scripts.
+- Handle deleted or renamed files.
+- Handle non-SQL files.
+- Handle inconsistent filename conventions.
+- Handle TFS connection failure.
+
+Filename analysis tests
+
+- Extract sequence prefix.
+- Extract Jira ID.
+- Extract description.
+- Handle multiple naming conventions.
+- Handle missing Jira IDs.
+- Handle filenames without sequence numbers.
+
+Release-level validation tests
+
+- Validate every script.
+- Detect exact duplicate scripts.
+- Detect duplicate object creation.
+- Detect conflicting changes.
+- Detect missing prerequisites.
+- Detect cross-script dependencies.
+- Detect ordering conflicts where order is known.
+- Avoid false missing-object findings when another script creates the object.
+- Handle unresolved dependencies honestly.
+
+Consolidated report tests
+
+Verify:
+
+- Every script appears in the report.
+- Passed scripts are correctly counted.
+- Failed scripts are correctly counted.
+- Warnings are separate.
+- Inaccessible scripts are not silently omitted.
+- Incomplete inspection is not marked passed.
+- Detailed findings are linked to the correct script.
+- The PDF matches the UI.
+- Re-running an inspection does not silently overwrite an earlier report.
+
+Detailed failed-script UI tests
+
+Verify that clicking a failed script displays:
+
+- Filename.
+- Path.
+- Jira ID.
+- Validation status.
+- Exact failure reason.
+- Line number.
+- Batch number.
+- SQL statement or excerpt.
+- Database evidence.
+- Affected object.
+- Suggested correction.
+- Finding source.
+- Confidence.
+
+Verify that clicking a passed script displays what was actually checked.
 
 ---
 
-23. Final completion report
+6. Verify test quality, not just test quantity
 
-When implementation is complete, provide a detailed summary covering:
+For each existing test, evaluate:
 
-1. What existed before.
-2. What was improved.
-3. What was newly implemented.
-4. Frontend files changed.
-5. Backend files changed.
-6. Database migrations.
-7. TFS integration changes.
-8. SQL validation improvements.
-9. New APIs.
-10. New UI workflows.
-11. Test files added or changed.
-12. Tests executed and their actual results.
-13. Any tests that could not be run and why.
-14. Known limitations.
-15. Manual setup or configuration required.
-16. How to use the individual SQL Script tab.
-17. How to use the new TFS Release tab.
-18. How to interpret passed, failed, warning and incomplete results.
+1. Does it exercise real production logic?
+2. Does it assert the correct outcome?
+3. Does it validate the correct severity?
+4. Does it check the exact line and batch?
+5. Does it verify the affected object?
+6. Does it test edge cases?
+7. Does it test false positives?
+8. Does it test false negatives?
+9. Does it use reliable fixtures?
+10. Does it clean up test data?
+11. Is it deterministic?
+12. Does it avoid relying on production or shared database data?
+13. Does it verify error handling?
+14. Does it verify partial failure?
+15. Does it test security restrictions?
 
-Do not claim a test passed unless you actually executed it and observed the result.
+Identify tests that pass without meaningfully testing the feature.
 
-Final objective
+Identify tests that are overly mocked.
 
-The finished SQL Inspector should provide two complementary capabilities:
+Identify missing assertions.
 
-SQL Script Inspector: A reliable individual SQL validation tool for developers.
+Identify test fixtures that do not represent real T-SQL behaviour.
 
-TFS Release Inspector: A release-level SQL assurance tool that retrieves every applicable script from a selected NYB-DB-Release version, validates every script, analyses cross-script dependencies, checks compatibility with the selected target database, and produces one detailed consolidated report.
+If possible, inspect test coverage reports and mutation-testing support, but do not treat line coverage as proof of correctness.
 
-The developer must be able to immediately see which scripts passed, which failed, why they failed, and what needs to be corrected.
+---
 
-Build this as a maintainable extension of the existing ASEA architecture, with deterministic SQL validation as the foundation and AI as a controlled advisory layer.
+7. Required audit output
+
+I want a detailed report with the following sections.
+
+Section A – Architecture and implementation map
+
+List the actual files and functions implementing each validation method.
+
+Show the execution flow from frontend request to final result.
+
+Section B – Testing coverage matrix
+
+Create a table:
+
+Validation method| Implemented?| Correctly implemented?| Automated tests?| Test quality| Missing scenarios
+
+Use these statuses:
+
+- Fully implemented and verified.
+- Implemented but partially verified.
+- Partially implemented.
+- Implemented but insufficiently tested.
+- Not implemented.
+- Unable to verify.
+
+Do not use "Fully implemented and verified" without strong evidence.
+
+Section C – Detailed test inventory
+
+For every existing test file, list:
+
+- Test name.
+- Production function tested.
+- Test input.
+- Expected output.
+- Assertions.
+- Whether it genuinely verifies the intended behaviour.
+- Missing edge cases.
+
+Section D – Incorrect or unreliable validation
+
+Identify:
+
+- Regex-based limitations.
+- Incomplete SQL grammar handling.
+- Incorrect assumptions.
+- False-positive risks.
+- False-negative risks.
+- Inaccurate object validation.
+- Weak data type inference.
+- Incomplete constraint checking.
+- Incomplete dependency detection.
+- Metadata permission problems.
+- Unsafe probe risks.
+- Execution safety gaps.
+- Inaccurate result reporting.
+
+Provide concrete source-code evidence.
+
+Section E – Missing test scenarios
+
+Create a prioritised list of missing tests.
+
+For each test, specify:
+
+- Test name.
+- Purpose.
+- SQL input or scenario.
+- Test setup.
+- Expected result.
+- Expected severity.
+- Expected line/batch.
+- Relevant production function.
+
+Section F – TFS Release test coverage
+
+Provide a separate coverage matrix for:
+
+- TFS retrieval.
+- Release selection.
+- Filename parsing.
+- Script manifest.
+- Individual script validation.
+- Cross-script dependencies.
+- Ordering.
+- Environment compatibility.
+- Consolidated reporting.
+- Detailed failed-script UI.
+- Incomplete inspections.
+- Re-run behaviour.
+
+Section G – Overall quality assessment
+
+Give separate assessments for:
+
+- SQL parser reliability.
+- Static analysis.
+- Object validation.
+- Data type validation.
+- Constraint validation.
+- Dependency analysis.
+- Metadata discovery.
+- Schema probes.
+- AI review.
+- Execution safety.
+- Post-execution verification.
+- Reporting.
+- TFS Release validation.
+- Automated test coverage.
+
+Use a clearly explained rating such as:
+
+- Strong.
+- Good.
+- Needs improvement.
+- Weak.
+- Missing.
+
+Do not invent numeric percentages without measured evidence.
+
+Section H – Prioritised improvement plan
+
+Divide improvements into:
+
+Priority 1:
+Incorrect or unsafe behaviour that must be fixed.
+
+Priority 2:
+Important missing validation functionality.
+
+Priority 3:
+Missing unit, integration and scenario tests.
+
+Priority 4:
+Advanced testing and validation capabilities.
+
+For each item, include:
+
+- Current implementation.
+- Problem.
+- Proposed correction.
+- Relevant files.
+- Required tests.
+- Dependencies.
+
+Section I – Final recommendation
+
+Answer these questions clearly:
+
+1. Can developers currently trust the existing individual SQL Inspector results?
+2. Which validation methods are genuinely reliable?
+3. Which methods are only partially implemented?
+4. Which methods need stronger testing?
+5. What important SQL errors can ASEA currently miss?
+6. What incorrect findings can ASEA currently generate?
+7. Are the existing tests sufficient?
+8. What must be fixed before relying on the TFS Release Inspector?
+9. What must be tested before calling a complete release inspection successful?
+10. What should be the next implementation phase?
+
+8. Important restrictions
+
+- Audit only. Do not modify code.
+- Do not assume tests pass without running them.
+- Do not claim coverage based on filenames.
+- Do not fabricate source-code evidence.
+- Do not invent test results.
+- Do not use production databases for destructive tests.
+- Do not weaken validation rules.
+- Do not treat AI output as authoritative.
+- Do not treat static analysis as execution testing.
+- Do not treat successful execution as proof of business correctness.
+- Do not treat missing metadata permission as a missing object.
+- Do not mark incomplete inspection as passed.
+- Do not implement NYB-DB functionality.
+- Do not add historical intelligence.
+
+If a test cannot be executed because SQL Server, TFS, credentials, an LLM or other infrastructure is unavailable, identify the limitation and inspect the code statically. Clearly distinguish static code review from an executed test.
+
+The final result must be evidence-based and detailed enough that we can use it to plan the next SQL Inspector improvement phase without guessing.
+
+Again: FIRST AUDIT EVERYTHING. DO NOT IMPLEMENT OR MODIFY ANYTHING.
