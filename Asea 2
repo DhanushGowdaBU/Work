@@ -1,1180 +1,1241 @@
-ASEA SQL Inspector – Complete Validation Audit, Individual Test Coverage and Real-World Negative Testing
+ASEA Assistant – Complete Investigation, Refactoring, Implementation and Testing
 
-1. Objective
+I want you to thoroughly improve the existing ASEA Assistant in the NYBOSS ASEA application.
 
-We have already developed the SQL Inspector in ASEA, but before considering it reliable, I want to thoroughly test every individual validation method, condition, rule and scenario.
+This is a complete improvement of the existing Assistant, covering its UI, Chat, Voice, conversation history, cross-conversation memory, parallel investigation, speech recognition, text-to-speech, desktop integration and overall user experience.
 
-I do not want a few general test cases that simply demonstrate that the SQL Inspector works.
+Do not start modifying files immediately. First understand the existing implementation, reproduce the issues, identify their actual causes, and prepare a complete implementation plan. After that, implement the changes in the priority order below and thoroughly test everything.
 
-I want a complete validation audit in which every implemented validation capability is individually inspected and tested.
+The previous audit is provided as background information. It identified several issues, but do not assume every conclusion is still accurate. Inspect the current code and runtime independently. Verify what has already been implemented, what is genuinely working, what is partially working and what is broken.
 
-For example, if Metadata Validation contains 15 different checks, I want all 15 checks to be identified and tested separately.
-
-If Data Type Validation contains multiple methods for checking INSERT, UPDATE, CAST, CONVERT, precision, scale, string length and NULL handling, each must have its own test scenarios.
-
-The same requirement applies to every validation category.
-
-I will provide SQL scripts from other existing NYBOSS projects. Use these scripts to understand our actual SQL coding patterns, object structures, naming conventions, SQL Server features and real-world operations.
-
-Based on these scripts, create your own controlled test scripts containing:
-
-- Correct SQL examples.
-- Incorrect SQL examples.
-- Deliberately introduced mistakes.
-- Boundary conditions.
-- Edge cases.
-- Dependency-related scenarios.
-- Complex SQL patterns.
-
-Submit these test scripts through the actual SQL Inspector validation workflow and verify whether ASEA correctly identifies the expected results.
-
-The purpose is to find out exactly which validations work, which partially work, which are incorrect, which are missing and which produce false positives or false negatives.
-
-Important: Do not start by modifying validation logic to make tests pass. First audit the current implementation and establish the actual results. Fix problems only after documenting them.
+The application is intended to become a desktop application using Electron, Angular and Python. Keep this desktop architecture in mind throughout the work. Browser microphone capture must not be a required dependency for the final desktop voice experience.
 
 ---
 
-2. Scope
+PHASE 1 – COMPLETE INSPECTION BEFORE MODIFICATIONS
 
-For this activity, focus ONLY on the existing individual SQL Script Inspector.
-
-Include:
-
-- SQL parsing.
-- Static analysis.
-- Metadata validation.
-- Object validation.
-- Data type validation.
-- Constraint validation.
-- Data impact analysis.
-- Dependency analysis.
-- Schema probes.
-- Execution safety.
-- SQL Server metadata discovery.
-- LLM schema-probe review.
-- LLM final review.
-- Job creation and persistence.
-- Validation APIs.
-- Logs and results.
-- PDF report generation.
-- UI result presentation.
-- Credential and connection safeguards.
-
-Do not implement or test the TFS Release Inspector in this activity.
-
-Do not implement historical intelligence.
-
-Do not create a new validation engine just for testing.
-
-Reuse the existing validation architecture and test infrastructure.
-
----
-
-3. Phase 1 – Audit every existing validation method
-
-Before writing test scripts, inspect the actual source code.
-
-Do not rely on the previous implementation report or documentation.
-
-Trace the complete workflow from the Angular SQL Inspector page to the Python backend and SQL Server.
-
-Identify every validation category and every individual check within it.
+1.1 Understand the existing architecture
 
 Inspect:
 
-- Every validation function.
-- Every helper function.
-- Every rule.
-- Every condition.
-- Every branch.
-- Every parser operation.
-- Every metadata query.
-- Every schema probe.
-- Every execution safety condition.
-- Every error classification.
-- Every status calculation.
-- Every LLM-related decision.
+- Complete Angular ASEA Assistant feature.
+- Chat page, Voice page and their routing.
+- Existing global ASEA application shell and navigation.
+- Assistant services and API clients.
+- Python/FastAPI Assistant endpoints.
+- Assistant orchestration and agent workers.
+- Model registry and LLM gateway.
+- Sources, connectors and permission handling.
+- Conversation persistence and SQLite schema.
+- Event bus and SSE communication.
+- Voice capture, VAD, STT, TTS and playback.
+- Local Python audio bridge.
+- Electron main process, preload, startup and shutdown.
+- Existing tests, fixtures, configuration and logs.
+- Existing local storage and Qdrant implementation.
 
-Also identify which functions are actually invoked by the production validation pipeline.
+Trace the complete frontend-to-backend-to-LLM-to-tool-to-response workflow.
 
-A function existing in the source code does not prove that the functionality is working or even being used.
+Use the previous audit's file references as starting points, not as proof that the current implementation behaves correctly.
 
-For every validation method, determine:
+1.2 Reproduce every reported issue
 
-1. Is it implemented?
-2. Is it called during the actual validation workflow?
-3. What input does it receive?
-4. What SQL conditions does it support?
-5. What evidence does it use?
-6. What output does it produce?
-7. What conditions cause it to pass?
-8. What conditions cause it to fail?
-9. What conditions produce warnings?
-10. What conditions should produce an inconclusive result?
-11. Are there unhandled cases?
-12. Is it regex-based, token-based, AST-based or metadata-based?
-13. Does it have existing tests?
-14. Are those tests actually proving the intended behaviour?
+Use the two supplied screenshots as the visual baseline for the current problems.
 
-Create a complete inventory before proceeding.
+Run the actual application and reproduce the problems wherever possible.
 
----
+Record:
 
-4. Phase 2 – Create a permanent validation test documentation file
+- Exact component and CSS responsible.
+- Actual route and application-shell behaviour.
+- Browser viewport and desktop window dimensions.
+- API responses and backend events.
+- Console errors and Python logs.
+- Whether the issue is caused by CSS, routing, component state, backend behaviour, audio services or configuration.
 
-Create a Markdown file in the existing ASEA documentation/development documentation location.
+Do not make a visual-only fix when the underlying problem is in the application architecture.
 
-Suggested name:
+1.3 Produce an implementation plan
 
-"SQL_INSPECTOR_VALIDATION_TEST_MATRIX.md"
+Before changing files, produce a concise but complete report containing:
 
-Use the existing documentation structure if a more appropriate location already exists.
+1. Existing architecture.
+2. Actual root cause of each reported issue.
+3. Existing components and services that can be reused.
+4. Proposed frontend structure.
+5. Proposed backend changes.
+6. Proposed conversation-memory architecture.
+7. Proposed voice architecture.
+8. Speech recognition options and Artifactory findings.
+9. Database changes, if genuinely necessary.
+10. Security and backward-compatibility considerations.
+11. Ordered implementation and testing plan.
 
-This document must become the central record of every SQL Inspector validation capability and its testing progress.
-
-Organise it by validation category.
-
-For each category, list every individual check separately.
-
-Use a structure similar to the following:
-
-ID| Validation category| Individual check| Implementation status| Test status| Result| Evidence
-META-001| Metadata| Table discovery| Implemented| Tested| Passed| Test reference
-META-002| Metadata| Column discovery| Implemented| Tested| Failed| Test reference
-META-003| Metadata| Index discovery| Partial| Tested| Warning| Test reference
-TYPE-001| Data Types| VARCHAR length| Implemented| Tested| Passed| Test reference
-TYPE-002| Data Types| DECIMAL precision| Implemented| Not tested| Pending| -
-
-These are examples only. Generate the actual inventory from the code.
-
-Use unique test IDs for every individual check.
-
-Required status values
-
-Implementation status:
-
-- Implemented.
-- Partially implemented.
-- Missing.
-- Not applicable.
-- Requires investigation.
-
-Test status:
-
-- Not tested.
-- In progress.
-- Tested.
-
-Test result:
-
-- Passed.
-- Failed.
-- Partially passed.
-- False positive.
-- False negative.
-- Inconclusive.
-- Blocked.
-- Not applicable.
-
-Do not mark a test as passed just because the function executes without throwing an exception.
-
-A test passes only when the observed result matches the expected result and the supporting evidence is correct.
-
-Important documentation rule
-
-Update this Markdown file as testing progresses.
-
-After completing each individual validation test:
-
-1. Record the test ID.
-2. Record the test scenario.
-3. Record the expected result.
-4. Record the actual result.
-5. Record the evidence.
-6. Record whether it passed.
-7. Record any defect.
-8. Update the overall coverage.
-
-Do not wait until the end to write the test results.
-
-The document must always reflect the actual testing progress.
+Then proceed with implementation. Do not stop after producing a plan.
 
 ---
 
-5. Phase 3 – Use real project SQL scripts as the reference
+PHASE 2 – FIX THE COMPLETE ASSISTANT PAGE STRUCTURE
 
-I will provide existing SQL scripts from different NYBOSS projects.
+This is the first implementation priority.
 
-Read these scripts carefully.
+2.1 Integrate Assistant properly into the existing ASEA application shell
 
-Use them to understand:
+Currently, the Chat page looks like a separate full-screen application. The normal ASEA navigation is not consistently displayed.
 
-- Real table structures.
-- Real column definitions.
-- Existing stored procedures.
-- Views and functions.
-- Indexes.
-- Constraints.
-- Foreign keys.
-- Triggers.
-- Schema names.
-- Data types.
-- SQL Server conventions.
-- Existing naming patterns.
-- Complex SQL operations.
-- GO batch usage.
-- Transaction handling.
-- Cross-object references.
-- Real deployment patterns.
+Correct this.
 
-Do not modify the original reference scripts.
+When the user clicks ASEA Assistant from the main menu:
 
-Do not assume that every referenced object exists in DEV.
+- The existing ASEA sidebar/navigation must remain visible.
+- ASEA Assistant must be selected in the menu.
+- The Assistant must render inside the normal application content area.
+- Use the same page-heading structure, typography, spacing and alignment as Dashboard, Tasks, SQL Script Inspector and other existing ASEA pages.
+- Do not create a second application shell.
+- Do not duplicate the main navigation.
+- Do not allow Chat and Voice routes to render different or inconsistent application layouts.
 
-Separate observations from the reference scripts from facts verified against the live DEV database.
+The heading should simply be:
 
-Use the reference scripts as the foundation for realistic test scenarios.
+ASEA Assistant
 
-Generate controlled test scripts
+Remove the explanatory subtitle currently shown below it. Do not add unnecessary descriptive text underneath the heading.
 
-Create your own synthetic SQL scripts based on the patterns found in the reference scripts.
+Inspect the actual heading styles used by the other ASEA screens and reuse the appropriate design tokens and layout conventions.
 
-For example:
+2.2 New Assistant workspace layout
 
-If a real project script creates a table with several columns, use that pattern to generate:
+Reorganise the Assistant into three main areas inside the existing ASEA content region:
 
-- A valid CREATE TABLE scenario.
-- A missing data type scenario.
-- An invalid data type scenario.
-- An invalid column definition.
-- A duplicate column scenario.
-- An invalid constraint scenario.
-- A missing referenced object scenario.
-- An incorrect schema reference scenario.
+A. Conversation history panel – RIGHT SIDE
 
-The test scripts should be realistic enough to exercise the actual validation methods.
-
-Do not simply create trivial examples that bypass the complexity of our real SQL scripts.
-
-Use synthetic object names with a dedicated prefix such as "ASEA_TEST_" to avoid collisions with real project objects.
-
-Keep all test scripts and expected results organised in a dedicated test-fixture directory.
-
-Never overwrite original project scripts.
-
----
-
-6. Phase 4 – Test each validation category individually
-
-This is the most important part of the work.
-
-For every validation category, identify all individual implemented checks and test each one independently.
-
-Do not treat an entire category as one test.
-
-A. SQL Parser
-
-Identify every parser capability and test it separately.
+Move the existing conversation history from the left side to the right side.
 
 Include:
 
-- Basic SELECT.
-- INSERT VALUES.
-- INSERT SELECT.
-- UPDATE.
-- UPDATE with JOIN.
-- DELETE.
-- DELETE with JOIN.
-- MERGE.
-- CREATE TABLE.
-- ALTER TABLE.
-- DROP TABLE.
-- CREATE VIEW.
-- ALTER VIEW.
-- CREATE PROCEDURE.
-- ALTER PROCEDURE.
-- CREATE FUNCTION.
-- CREATE TRIGGER.
-- CREATE INDEX.
-- CREATE SCHEMA.
-- CREATE SEQUENCE.
-- CTE.
-- Recursive CTE.
-- Nested queries.
-- Subqueries.
-- Temporary tables.
-- Table variables.
-- Variables and expressions.
-- CASE expressions.
-- CAST and CONVERT.
-- Nested stored procedure calls.
-- Dynamic SQL.
-- "sp_executesql".
-- EXEC statements.
-- Cross-database references.
-- Three-part and four-part names.
-- Bracketed identifiers.
-- Quoted identifiers.
-- Comments.
-- Multiline strings.
-- Escaped quotes.
-- Nested parentheses.
-- Multiple GO batches.
-- Empty batches.
-- USE statements.
-- Transaction statements.
-- SET statements.
+- New conversation.
+- Search conversations.
+- Today, Yesterday and older date groups.
+- Conversation titles.
+- Selected conversation state.
+- Rename.
+- Delete with confirmation.
+- Appropriate empty state.
+- Loading state.
+- Search results and no-results state.
 
-For each supported feature, create positive and negative cases where meaningful.
+Conversation history must be persistent and backed by the existing local storage implementation.
+
+Do not lose existing conversations or create duplicate records.
+
+B. Main Chat/Voice workspace – CENTRE
+
+This is the primary interaction area.
+
+It must contain:
+
+- Chat/Voice segmented switch.
+- Model selector.
+- Sources selector.
+- Main conversation messages or Voice interface.
+- Message composer in Chat mode.
+- Voice controls in Voice mode.
+
+Chat and Voice must share:
+
+- Conversation ID.
+- Message history.
+- Selected reasoning model.
+- Sources and connector configuration.
+- Conversation context.
+- Investigation state.
+- Permissions and relevant session settings.
+
+Switching between Chat and Voice must not create a new conversation or lose messages.
+
+C. Investigation/activity panel – RIGHT SIDE, SEPARATE FROM HISTORY
+
+Provide a separate, collapsible activity panel.
+
+The panel must show what ASEA is actually doing for the current request.
+
+For example, when the user asks:
+
+"Investigate Jira issue 15575 and identify its related implementation in Bitbucket."
+
+The panel could show:
+
+Activity
+
+- Understanding the request.
+- Reading Jira issue.
+- Checking linked Jira issues.
+- Searching Bitbucket repositories.
+- Inspecting matching files.
+- Correlating implementation with Jira requirements.
+- Preparing findings.
+
+It should also show, when available:
+
+- Active tasks.
+- Completed tasks.
+- Failed tasks.
+- Actual source accesses.
+- Relevant repositories and files.
+- Evidence and findings.
+- Task duration.
+- Errors and retry information.
+
+These must be real backend events and results. Do not create fake task progress, invented agent names or artificial percentages.
+
+Use the existing EventBus/SSE architecture if suitable.
+
+The activity panel must:
+
+- Be collapsible and expandable.
+- Have a clear toggle icon.
+- Preserve the main chat width when hidden.
+- Support useful scrolling without affecting the whole application.
+- Show meaningful empty, loading, running, completed and failed states.
+- Work in both Chat and Voice.
+
+Allow the conversation-history panel and activity panel to be hidden independently.
+
+When the window becomes narrow, convert these panels into appropriate drawers or overlays. Never force the central workspace to become unusably narrow.
+
+Do not introduce unnecessary nested scrollbars.
+
+2.3 Responsive behaviour
+
+The current screenshots show content being cut off and sections becoming independently scrollable even when the available screen space is small.
+
+Correct this properly.
+
+Test at:
+
+- 1920 × 1080.
+- 1600 × 900.
+- 1366 × 768.
+- 1280 × 720.
+- A narrower window.
+- Electron window resizing.
+
+Requirements:
+
+- Main application shell must remain stable.
+- No horizontal overflow.
+- Composer remains accessible.
+- Chat messages scroll within the message area.
+- Header does not disappear.
+- Panels collapse intelligently.
+- Voice controls remain accessible.
+- No clipped suggestion cards.
+- No unnecessary page-level vertical scrollbar caused by incorrect height calculations.
+
+Use proper flex/grid sizing, min-width: 0, min-height: 0, viewport constraints and responsive breakpoints where appropriate.
+
+Do not solve everything by setting arbitrary fixed heights.
+
+---
+
+PHASE 3 – IMPROVE THE CHAT EXPERIENCE
+
+3.1 Welcome screen
+
+Remove the current project-specific wording and make the Assistant generic.
+
+Use:
+
+How can I help you today?
+
+Suggested actions:
+
+1. Understand a NYBOSS screen.
+2. Analyse a database script.
+3. Investigate a Jira issue.
+4. Explore a Bitbucket repository.
+
+These must be generic actions, not hardcoded to Pledge, Cashman or another particular project.
+
+When the user clicks an action, populate or submit an appropriate generic prompt.
+
+For example:
+
+- Understand a NYBOSS screen: ask which screen, feature or behaviour they want to understand.
+- Analyse a database script: ask for a script, stored procedure, database object or relevant context.
+- Investigate a Jira issue: ask for a Jira issue key or description.
+- Explore a Bitbucket repository: ask for a repository, branch, file or implementation question.
+
+For database-related functionality, make the suggestion specifically about databases and SQL rather than using generic or misleading wording.
+
+Do not hardcode project names or issue numbers.
+
+3.2 Model selector
+
+Currently, the model selector can appear empty without a useful placeholder or explanation.
+
+Fix all states.
+
+Required states:
+
+- Loading models.
+- Models successfully loaded.
+- No models available.
+- API unavailable.
+- LLM gateway unavailable.
+- Authentication/key configuration missing.
+- Selected model unavailable.
+- Retry.
+
+When models are loading, show a proper loading placeholder.
+
+When loading fails, show a clear explanation and a retry action.
+
+If no valid reasoning models are available, show an explicit unavailable state. Never show a blank dropdown.
+
+Inspect the model registry and ensure embedding/OCR models are excluded from the reasoning-model selector.
+
+Use the selected reasoning model consistently across the entire Assistant and all specialist workers.
+
+Do not silently switch to another model.
+
+3.3 Sources selector
+
+Improve the Sources control.
+
+Use suitable icons, distinct visual states and clear labels for each available source, such as:
+
+- Jira.
+- Bitbucket.
+- SQL Server.
+- Knowledge Base.
+- Local Files.
+
+Only display sources that are actually supported and configured.
+
+Make enabled/disabled state obvious.
+
+The Sources selector must show:
+
+- Whether a source is enabled.
+- Whether it is connected/configured.
+- Whether it is unavailable.
+- Any required permission.
+
+Changes must be applied to the current conversation and enforced by the backend.
+
+Do not implement frontend-only source restrictions.
+
+Keep the Sources control consistent between Chat and Voice.
+
+3.4 Composer
+
+The current microphone and send controls are not clearly visible.
+
+Improve the composer with proper icons and tooltips.
+
+Requirements:
+
+- Clearly visible send icon.
+- Clearly visible microphone/dictation control only if its actual capability is supported.
+- Disabled state when the message is empty or an operation is unavailable.
+- Loading state while sending.
+- Enter sends.
+- Shift+Enter creates a new line.
+- Auto-growing textarea.
+- Appropriate focus behaviour.
+- Accessible labels and keyboard navigation.
+
+Do not make browser microphone dictation appear available when the environment cannot support it.
+
+The desktop voice architecture must be used for actual voice interaction.
+
+---
+
+PHASE 4 – CROSS-CONVERSATION MEMORY AND CONTEXT
+
+This is an important new feature.
+
+The user expects ASEA to remember useful information from previous conversations stored locally.
+
+Example:
+
+Conversation 1:
+The user discusses Jira issue 15575, its implementation, linked code, decisions and findings.
+
+Conversation 2:
+The user asks, "What was the issue we discussed earlier?"
+
+ASEA should retrieve the relevant historical information even though the current conversation has no previous messages.
+
+4.1 Inspect existing persistence first
+
+Inspect the existing SQLite tables, conversation/message persistence, Qdrant Knowledge Base and current context builder.
+
+Do not create another database or duplicate an existing memory system without a strong technical reason.
+
+4.2 Design local conversation memory
+
+Implement a retrieval-based memory system using the existing local-first architecture.
+
+It should support:
+
+1. Complete conversation history remains stored locally.
+2. Generate concise summaries of completed conversations.
+3. Extract useful technical references where appropriate:
+   - Jira issue keys.
+   - Bitbucket repository names.
+   - Branches and pull requests.
+   - Database and schema names.
+   - Stored procedures and tables.
+   - Important implementation decisions.
+   - Technical findings.
+4. Index useful summaries and relevant messages.
+5. Search historical conversations when a new question arrives.
+6. Retrieve only relevant messages and summaries.
+7. Include the original conversation/message reference in the internal context.
+8. Distinguish old information from newly verified information.
+9. Respect conversation deletion and memory retention rules.
+
+Use Qdrant if it is suitable for semantic retrieval, and retain SQLite as the source of truth for original conversations.
+
+If Qdrant is unavailable, provide a safe fallback using existing local search capabilities.
+
+4.3 Memory retrieval behaviour
+
+When a new user message arrives:
+
+- Understand the current question.
+- Determine whether historical context is relevant.
+- Search local conversation summaries and messages.
+- Retrieve a bounded number of relevant results.
+- Rank by relevance and recency.
+- Include useful results in the LLM context.
+- Identify the source conversation internally.
+- Avoid injecting unrelated conversation history.
+
+Do not blindly load every previous conversation into every prompt.
+
+Do not treat an old Jira status or Bitbucket result as current truth.
+
+If the question asks for current Jira or Bitbucket state, retrieve historical context and then verify the current state through the enabled live connector.
+
+Clearly distinguish:
+
+- Information from previous conversations.
+- Current live source information.
+- Information inferred by the Assistant.
+- Information that could not be verified.
+
+Cross-conversation memory must not bypass the current conversation's Sources configuration or permissions.
+
+A previous conversation's permission must not automatically grant access to a local folder in a new conversation.
+
+4.4 Memory management
+
+Provide suitable controls for the user to understand and manage the feature.
+
+At minimum, allow the user to:
+
+- See when relevant previous conversation context was used.
+- Open the source conversation.
+- Understand which historical information was retrieved.
+- Delete the original conversation and ensure its derived indexes/summaries are handled consistently.
+
+Do not expose secrets or credentials through conversation memory.
+
+---
+
+PHASE 5 – VERIFY AND IMPROVE PARALLEL INVESTIGATION
+
+The previous audit says the orchestrator already supports bounded concurrency, task dependencies, partial results and synthesis.
+
+Do not create a second orchestration framework.
+
+Inspect the real execution path and verify whether Jira and Bitbucket work is genuinely executed concurrently.
+
+5.1 Example investigation
+
+User:
+
+"Investigate Jira issue 15575 and find its related implementation in Bitbucket."
+
+Expected execution:
+
+Independent work should start concurrently where possible:
+
+- Jira issue details.
+- Jira comments and linked issues.
+- Jira related references.
+- Bitbucket repository search.
+- Relevant code search.
+- Related pull requests or commits, where supported.
+
+Dependent work should execute only after its required results are available.
+
+Then:
+
+- Correlate Jira requirements with implementation.
+- Identify matching files, classes and methods.
+- Identify missing or conflicting evidence.
+- Produce one consolidated answer.
+- Cite relevant source information.
+
+5.2 Technical requirements
+
+Inspect:
+
+- orchestrator.py.
+- agents.py.
+- runner.py.
+- tools.py.
+- sources.py.
+- Jira adapter.
+- Bitbucket adapter.
+- EventBus.
+- Task persistence.
+- SSE events.
 
 Verify:
 
-- Correct statement classification.
-- Correct object references.
-- Correct line numbers.
-- Correct batch numbers.
-- Correct handling of comments and string literals.
-- No false object references from comments or strings.
-- Correct dynamic SQL classification.
-
-For unsupported grammar, ensure ASEA reports the limitation rather than silently producing an incorrect result.
-
-B. Metadata Validation
-
-First extract every individual metadata discovery method from the actual implementation.
-
-Test each metadata object and property separately.
-
-At minimum investigate:
-
-Tables
-
-- Existing table.
-- Missing table.
-- Table in another schema.
-- Table in another database.
-- Table with quoted/bracketed identifiers.
-- Table with inaccessible metadata.
-- Temporary table.
-
-Columns
-
-- Existing column.
-- Missing column.
-- Column with different case where relevant.
-- Column data type.
-- Column length.
-- Precision and scale.
-- NULL and NOT NULL.
-- Identity.
-- Computed column.
-- Default constraint.
-- Collation.
-- User-defined type.
-- Hidden or specialised column properties where supported.
-
-Views
-
-- Existing view.
-- Missing view.
-- View dependencies.
-- View definition availability.
-- Invalid referenced object.
-- Schema-qualified view.
-
-Stored procedures
-
-- Existing procedure.
-- Missing procedure.
-- Procedure schema.
-- Parameter discovery.
-- Parameter data types.
-- Parameter direction and default values where discoverable.
-- Procedure definition access.
-- Procedure dependencies.
-
-Functions
-
-- Scalar functions.
-- Inline table-valued functions.
-- Multi-statement table-valued functions.
-- Function parameters.
-- Return types.
-- Missing functions.
-- Function dependencies.
-
-Triggers
-
-- Table triggers.
-- Database triggers where applicable.
-- Enabled and disabled state.
-- Trigger definitions.
-- Trigger dependencies.
-- Trigger event information.
-
-Indexes
-
-- Clustered indexes.
-- Nonclustered indexes.
-- Unique indexes.
-- Composite indexes.
-- Included columns.
-- Filtered indexes.
-- Disabled indexes.
-- Primary-key-backed indexes.
-- Index column order.
-
-Constraints
-
-- Primary keys.
-- Composite primary keys.
-- Foreign keys.
-- Composite foreign keys.
-- Unique constraints.
-- Check constraints.
-- Default constraints.
-- Disabled or untrusted constraints.
-- Cascading actions.
-
-Other metadata
-
-- Synonyms.
-- Sequences.
-- Identity properties.
-- Computed columns.
-- Schema ownership.
-- Object permissions.
-- Database roles.
-- Object dependencies.
-- Procedure parameters.
-- SQL Server version.
-- Database compatibility level.
-
-For every item, test:
-
-1. Metadata exists and is accessible.
-2. Metadata does not exist.
-3. Metadata exists but permission is insufficient.
-4. Metadata is partially available.
-5. Metadata query fails.
-6. Metadata is returned correctly.
-
-Do not confuse insufficient permissions with a missing object.
-
-C. Object Validation
-
-Test every object-validation rule individually.
-
-Include:
-
-- CREATE existing object.
-- CREATE missing object.
-- ALTER existing object.
-- ALTER missing object.
-- DROP existing object.
-- DROP missing object.
-- CREATE OR ALTER.
-- IF EXISTS.
-- IF NOT EXISTS.
-- Schema-qualified objects.
-- Cross-database objects.
-- Duplicate creation within one script.
-- Object created in an earlier GO batch.
-- Object created in an earlier script fixture.
-- Object dropped before being referenced.
-- Object renamed where supported.
-
-Check tables, views, procedures, functions, triggers, schemas, indexes and other supported object types separately.
-
-D. Data Type Validation
-
-Extract all implemented data type rules.
-
-Test each supported type and operation.
-
-Include:
-
-- INT.
-- BIGINT.
-- SMALLINT.
-- TINYINT.
-- DECIMAL.
-- NUMERIC.
-- FLOAT.
-- REAL.
-- MONEY.
-- SMALLMONEY.
-- VARCHAR.
-- NVARCHAR.
-- CHAR.
-- NCHAR.
-- TEXT/NTEXT where legacy support is relevant.
-- DATE.
-- DATETIME.
-- DATETIME2.
-- SMALLDATETIME.
-- DATETIMEOFFSET.
-- TIME.
-- BIT.
-- BINARY.
-- VARBINARY.
-- UNIQUEIDENTIFIER.
-- XML.
-- SQL Server user-defined and alias types.
-
-Test:
-
-INSERT
-
-- Correct type.
-- Incompatible type.
-- String too long.
-- Numeric overflow.
-- Decimal precision overflow.
-- Decimal scale loss.
-- Invalid date conversion.
-- NULL into NOT NULL.
-- Explicit CAST.
-- Explicit CONVERT.
-- INSERT SELECT.
-
-UPDATE
-
-- Correct assignment.
-- Incompatible assignment.
-- Invalid conversion.
-- Column-to-column assignment.
-- Expression assignment.
-- CASE assignment.
-- NULL assignment.
-
-Other cases
-
-- Parameter type compatibility.
-- Function return types.
-- Computed expressions.
-- Implicit conversions.
-- Unicode and non-Unicode values.
-- Collation-related compatibility.
-
-For every check, distinguish:
-
-- Definitely invalid.
-- Potentially invalid.
-- Valid.
-- Cannot determine statically.
-
-Do not report a definite error when the expression cannot be reliably resolved.
-
-E. Constraint Validation
-
-Test every constraint type independently.
-
-Include:
-
-- NOT NULL.
-- DEFAULT.
-- PRIMARY KEY.
-- Composite PRIMARY KEY.
-- FOREIGN KEY.
-- Composite FOREIGN KEY.
-- UNIQUE.
-- CHECK.
-- Identity.
-- Computed columns.
-- Unique indexes.
-- Filtered unique indexes.
-
-Test:
-
-- Valid INSERT.
-- Invalid INSERT.
-- Valid UPDATE.
-- Invalid UPDATE.
-- Duplicate key.
-- Missing referenced parent.
-- NULL in a non-nullable column.
-- CHECK condition violation.
-- DEFAULT behaviour.
-- Identity column explicit insertion.
-- Foreign-key cascading behaviour.
-- Constraint creation on existing data.
-- Disabled or untrusted constraints.
-
-Where data-level verification requires actual rows, use an isolated disposable test database. Do not claim a data-level violation has been proven from schema metadata alone.
-
-F. Static Analysis
-
-Extract every individual static-analysis rule.
-
-Test:
-
-- Destructive DROP.
-- Destructive DELETE.
-- Unbounded DELETE.
-- Unbounded UPDATE.
-- TRUNCATE.
-- Dynamic SQL.
-- Cross-database references.
-- Remote references.
-- Duplicate object creation.
-- Missing object alteration.
-- Unsafe execution.
-- Missing terminators where relevant.
-- Unbalanced parentheses.
-- Invalid batch structures.
-- Suspicious transaction handling.
-- Repeated operations.
-- Redeployment patterns.
-- SQL injection-like dynamic SQL patterns where relevant.
-
-For each rule, test:
-
-- A case that must trigger the rule.
-- A similar valid case that must not trigger it.
-- A case involving comments or strings to detect false positives.
-- An edge case.
-
-G. Data Impact Analysis
-
-Test every implemented impact-analysis condition.
-
-Include:
-
-- UPDATE with WHERE.
-- UPDATE without WHERE.
-- DELETE with WHERE.
-- DELETE without WHERE.
-- JOIN-based UPDATE.
-- JOIN-based DELETE.
-- MERGE.
-- INSERT SELECT.
-- TRUNCATE.
-- Large potential row impact.
-- Unknown row impact.
-- Missing metadata.
-- Cross-database impact.
-
-Check whether the tool correctly distinguishes a potentially large operation from an operation that is actually unsafe.
-
-Do not invent affected-row counts.
-
-H. Dependency Analysis
-
-Test every supported dependency method.
-
-Include:
-
-- Table to procedure.
-- Table to view.
-- Table to function.
-- Table to trigger.
-- Procedure to procedure.
-- View to view.
-- Function to function.
-- Foreign-key dependency.
-- Column-level dependency.
-- Schema-qualified dependency.
-- Cross-database dependency.
-- Dynamic SQL dependency.
-- Circular dependency.
-- Unresolved dependency.
-- Dependency introduced in the same script.
-- Dependency introduced by another test script.
-- Dependency removed by another test script.
-
-Verify the result classification:
-
-- Verified.
-- Partially resolved.
-- Unresolved.
-- Potential dependency.
-
-Do not claim that SQL Server dependency metadata discovers all dynamic SQL dependencies.
-
-I. Schema Probes
-
-Test every schema-probe rule and execution restriction.
-
-Include:
-
-- Valid SELECT metadata query.
-- Valid catalog query.
-- Query with TOP limit.
-- Query exceeding row limits.
-- Query exceeding timeout.
-- DML proposal.
-- DDL proposal.
-- EXEC proposal.
-- Dynamic SQL proposal.
-- Multiple statements.
-- Cross-database query.
-- Unsafe system function.
-- Invalid SQL.
-- Malicious or manipulated LLM output.
-- LLM-generated query with an unexpected statement.
-- Query outside the approved database boundary.
-
-Verify that the backend rejects unsafe probes even if the LLM proposes them.
-
-Test the actual server-side allowlist, not just frontend restrictions.
-
-J. Execution Safety
-
-Test every execution safety condition.
-
-Include:
-
-- Read Only mode.
-- Read & Write mode.
-- TCOE Read Only enforcement.
-- Missing confirmation.
-- Invalid confirmation.
-- Script hash changed after confirmation.
-- Multiple GO batches.
-- Failure in the first batch.
-- Failure in a middle batch.
-- Failure in the final batch.
-- Explicit BEGIN TRANSACTION.
-- COMMIT.
-- ROLLBACK.
-- Nested transaction behaviour.
-- Connection timeout.
-- Lock timeout.
-- Connection loss.
-- Cancellation.
-- Partial commit.
-- Non-transaction-compatible operation.
-- Retry after failure.
-
-For every scenario, record:
-
-- Whether execution started.
-- Which batch executed.
-- Whether changes were committed.
-- Whether rollback occurred.
-- Whether the result is known or uncertain.
-- Whether the reported final status is correct.
-
-K. LLM Review
-
-Test both LLM phases separately.
-
-Schema Probe Review:
-
-- Correct safe suggestion.
-- Invalid suggestion.
-- Unsafe suggestion.
-- Multiple statements.
-- Incorrect database reference.
-- Malformed model output.
-- Empty output.
-- Timeout.
-- Model unavailable.
-
-Senior DBA Review:
-
-- Correct advisory finding.
-- False-positive finding.
-- Unsupported claim.
-- Contradiction with deterministic evidence.
-- Missing evidence.
-- Malformed JSON.
-- Excessively large output.
-- Model timeout.
-- Model unavailable.
-
-Verify that AI findings never override deterministic failures or produce a false pass.
-
-L. API, Persistence, Jobs and Reports
-
-Test all actual SQL Inspector API endpoints and important backend state transitions.
-
-Include:
-
-- Valid request.
-- Invalid request.
-- Empty script.
-- Oversized script.
-- Unsupported file.
-- Invalid environment.
-- Invalid mode.
-- Unauthorized operation.
-- Duplicate request.
-- Database persistence failure.
-- Job cancellation.
-- Job failure.
-- Missing task.
-- Missing report.
-- PDF generation.
-- Large report.
-- Report download.
-- History retrieval.
-- Deletion, where supported.
-
-Verify that the UI, backend response, SQLite records, logs and PDF all agree.
+- Independent tasks actually execute concurrently.
+- Connector operations do not accidentally block the event loop.
+- Concurrency is bounded.
+- Timeouts are handled.
+- Retry behaviour is safe.
+- Rate limits are respected.
+- Partial results survive task failures.
+- Dependent tasks wait for their prerequisites.
+- Cancellation is correct.
+- Duplicate requests are handled safely.
+- Errors are visible in the activity panel.
+- Evidence is retained for final synthesis.
+
+Do not create additional LLM calls unnecessarily.
+
+Use the same selected reasoning model for all specialist workers.
+
+Do not use Qwen Delegate, OpenCode headless delegation, Claude subagents or a second orchestration framework. Use the existing Python asyncio orchestration architecture and improve it.
+
+Keep the backend as the enforcement point for read-only tools and source permissions.
 
 ---
 
-7. Phase 5 – Use DEV carefully for real validation
+PHASE 6 – COMPLETE DESKTOP VOICE ARCHITECTURE
 
-I want to test ASEA against the actual DEV database metadata because that is how developers will use the tool.
+This is one of the highest priorities because voice currently does not work reliably.
 
-Use the existing configured DEV connection and the existing credential architecture.
+The intended application is a desktop application. Do not make browser microphone access the primary solution.
 
-However, follow these strict rules:
+6.1 Automatically manage the local audio bridge
 
-Allowed against DEV
+The previous audit found that the local Python audio bridge is implemented but is not automatically started.
 
-- Read-only metadata discovery.
-- Read-only catalog queries.
-- Object existence checks.
-- Column and data type checks.
-- Index and constraint discovery.
-- Dependency discovery.
-- Read-only schema probes.
-- Individual script validation in Read Only mode.
-- Testing error handling that does not modify database state.
+Verify the current implementation.
 
-Not allowed against shared DEV
+The desktop application should manage the local audio service lifecycle properly.
 
-Do not execute deliberately incorrect or destructive scripts against shared DEV.
+Requirements:
 
-Never run test scripts containing:
+- Electron starts the audio service when required.
+- Use the packaged Python backend/runtime in production.
+- Use the correct Python entry point in development.
+- Configure the audio service using the same canonical local configuration/token location as the backend.
+- Do not maintain two independently generated token files.
+- Ensure the bridge binds only to 127.0.0.1.
+- Authenticate the local WebSocket connection.
+- Verify the expected process is the one using the configured port.
+- Detect startup failure.
+- Display a useful error.
+- Cleanly terminate the child process when the desktop application exits.
+- Handle application restart and unexpected process termination.
+- Avoid orphan processes.
+- Do not assume that the port is available.
+- Avoid fixed-port conflicts where the architecture can support safe dynamic port allocation.
 
-- DROP.
-- TRUNCATE.
-- Modifying ALTER operations.
-- INSERT.
-- UPDATE.
-- DELETE.
-- MERGE.
-- Other database-changing operations.
+Do not weaken Electron security to make microphone access work.
 
-Do not create test objects in DEV merely to test whether metadata validation works.
+Do not allow all permission requests in Electron.
 
-For actual execution tests, use an isolated disposable SQL Server database with a controlled schema and test data.
+Only grant the exact required microphone permission to the trusted application origin and verify the actual permission request.
 
-If an isolated database is unavailable, mark execution testing as BLOCKED. Do not pretend the test passed.
+Do not allow camera, geolocation or unrelated permissions.
 
-Before any test that requires write access, explain the exact database and operation and obtain explicit approval.
+6.2 Desktop microphone capture
+
+Use the verified Python microphone capture implementation as the primary capture path if it remains reliable.
+
+Inspect the current sounddevice/WASAPI implementation.
+
+Verify:
+
+- Actual microphone enumeration.
+- Device selection.
+- Microphone capture.
+- Sample-rate conversion.
+- Channel conversion.
+- Buffering.
+- Reconnection after device disconnection.
+- Permission failures.
+- Device unavailable errors.
+- Long-running capture.
+- Resource cleanup.
+- Multiple start/stop cycles.
+
+Do not merely check whether the microphone device exists. Verify that real audio samples are being captured.
+
+Do not show fabricated microphone activity.
+
+6.3 Live speech recognition pipeline
+
+Implement a clear provider-independent architecture.
+
+Keep the responsibilities separate:
+
+- AudioCaptureProvider.
+- VADProvider.
+- STTProvider.
+- AudioPlaybackProvider.
+- TTSProvider.
+
+The pipeline should be:
+
+Microphone → audio capture → buffering → VAD → STT → transcript → Assistant → response → TTS → playback.
+
+Keep the interfaces independent so that STT and TTS engines can be replaced without rewriting the entire Assistant.
+
+6.4 Live transcription
+
+The transcript must update as the user speaks, subject to the capabilities of the selected recognition engine.
+
+Requirements:
+
+- Capture actual live audio.
+- Detect speech and silence.
+- Process audio incrementally.
+- Show partial transcript when supported.
+- Finalise utterances correctly.
+- Avoid duplicated words at chunk boundaries.
+- Handle corrections and revised partial results.
+- Preserve punctuation and sentence boundaries where supported.
+- Handle silence without repeatedly submitting empty requests.
+- Handle microphone interruptions.
+- Recover from temporary recognition failures.
+- Maintain correct conversation ordering.
+
+Do not claim native streaming if the engine only processes completed chunks.
+
+Clearly distinguish partial and final transcripts.
+
+6.5 VAD
+
+Inspect the existing energy/RMS VAD implementation.
+
+Verify:
+
+- Speech detection.
+- Silence detection.
+- Noise tolerance.
+- Background noise handling.
+- Threshold configuration.
+- False positives.
+- False negatives.
+- Speech endpoint detection.
+- Playback echo interaction.
+
+Evaluate Silero VAD and other available options if the required artifacts are present in Artifactory.
+
+Do not introduce a dependency that cannot be installed in the supported environment.
 
 ---
 
-8. Phase 6 – Test every condition independently
+PHASE 7 – WHISPER AND ALTERNATIVE SPEECH MODELS
 
-This requirement is particularly important.
+Do not replace the existing Whisper implementation without benchmarking alternatives.
 
-Suppose Metadata Validation contains:
+The previous Artifactory investigation reported:
 
-- Table discovery.
-- Column discovery.
-- View discovery.
-- Procedure discovery.
-- Function discovery.
-- Trigger discovery.
-- Index discovery.
-- Constraint discovery.
+- Whisper-small model is already present locally.
+- Faster-Whisper package is available.
+- Vosk package is available, but the model file needs separate verification.
+- Piper package is available, but the voice model needs verification.
+- No confirmed Vosk model, Silero model or Piper voice model was established in the earlier inspection.
+- sherpa-onnx needs a fresh Artifactory availability check.
 
-Do not create one large SQL script and conclude that Metadata Validation works because the overall result looks correct.
+These are previous findings, not guaranteed current repository state.
 
-Instead, create separate test cases for each individual capability.
+7.1 Recheck Artifactory
+
+Inspect the configured internal repositories.
+
+Verify:
+
+- Package availability.
+- Compatible wheel availability.
+- Python version compatibility.
+- Windows architecture compatibility.
+- Model file availability.
+- Model version and checksum where available.
+- Model licensing.
+- CPU requirements.
+- Offline installation feasibility.
+- Runtime dependencies.
+
+Do not use public downloads or bypass company restrictions.
+
+Do not assume that a Python package being available means its model files are available.
+
+7.2 Compare these options
+
+Whisper-small
+
+Existing offline baseline.
+
+It is useful for offline transcription, but it is not native streaming recognition.
+
+If used incrementally, it requires chunking, overlap, duplicate handling and latency management.
+
+Faster-Whisper
+
+Benchmark against the existing Whisper implementation.
+
+Measure real performance rather than assuming it is automatically better.
+
+Vosk
+
+Evaluate actual streaming recognition, partial results and final results.
+
+Verify a compatible offline model is available.
+
+sherpa-onnx
+
+Investigate this as a potential long-term streaming offline STT engine.
+
+Verify its Windows/Python support and actual model availability.
+
+Other options
+
+Only evaluate additional engines when they are genuinely available and compatible with the company's environment.
+
+7.3 Benchmark
+
+Use the same representative audio samples for every available candidate.
+
+Include:
+
+- Indian English.
+- American English.
+- NYBOSS technical vocabulary.
+- Jira issue keys.
+- SQL object names.
+- Repository and class names.
+- Normal conversation.
+- Background noise.
+- Short commands.
+- Longer sentences.
+
+Measure:
+
+- Recognition quality.
+- Time to first partial result.
+- Final transcription latency.
+- CPU and memory.
+- Startup time.
+- Model size.
+- Offline operation.
+- Stability.
+
+7.4 Final selection
+
+Provide a clear recommendation based on actual results.
+
+My preferred evaluation approach:
+
+- Keep Whisper-small as a working offline fallback.
+- Investigate sherpa-onnx as the preferred candidate for genuine streaming.
+- Benchmark Vosk as another streaming candidate.
+- Evaluate Faster-Whisper as a performance improvement to the existing Whisper path.
+
+Do not select a replacement merely because its name sounds better.
+
+If no suitable streaming model is available in Artifactory, retain the working Whisper implementation and clearly document its limitations.
+
+---
+
+PHASE 8 – TTS AND VOICE SELECTION
+
+The current voice selection is not working correctly.
+
+Fix the complete flow.
+
+8.1 Five requested voice identities
+
+Keep these five desired voice identities:
+
+1. Alex – Male, American English.
+2. Arjun – Male, Indian English.
+3. Maya – Female, American English.
+4. Ananya – Female, Indian English.
+5. AURA – Robotic voice.
+
+Inspect the actual voices available through the selected TTS providers.
+
+Do not invent voices or claim that a voice exists when it does not.
+
+If a requested voice is unavailable:
+
+- Explain why.
+- Show the closest available alternative only if appropriate.
+- Clearly identify the actual provider voice.
+- Do not silently substitute a different voice.
+
+8.2 Fix Change Voice
+
+When the user clicks Change Voice:
+
+- Open a proper voice-selection interface.
+- Show all five requested identities.
+- Display actual availability.
+- Show the voice description.
+- Show the selected state.
+- Allow the user to select a voice.
+- Play a short preview.
+- Allow the user to replay the preview.
+- Save the selected voice preference locally.
+- Apply the selected voice to subsequent responses.
+
+The preview must use the actual selected voice.
+
+Do not make selection dependent on an invisible click area or broken state binding.
+
+Test all available voices.
+
+8.3 TTS provider
+
+Evaluate Piper if its actual voice model files are available.
+
+Browser speechSynthesis may remain as a fallback where appropriate, but do not make it the only desktop TTS implementation without verifying its behaviour.
+
+Voice settings should include:
+
+- Selected voice.
+- Speech rate.
+- Automatic spoken replies.
+- Preview.
+- Audio output device if supported.
+- Current TTS engine.
+- Actual availability/error state.
+
+---
+
+PHASE 9 – VOICE UI AND INTERACTION
+
+9.1 Replace the current orb design
+
+The existing Voice page displays a large green A with blurry glow/ring effects.
+
+Replace it with a clean, modern voice interface.
+
+Requirements:
+
+- No large letter A.
+- No blurry glow.
+- No excessive rings.
+- No decorative volume meter below the orb.
+- No unnecessary dashed horizontal line.
+- No repeated Ready labels.
+- No irrelevant technical warning paragraphs.
+
+Use a clean circular audio visualizer or waveform-based visual.
+
+It should respond to actual audio data.
+
+States should be visually distinct:
+
+- Idle.
+- Listening.
+- Thinking.
+- Investigating.
+- Speaking.
+- Muted.
+- Paused.
+- Error.
+
+Use subtle, professional animation.
+
+Do not animate as if audio is being captured when the microphone is inactive.
+
+9.2 Voice controls
+
+Provide clear controls with icons, labels and tooltips.
+
+Required behaviour:
+
+Mute microphone
+
+- Stop sending microphone audio.
+- Keep the voice session alive.
+- Do not cancel an active investigation.
+
+Resume microphone
+
+- Restore capture.
+
+Pause listening
+
+- Stop capturing new speech temporarily.
+- Preserve the current conversation.
+- Do not cancel ongoing investigation tasks.
+
+Resume listening
+
+- Resume audio capture.
+
+Interrupt ASEA
+
+- Stop current TTS playback.
+- Immediately return to listening when possible.
+- Preserve the investigation unless the user explicitly cancels it.
+
+Stop investigation
+
+- Cancel the actual active investigation and its cancellable tasks.
+- Stop further tool execution where safe.
+- Preserve already collected findings.
+- Report what was completed and what was cancelled.
+
+End session
+
+- Stop the voice session.
+- Release microphone and playback resources.
+- Clean up the active session state.
+
+Do not confuse these operations.
+
+9.3 True barge-in
+
+When ASEA is speaking and the user begins speaking:
+
+1. Detect incoming speech.
+2. Stop current TTS playback.
+3. Stop or suppress playback audio.
+4. Capture the new user utterance.
+5. Transcribe it.
+6. Submit it to the same conversation.
+7. Continue the conversation.
+
+Do not cancel the ongoing investigation merely because speech playback was interrupted.
+
+Use playback-aware VAD and echo handling to avoid ASEA hearing its own TTS output as user speech.
+
+Test this with actual microphone and speaker hardware.
+
+---
+
+PHASE 10 – HUMAN-LIKE ASSISTANT RESPONSES
+
+The Assistant should feel natural and conversational, not like a robot or a system log.
+
+Inspect the existing assistant prompt, response generation and voice pipeline.
+
+Improve:
+
+- Natural conversational wording.
+- Appropriate acknowledgement.
+- Concise answers when a simple answer is sufficient.
+- Detailed explanations when the question requires it.
+- Natural spoken phrasing.
+- Proper pauses and sentence boundaries.
+- Contextual follow-up questions when genuinely needed.
+- Honest uncertainty.
+- No invented investigation results.
+- No repetitive introductions.
+- No unnecessary "I am now performing task X" language.
+
+During long investigations, communicate meaningful progress naturally.
 
 For example:
 
-META-001: Existing table is discovered correctly.
+"I'll check the Jira issue first and compare it with the related repository code."
 
-META-002: Missing table is identified correctly.
+Then provide real progress updates based on actual completed tasks.
 
-META-003: Table in another schema is identified correctly.
+Do not generate fake progress messages.
 
-META-004: Existing column is discovered correctly.
-
-META-005: Missing column is identified correctly.
-
-META-006: Column data type is retrieved correctly.
-
-META-007: Column precision and scale are retrieved correctly.
-
-Continue this process until every metadata capability has been tested.
-
-Apply the same method to every other validation category.
-
-Each test must have
-
-1. Unique test ID.
-2. Validation category.
-3. Individual validation method.
-4. Test objective.
-5. SQL test script or input.
-6. Deliberately introduced mistake, if applicable.
-7. Expected result.
-8. Actual result.
-9. ASEA finding.
-10. Database evidence.
-11. Pass/fail determination.
-12. Defect details if it fails.
-
-Use a separate test fixture for each independent condition where practical.
-
-For interacting conditions, add separate integration scenarios as well.
+Chat and Voice must use the same underlying Assistant response logic. Voice should not become a separate, less capable assistant.
 
 ---
 
-9. Phase 7 – Test false positives and false negatives
+PHASE 11 – SOURCES AND LOCAL FILE PERMISSIONS IN VOICE
 
-I do not want testing that only checks whether ASEA can detect errors.
+The Sources selector currently exists in Chat. Ensure it works identically in Voice.
 
-We must also prove that ASEA does not incorrectly report valid SQL as invalid.
+The same conversation must retain the same source configuration when switching modes.
 
-For every important rule, create:
+Requirements:
 
-Positive test: SQL that should be accepted.
+- Jira source selection.
+- Bitbucket source selection.
+- SQL Server source selection.
+- Knowledge Base selection.
+- Local Files selection.
+- Actual connection and availability state.
+- Backend enforcement.
 
-Negative test: SQL that should be rejected or flagged.
+When ASEA needs to read a local folder or file:
 
-Boundary test: SQL close to the validation boundary.
+1. Determine whether the current conversation has a valid permission.
+2. If not, request permission.
+3. Show the exact path.
+4. Explain why access is needed.
+5. Explain what will be read.
+6. Explain the scope and duration.
+7. Allow the user to approve or deny.
+8. Enforce the approved scope in the backend.
+9. Audit the access.
 
-False-positive test: Valid SQL that resembles an invalid pattern.
+The same permission interface must work whether the request comes through typed Chat or Voice.
 
-False-negative test: Invalid SQL that may bypass a simplistic pattern.
+A previous conversation's permission must not automatically grant access to a new conversation.
 
-Inconclusive test: SQL whose correctness cannot be established using available evidence.
+Never silently access arbitrary folders.
 
-For example, when testing an unbounded DELETE warning:
-
-- A DELETE without WHERE should trigger the expected safety warning.
-- A DELETE with a valid WHERE should not automatically be classified as unbounded.
-- A DELETE containing the word WHERE inside a comment or string should not be treated as having a valid filter.
-- A complex predicate should be analysed accurately or marked as uncertain.
-
-Do not just check that the expected warning exists. Also verify that the rule does not incorrectly trigger in unrelated cases.
-
----
-
-10. Phase 8 – Run tests through the actual ASEA workflow
-
-Where possible, do not test only individual Python functions.
-
-Test through the real application workflow.
-
-For representative scenarios:
-
-1. Open the SQL Inspector UI.
-2. Submit the generated test script.
-3. Select DEV.
-4. Select Read Only.
-5. Start validation.
-6. Wait for completion.
-7. Open the results.
-8. Inspect individual findings.
-9. Inspect logs.
-10. Inspect persisted job records.
-11. Generate the PDF.
-12. Compare the result with the expected outcome.
-
-This is necessary to identify cases where a validation method works in isolation but is not called correctly by the real job pipeline.
-
-For each test, distinguish:
-
-- Unit test result.
-- Integration test result.
-- End-to-end test result.
-
-Do not mark an end-to-end test as completed if only a unit test was run.
+Preserve the existing read-only security design.
 
 ---
 
-11. Phase 9 – Defect classification and fixes
+PHASE 12 – LLM CONFIGURATION AND RESPONSE RELIABILITY
 
-After the first complete test cycle, classify defects.
+Inspect the existing LLM gateway and model configuration.
 
-Use categories:
+The previous audit identified the internal endpoint and API key as dependencies.
 
-- Missing implementation.
-- Function not invoked.
-- Incorrect validation logic.
-- False positive.
-- False negative.
-- Incorrect metadata.
-- Missing SQL grammar support.
-- Incorrect line/batch reporting.
-- Incorrect severity.
-- Incorrect environment handling.
-- Permission-handling issue.
-- SQL execution safety issue.
-- Persistence issue.
-- API issue.
-- UI presentation issue.
-- Reporting issue.
-- LLM-related issue.
+Verify:
 
-For every defect:
+- Endpoint availability.
+- API key configuration without exposing the key.
+- Selected model availability.
+- Request timeout.
+- Streaming behaviour.
+- Error handling.
+- Retry policy.
+- Model selection.
+- Worker model consistency.
 
-1. Record the test ID.
-2. Explain the actual problem.
-3. Identify the responsible method or component.
-4. Identify the root cause.
-5. Explain the proposed correction.
-6. Implement the correction.
-7. Add a regression test.
-8. Rerun the original failed test.
-9. Rerun related tests.
-10. Update the Markdown tracker.
+Provide a useful configuration/error state when the LLM cannot be used.
 
-Do not fix only the individual example. Fix the underlying rule so that related SQL patterns are handled correctly.
+Do not silently degrade into generic responses.
 
-Do not weaken validation logic to make an incorrect test pass.
+Avoid unnecessary LLM calls, but do not remove required reasoning or validation.
 
-If a validation cannot be reliably implemented, document the limitation and classify it as partially supported or unsupported.
+Measure the number of calls for simple questions and multi-step investigations.
+
+Do not print credentials or secrets in logs, UI or test reports.
 
 ---
 
-12. Phase 10 – Test fixtures and organisation
+PHASE 13 – TESTING
 
-Create a structured test directory following the existing project conventions.
+Testing is mandatory.
 
-A possible structure is:
+Do not finish after implementing the UI or after verifying that the application starts.
 
-"tests/sql_inspector/"
+13.1 Frontend tests
 
-- "fixtures/"
-  - "parser/"
-  - "metadata/"
-  - "objects/"
-  - "data_types/"
-  - "constraints/"
-  - "static_analysis/"
-  - "data_impact/"
-  - "dependencies/"
-  - "schema_probes/"
-  - "execution_safety/"
-  - "llm_review/"
-  - "api/"
-  - "reports/"
-- "unit/"
-- "integration/"
-- "scenarios/"
-- "expected_results/"
+Test:
 
-Adapt this to the actual repository test structure. Do not create duplicate test frameworks unnecessarily.
+- Main ASEA shell integration.
+- Assistant navigation.
+- Chat/Voice switching.
+- Conversation history.
+- New conversation.
+- Search.
+- Rename.
+- Delete.
+- Responsive layouts.
+- Model loading.
+- Model errors.
+- Sources selection.
+- Source state persistence.
+- Composer.
+- Send button.
+- Icons.
+- Activity panel.
+- Panel collapse/expand.
+- Suggestion actions.
+- Message rendering.
+- Long conversation scrolling.
 
-Each test fixture should have a clear relationship to its test ID.
+13.2 Cross-conversation memory tests
 
-Keep generated SQL scripts, expected findings and actual test results organised.
+Create test conversations with different Jira issues, repositories and SQL objects.
 
-Do not include real credentials, sensitive production data or confidential reference-script contents in test fixtures.
+Verify:
 
-Use synthetic names and controlled test data.
+- A new conversation retrieves relevant old information.
+- Unrelated history is not injected.
+- Correct original conversation references are retained.
+- Old information is identified as historical.
+- Current Jira/Bitbucket information is rechecked when needed.
+- Deleted conversations are not retrieved.
+- Permission boundaries are respected.
+- Qdrant or indexing failures have safe fallbacks.
+
+13.3 Parallel orchestration tests
+
+Test actual concurrent execution.
+
+Use independent Jira and Bitbucket tasks and verify their execution intervals overlap.
+
+Test:
+
+- Independent tasks run concurrently.
+- Dependent tasks wait.
+- Timeout.
+- Retry.
+- Partial failure.
+- Connector unavailable.
+- Rate limiting.
+- Cancellation.
+- Duplicate tasks.
+- Event ordering.
+- Final evidence synthesis.
+
+Do not use mocked tests as proof that the real connector execution is parallel. Clearly separate mocked tests from real integration tests.
+
+13.4 Voice tests
+
+Test:
+
+- Audio bridge startup.
+- Audio bridge authentication.
+- Microphone enumeration.
+- Microphone selection.
+- Real audio capture.
+- VAD.
+- STT.
+- Partial transcript.
+- Final transcript.
+- TTS.
+- Voice preview.
+- Voice selection.
+- Microphone mute/unmute.
+- Pause/resume.
+- Barge-in.
+- Stop investigation.
+- End session.
+- Device disconnection.
+- Device reconnection.
+- Long-running capture.
+- Application restart.
+- Audio service shutdown.
+- Error recovery.
+
+Use real audio capture wherever possible.
+
+If a test requires physical microphone or speaker interaction and cannot be performed automatically, report it as not tested rather than claiming it passed.
+
+13.5 Electron tests
+
+Verify:
+
+- Desktop startup.
+- Audio bridge lifecycle.
+- Correct local configuration paths.
+- Restricted IPC.
+- Microphone permission handling.
+- No unrestricted permissions.
+- No orphan Python processes.
+- App shutdown.
+- Reopening the application.
+- Window resizing.
+- Local storage.
+- No secrets exposed to Angular renderer.
+
+13.6 Regression tests
+
+Ensure existing ASEA features continue to work:
+
+- Dashboard.
+- Tasks.
+- Code Reviewer.
+- PR & SonarQube.
+- SQL Script Inspector.
+- Verity.
+- Settings.
+- Existing conversation data.
+- Existing connectors.
+- Existing Knowledge Base.
+
+Do not break unrelated features while changing the Assistant.
 
 ---
 
-13. Phase 11 – Maintain a detailed Markdown progress tracker
+PHASE 14 – IMPLEMENTATION AND CODE QUALITY RULES
 
-The file "SQL_INSPECTOR_VALIDATION_TEST_MATRIX.md" must be updated continuously.
+1. Make changes in the existing ASEA project.
+2. Preserve existing useful components and services.
+3. Do not create duplicate application shells.
+4. Do not create duplicate orchestration frameworks.
+5. Do not introduce unnecessary dependencies.
+6. Verify all new dependencies against Artifactory.
+7. Do not download packages or models from public sources.
+8. Do not hardcode credentials.
+9. Do not weaken security to make voice work.
+10. Keep all assistant tools read-only.
+11. Keep user-specific data local according to the existing local storage design.
+12. Use proper TypeScript and Python types.
+13. Keep UI state and backend state consistent.
+14. Use real backend events for activity.
+15. Handle loading, empty, unavailable and error states.
+16. Avoid placeholder implementations that appear functional but do nothing.
+17. Do not claim functionality is complete merely because a component renders.
+18. Update relevant documentation and development notes after implementation.
+19. Preserve existing user data and migration compatibility.
+20. Do not delete old code until its references, tests and replacement behaviour have been verified.
+
+For database changes, inspect the existing schema and migration mechanism first. Make changes additive and backward-compatible wherever possible.
+
+---
+
+FINAL DELIVERY REPORT
+
+After implementation and testing, provide a complete report.
 
 Include:
 
-A. Implementation inventory
+1. Original issues identified.
+2. Actual root causes.
+3. UI changes.
+4. Chat changes.
+5. Conversation-memory changes.
+6. Parallel orchestration changes.
+7. Voice architecture changes.
+8. STT comparison and final selection.
+9. TTS and voice-selection changes.
+10. Electron integration changes.
+11. Security changes or preserved controls.
+12. Database/schema changes.
+13. Files added.
+14. Files modified.
+15. Files removed, with justification.
+16. Tests executed.
+17. Tests passed and failed.
+18. Tests not possible to execute.
+19. Remaining limitations.
+20. How to run and verify the updated application.
 
-Every individual validation method and rule.
+For every major feature, distinguish:
 
-B. Test cases
+- Implemented.
+- Connected end-to-end.
+- Verified working.
+- Partially working.
+- Not tested.
+- Blocked by environment or missing Artifactory artifacts.
 
-Every individual positive, negative, boundary, false-positive, false-negative and inconclusive case.
+Provide actual test output and relevant file paths.
 
-C. Actual results
+Do not report success based only on code inspection.
 
-Observed result and evidence.
-
-D. Defect register
-
-All identified problems, root causes and fixes.
-
-E. Coverage summary
-
-Show separate counts for:
-
-- Total identified checks.
-- Implemented checks.
-- Partially implemented checks.
-- Missing checks.
-- Tested checks.
-- Passed tests.
-- Failed tests.
-- Blocked tests.
-- Inconclusive tests.
-- Not-tested checks.
-
-Do not calculate a misleading overall percentage by counting a category as complete when only one test in that category has been executed.
-
-Show coverage at the individual-check level.
-
-F. Remaining limitations
-
-Clearly list every capability that cannot be fully validated statically or with available infrastructure.
-
----
-
-14. Phase 12 – Final acceptance criteria
-
-The SQL Inspector testing activity is complete only when:
-
-1. Every existing validation category has been inventoried.
-2. Every individual validation method has been identified.
-3. Every important condition and decision branch has test coverage or a documented reason why it cannot be tested.
-4. Positive cases have been tested.
-5. Negative cases have been tested.
-6. Boundary and edge cases have been tested where applicable.
-7. False-positive behaviour has been tested.
-8. False-negative behaviour has been tested.
-9. DEV metadata validation has been tested in Read Only mode.
-10. Write-related execution tests have been performed only in a disposable isolated database.
-11. Unit tests have been executed.
-12. Relevant integration tests have been executed.
-13. Representative end-to-end tests have been executed.
-14. Findings and line numbers have been verified.
-15. Persisted records and PDF results have been verified.
-16. All identified defects have been fixed or documented.
-17. Regression tests have been added.
-18. The Markdown test matrix accurately reflects the final status.
-
-A feature is not considered fully tested just because one example passes.
-
-A feature is not considered fully implemented just because a corresponding function exists.
-
-A test is not considered passed just because no exception occurred.
-
----
-
-15. Execution order
-
-Follow this order:
-
-Stage 1: Inspect the code and produce the complete implementation inventory.
-
-Stage 2: Create "SQL_INSPECTOR_VALIDATION_TEST_MATRIX.md" and list every individual check.
-
-Stage 3: Inspect the real project SQL scripts I provide and derive realistic synthetic test scenarios.
-
-Stage 4: Generate individual test fixtures with expected results.
-
-Stage 5: Execute safe Read Only tests against the configured DEV environment.
-
-Stage 6: Execute unit, integration and end-to-end tests.
-
-Stage 7: Identify false positives, false negatives and missing functionality.
-
-Stage 8: Fix confirmed defects and add regression tests.
-
-Stage 9: Repeat failed and related tests.
-
-Stage 10: Update the Markdown tracker with actual final results.
-
-Start with Stage 1. Do not jump straight into coding or generate a large collection of test scripts before understanding the actual validation methods.
-
-If the initial audit reveals major gaps, report them before making substantial changes.
-
-Do not claim all validations are working until every individual check has been tested or explicitly documented as blocked, unsupported or not applicable.
-
-The final goal is to know exactly how reliable each individual SQL Inspector validation method is, based on real test evidence rather than assumptions.
+Final objective: ASEA should feel like one complete, professional desktop Assistant integrated into the existing NYBOSS ASEA application. Chat and Voice must share the same conversation, sources, memory and investigation capabilities. Voice must work through the desktop audio architecture, support natural live interaction and interruption, and the Assistant must be able to investigate Jira, Bitbucket and databases concurrently where tasks are independent.
