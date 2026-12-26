@@ -1,300 +1,489 @@
-ASEA – Major Tech ID Credential Architecture Change and TFS Integration Preparation
+ASEA Assistant Page – Complete Implementation Audit and Technical Assessment
 
-We are going to make an important change to ASEA's credential management and connection architecture.
+I want you to perform a complete investigation and audit of the ASEA Assistant page, including its Chat interface, Voice interface, assistant processing, audio capture, STT, TTS, conversation management, backend integration and UI.
 
-Before making changes, carefully inspect the existing implementation across the entire project. Understand how credentials are currently configured, stored, retrieved, and used by the frontend, Python backend, SQL Server connections, and other integrations.
+This is an INFORMATION-GATHERING task only.
 
-Do not make assumptions based on filenames or previous documentation. Inspect the actual code and understand the existing implementation first.
+Do not modify any code, delete files, refactor components, install packages, change configurations or implement fixes at this stage.
 
-Part 1 – Understand the existing credential implementation
+I am currently facing problems where voice input, speech recognition, assistant responses and spoken replies are not working as expected. I also feel that the current Assistant page UI is not good enough.
 
-Currently, ASEA has a Tech ID and password that we use to connect to SQL Server.
+Before making any changes, I want a complete understanding of what has actually been developed.
 
-We normally use the same Tech ID and password to log in to Visual Studio 2022 and access our organization's TFS environment.
+Do not give me a generic summary. Inspect the actual source code, trace the execution flow and verify the implementation.
 
-Until now, the credential handling in ASEA has been designed mainly around SQL Server. However, we now need to use the Tech ID for other integrations as well, including TFS.
+1. Identify the complete Assistant page architecture
 
-Therefore, we need to change the overall design.
+Inspect the entire Assistant page implementation in both Angular and Python.
 
-First, inspect:
+Identify:
 
-1. How the SQL Server Tech ID and password are currently entered in Settings.
-2. Where the Tech ID and password are stored.
-3. How Windows Credential Manager is currently used.
-4. How Python retrieves the credentials.
-5. How SQL Server connections authenticate using these credentials.
-6. Whether any part of the application assumes that these credentials are exclusively for SQL Server.
-7. Whether credentials are duplicated in different configuration files, SQLite tables, environment variables, or other locations.
-8. All frontend components, backend services, APIs, models, tests, and documentation that depend on the existing SQL-specific credential implementation.
+- All Angular components.
+- All pages and subcomponents.
+- All TypeScript services.
+- All HTML templates.
+- All styling files.
+- All Python routes and API endpoints.
+- All backend services.
+- All audio-related modules.
+- All assistant orchestration modules.
+- All configuration files.
+- All database tables or SQLite models used.
+- All dependencies related to Chat, Voice, STT, VAD and TTS.
 
-Understand the complete flow before modifying anything.
+Explain the complete architecture and how these components communicate.
 
-Part 2 – Create a separate Tech ID section in Settings
+Provide the actual file paths for every important component.
 
-We now want a dedicated Tech ID section in ASEA Settings.
+Also explain which functionality is implemented in the frontend and which functionality is implemented in the Python backend.
 
-This must be a common credential configuration area, not a SQL Server-specific setting.
+2. Chat functionality – complete audit
 
-The section should contain:
+Inspect the complete Chat implementation.
 
-- Tech ID / Username
-- Password
-- Save or Update functionality
-- Connection credential status
-- Appropriate validation
-- A way to update the saved credentials
+Explain:
 
-The password must be masked in the UI.
+1. How a new conversation is created.
+2. How conversation IDs are generated and maintained.
+3. How messages are stored.
+4. How conversation history is loaded.
+5. How messages are sent to the backend.
+6. How the selected reasoning model is used.
+7. How the assistant generates responses.
+8. How streaming responses work, if implemented.
+9. How investigation tasks are executed.
+10. How progress updates reach the frontend.
+11. How errors are handled.
+12. How conversation switching works.
+13. How Rename and Delete work.
+14. How Chat and Voice share conversation context.
+15. Whether Sources settings are correctly passed to the backend.
 
-The application must never display the actual saved password when reopening Settings. It should only show that a password is configured.
+Identify anything that is incomplete, mocked, hardcoded, duplicated or not connected.
 
-Do not expose credentials through frontend APIs, browser storage, logs, error messages, SQLite, or ordinary JSON configuration files.
+Trace one complete real Chat request from the Angular composer to the Python backend and back to the displayed response.
 
-The frontend should communicate with the Python backend through appropriate APIs. Python should be responsible for securely storing and retrieving credentials.
+3. Voice functionality – complete technical audit
 
-Credential storage
+This is the most important section.
 
-Use Windows Credential Manager as the secure storage mechanism for the Tech ID password.
+I want you to inspect every voice-related implementation and explain exactly what happens when the user clicks the microphone.
 
-Use the existing credential-storage implementation if it is correct and reliable. Improve or refactor it where necessary.
+3.1 Microphone capture
 
-The Tech ID username can be stored as non-secret configuration, but the password must remain in Windows Credential Manager.
+Identify:
 
-Use a consistent credential identifier/service name for the common Tech ID credential. Do not create separate copies of the same password for SQL Server and TFS.
+- Which library captures microphone audio.
+- Whether capture happens in Angular/browser or Python.
+- Whether "sounddevice", PyAudio, WASAPI or another implementation is used.
+- Which process owns the microphone.
+- How audio is captured.
+- Audio sample rate.
+- Channel count.
+- Audio format.
+- Chunk size.
+- How audio is transferred to the processing pipeline.
+- Whether continuous capture is implemented.
+- Whether multiple microphone streams can accidentally be created.
+- How microphone start and stop work.
+- How device selection works.
+- How permission and capture errors are handled.
 
-For example, the logical design should be:
+Clearly distinguish implemented functionality from planned functionality.
 
-- Common Tech ID username → non-secret configuration.
-- Common Tech ID password → Windows Credential Manager.
-- SQL Server → retrieves the common Tech ID credential when establishing a SQL Server connection.
-- TFS → can retrieve the common Tech ID credential when its authentication mechanism supports this credential.
+3.2 VAD – Voice Activity Detection
 
-Keep the design modular so additional integrations can reuse the same credential provider in the future.
+Identify the actual VAD implementation.
 
-Part 3 – Refactor SQL Server to use the common Tech ID
+Explain:
 
-After creating the common Tech ID section, update the existing SQL Server connection implementation.
+- Which VAD engine is used.
+- Whether it is energy-based, Silero, WebRTC or another implementation.
+- How speech is detected.
+- How silence is detected.
+- How end-of-speech is determined.
+- Current thresholds and silence durations.
+- Whether short pauses cause premature transcription.
+- Whether background noise causes false speech detection.
+- Whether ASEA's own TTS playback is detected as user speech.
+- Whether echo cancellation or playback-aware detection exists.
 
-From now on, SQL Server must obtain its username and password through the common Tech ID credential service.
+Show the actual configuration values and source files.
 
-Remove the assumption that the credential belongs specifically to SQL Server.
+3.3 STT – Speech-to-Text
 
-Review and update all affected:
+Identify the exact STT provider currently implemented.
 
-- SQL Server connection services.
-- Connection managers.
-- Authentication helpers.
-- Windows LogonUser / impersonation implementation, if applicable.
-- Connection configuration models.
-- API endpoints.
-- Settings components.
-- Validation and connection-testing flows.
-- Tests.
-- Documentation.
+Explain:
 
-Preserve the existing SQL Server functionality.
+- Which Whisper model is loaded.
+- Whether Whisper-small is actually available and loaded.
+- Where the model is stored.
+- Whether the model loads once or repeatedly.
+- How audio chunks are passed to STT.
+- Whether overlapping chunks are used.
+- How duplicate text is prevented.
+- How partial and final transcription are handled.
+- How transcription results are returned to Angular.
+- Whether transcription is genuinely streaming or chunk-based.
+- How latency is handled.
+- What happens when the model is missing or fails.
 
-Important: Do not accidentally break the current SQL Server authentication behaviour, especially Windows impersonation, Trusted_Connection configuration, connection pooling restrictions, or any existing security safeguards.
+Do not describe Whisper chunk-based transcription as native streaming.
 
-Verify how the current implementation works before deciding what needs to change.
+If sherpa-onnx, Vosk or other STT engines are present, explain whether they are implemented, merely installed, configured or only planned.
 
-If a migration is required from the existing SQL-specific credential entry to the new common Tech ID entry, implement it safely.
+3.4 TTS – Text-to-Speech
 
-Do not silently discard existing credentials. Do not require the user to re-enter credentials unnecessarily if they can be migrated securely.
+Inspect the actual spoken-response implementation.
 
-After migration, there should be one common Tech ID credential source rather than separate SQL-specific and TFS-specific copies of the same password.
+Explain:
 
-Part 4 – Update the overall application terminology and architecture
+- Whether Piper is implemented.
+- Whether Piper voice models are available.
+- Whether browser "speechSynthesis" is used.
+- Which voice is selected.
+- How text is converted into speech.
+- How audio is returned and played.
+- Whether speech is generated sentence by sentence or as one complete response.
+- Whether playback can be stopped.
+- Whether voice settings are actually connected to the backend.
+- Whether unavailable voices are handled correctly.
 
-This is an application-wide change.
+Check whether Alex, Arjun, Maya, Ananya and AURA are real available voices or merely UI options.
 
-Search the entire ASEA codebase for references that treat the Tech ID as exclusively a SQL Server credential.
+3.5 Voice conversation execution flow
 
-Update names, labels, comments, configuration models, service names, API contracts, and documentation wherever appropriate.
+Trace the entire workflow:
 
-For example:
+Microphone click → Audio capture → VAD → STT → Final transcript → Assistant request → Reasoning model → Assistant response → TTS → Audio playback → Resume listening.
 
-- SQL-specific credential settings should become common Tech ID settings.
-- SQL-specific credential storage identifiers should be replaced with common Tech ID identifiers, with a safe migration.
-- Shared credential retrieval should happen through a common credential service.
-- SQL Server-specific connection logic should remain in the SQL Server connection service.
-- TFS-specific connection logic should remain in the TFS integration service.
+For every step, identify:
 
-Do not rename unrelated SQL Server configuration or connection settings. Only change terminology that incorrectly identifies the shared Tech ID as SQL-only.
+- Actual function or class.
+- Actual file path.
+- API or event used.
+- Input and output.
+- Current implementation status.
+- Any failure points.
 
-Maintain clear separation between:
+Identify exactly where the workflow currently breaks.
 
-1. Credential management.
-2. SQL Server connection management.
-3. TFS connection management.
-4. Other future integration connections.
+Do not assume that because the microphone button changes state, actual audio capture and transcription are working.
 
-The common credential must not mean that every integration automatically uses the same authentication method. Each integration must use the authentication mechanism supported by that system.
+4. Voice states and interruption management
 
-Part 5 – TFS connection research and implementation preparation
+Inspect all voice state-management code.
 
-We also need to integrate TFS into ASEA's SQL Script Inspector.
+Identify how these states are represented:
 
-Our current workflow is:
+- Idle.
+- Listening.
+- Detecting speech.
+- Transcribing.
+- Thinking.
+- Investigating.
+- Speaking.
+- Muted.
+- Stopped.
+- Error.
 
-1. We open Visual Studio 2022.
-2. We connect using our organization's Tech ID and password.
-3. We access TFS.
-4. We navigate to the "NYB-DB-Release" branch.
-5. Inside that branch, we have release-version folders containing SQL scripts.
+Explain which states are genuinely connected to backend events and which are frontend-only indicators.
 
-We want ASEA to connect to the same TFS environment and retrieve the required SQL scripts automatically.
+Audit the following behaviours:
 
-I will provide the actual TFS connection URL and any additional connection information separately.
+1. User speaks while ASEA is listening.
+2. User stops speaking.
+3. ASEA processes the final transcript.
+4. Assistant responds.
+5. TTS starts playing.
+6. User interrupts ASEA while it is speaking.
+7. User stops listening.
+8. User stops an investigation.
+9. TTS finishes and listening resumes.
 
-For now, inspect the existing TFS implementation and determine the correct approach.
+Verify whether these operations are properly separated:
 
-Investigate:
+- Stop listening.
+- Stop investigation.
+- Barge-in.
 
-- Existing "integrations/tfs/adapter.py" and related code.
-- Existing TFS connection configuration.
-- Existing "TFS_PAT" or other authentication handling.
-- Whether the existing adapter supports Git, TFVC, or both.
-- How Visual Studio 2022 authenticates to our TFS environment.
-- Whether the same Tech ID and password can be used by ASEA.
-- Whether our TFS server supports Windows Integrated Authentication, username/password authentication, or another approved mechanism.
-- Whether the server exposes the required REST APIs.
-- Which API version is compatible with our on-premises TFS/Azure DevOps Server version.
-- How ASEA should authenticate, discover branches/folders, list files, and retrieve SQL file contents.
+Important: Barge-in must stop speech playback without cancelling an ongoing investigation. Stopping microphone capture must not automatically cancel an investigation.
 
-Do not assume that a SQL Server Tech ID automatically has TFS access. Verify whether the identity has the required TFS permissions.
+Identify race conditions, duplicate tasks, stale responses, cancellation problems and inconsistent state transitions.
 
-Important credential distinction
+5. Assistant reasoning and orchestration
 
-The common Tech ID credential should be available to the TFS integration through the shared credential provider.
+Inspect the actual assistant backend.
 
-However, TFS must use it only if the actual TFS authentication mechanism supports it.
+Explain:
 
-If TFS requires a different authentication method, explain exactly what is required and why. Do not create an unnecessary second credential configuration or duplicate the password.
+- Which reasoning model is used.
+- How model selection works.
+- How prompts and conversation context are constructed.
+- How assistant tasks are executed.
+- Whether there is a bounded worker pool or another orchestration approach.
+- Whether specialist tasks use the same selected reasoning model.
+- How tool access is controlled.
+- How Sources settings are enforced by the backend.
+- How Jira, Bitbucket, SQL and Knowledge Base integrations are called.
+- How investigation progress is generated and displayed.
+- How errors and cancellations are propagated.
 
-Do not hardcode the TFS URL. Make it configurable so I can provide the URL later.
+Check whether Chat and Voice use the same assistant service and conversation-processing pipeline.
 
-Part 6 – TFS scope and permissions
+Identify any duplicate or separate voice-specific assistant implementation.
 
-For this integration, the required scope is strictly:
+Do not introduce a new orchestration framework.
 
-"NYB-DB-Release"
+6. Conversation history and data persistence
 
-Do not implement or include the "NYB-DB" branch in this workflow.
+Inspect how Assistant conversations are persisted.
 
-The integration should eventually:
+Explain:
 
-1. Connect to the configured TFS server.
-2. Discover the appropriate project and repository/source-control location.
-3. Access only "NYB-DB-Release".
-4. Discover available release-version folders dynamically.
-5. Allow the user to select a release folder.
-6. Retrieve all applicable ".sql" files from that selected folder.
-7. Preserve the original folder paths and filenames.
-8. Preserve the actual script ordering information.
-9. Return file contents and metadata to ASEA's SQL Inspector.
+- Where conversations are stored.
+- Where messages are stored.
+- How conversation IDs connect messages.
+- How Chat and Voice use the same conversation.
+- Whether transcripts are stored as normal messages.
+- Whether assistant spoken responses are stored as normal assistant messages.
+- How conversation switching works.
+- Whether simultaneous requests can mix conversation data.
+- Whether history is restored correctly after restarting ASEA.
 
-Do not hardcode release-version folders or assume that the folder structure will never change.
+Identify any differences between frontend state and persisted backend state.
 
-Do not use previous releases as historical intelligence. Each selected release must be inspected independently using its own scripts and the selected target environment.
+7. UI and UX – complete assessment
 
-The TFS integration must be read-only. ASEA must not push code, modify files, create commits, create pull requests, or perform deployments.
+I am not satisfied with the current Assistant page UI.
 
-Part 7 – Security and local-first architecture
+Inspect the actual Chat and Voice interfaces.
 
-Continue following ASEA's local-first architecture.
+I want an honest assessment of what is currently implemented.
 
-- Windows Credential Manager: Tech ID password.
-- Local configuration: non-secret Tech ID username and connection settings.
-- SQLite: application preferences, connection metadata, and job information.
-- Python backend: credential retrieval and all authenticated connection operations.
-- Angular frontend: never receives or stores the actual password.
+7.1 Overall layout
 
-Do not put credentials in logs, reports, exception traces, API responses, or debugging output.
+Explain:
 
-Make sure connection testing does not reveal secrets.
+- Header.
+- Navigation.
+- Conversation sidebar.
+- Main chat area.
+- Voice interface.
+- Investigation panel.
+- Composer.
+- Settings.
+- Responsive layout.
 
-Keep the implementation compatible with our current local web development setup and future Electron desktop application.
+Identify the actual widths, spacing, heights, alignment and layout behaviour where relevant.
 
-Also keep future server deployment in mind, but do not implement server deployment now. The architecture should allow us to introduce a secure per-user credential broker or another approved authentication approach later if the Python backend is moved to a shared server.
+7.2 Chat interface
 
-Part 8 – Testing and verification
+Inspect:
 
-After making the changes, test the complete flow.
+- Welcome screen.
+- Suggestion cards.
+- User message layout.
+- Assistant response layout.
+- Markdown rendering.
+- Code blocks.
+- Loading and progress indicators.
+- Composer.
+- Attachments, if supported.
+- Conversation menu.
+- Search.
+- Empty states.
+- Error states.
 
-Tech ID Settings
+Identify visual inconsistencies, unnecessary whitespace, oversized elements, poor alignment, weak hierarchy and confusing interactions.
 
-- Save a new Tech ID and password.
-- Verify that the username is persisted correctly.
-- Verify that the password is stored in Windows Credential Manager.
-- Reopen Settings and verify that the password is never exposed.
-- Update the credentials.
-- Verify invalid or missing input handling.
+7.3 Voice interface
 
-SQL Server
+Inspect:
 
-- Verify SQL Server obtains credentials through the common Tech ID provider.
-- Test connection.
-- Verify existing authentication and impersonation behaviour.
-- Run existing SQL Inspector connection tests.
-- Confirm no regression in Read Only and Read & Write safeguards.
+- Main voice visualisation/orb.
+- Microphone controls.
+- Listening indicator.
+- Transcript display.
+- Assistant speaking indicator.
+- Voice settings.
+- Audio device settings.
+- Error messages.
+- Investigation panel.
+- State transitions and animations.
 
-TFS
+Explain whether the UI reflects actual audio-processing states or only displays decorative animations.
 
-- Test the connection only when the required URL and connection details are provided.
-- Verify the authentication method.
-- Verify that the selected identity can read the required branch.
-- Verify that ASEA can list folders and retrieve SQL files without modifying TFS.
+Identify what makes the current Voice interface confusing or incomplete.
 
-Application-wide
+7.4 Theme and visual consistency
 
-- Search for old SQL-specific credential references.
-- Verify that no obsolete credential path is still being used.
-- Run relevant unit, integration, and frontend tests.
-- Check for migration issues and security regressions.
+Check both light and dark themes.
 
-Part 9 – Documentation
+Assess:
 
-Update the relevant development documentation and architecture documentation.
+- Backgrounds.
+- Text contrast.
+- Panel differentiation.
+- Borders.
+- Buttons.
+- Icons.
+- Typography.
+- Spacing.
+- Colours.
+- Hover and focus states.
+- Responsive behaviour.
 
-Clearly document:
+Do not modify the UI yet. Identify the specific design problems and provide concrete improvement recommendations.
 
-- The new common Tech ID section.
-- How credentials are stored.
-- How SQL Server uses the common Tech ID.
-- How TFS is expected to use the common Tech ID, subject to authentication support.
-- The TFS configuration still required from me.
-- How to test each connection.
-- Any remaining limitations or future work.
+8. Backend APIs and communication audit
 
-Do not leave contradictory documentation describing the Tech ID as a SQL Server-only credential.
+List every API endpoint, WebSocket or event channel used by the Assistant page.
 
-Execution instructions
+For each, provide:
 
-This is a significant architectural change, so work carefully.
+- Method and route.
+- Purpose.
+- Request structure.
+- Response structure.
+- Frontend caller.
+- Backend handler.
+- Whether it is actually used.
+- Whether it is working, incomplete or unused.
 
-First inspect the existing code and map the complete credential flow.
+Trace the audio transport separately.
 
-Then implement the common Tech ID Settings section and refactor SQL Server to use it.
+Check:
 
-After that, investigate and prepare the TFS integration using the common credential provider.
+- Connection establishment.
+- Authentication, if applicable.
+- Message formats.
+- Audio payload format.
+- Connection lifecycle.
+- Reconnection behaviour.
+- Timeouts.
+- Error handling.
+- Cleanup.
 
-Do not invent TFS URLs, project names, collection names, repository names, authentication methods, or permissions. I will provide the actual TFS connection URL and any additional details needed.
+Identify mismatches between Angular and Python contracts.
 
-Do not modify unrelated ASEA features.
+9. Dependencies, obsolete code and duplicate implementations
 
-Do not remove existing functionality simply to simplify the refactoring.
+Inspect the project for:
 
-When finished, provide a clear report covering:
+- Old browser microphone capture.
+- Old MediaRecorder implementation.
+- Duplicate microphone services.
+- Old STT implementations.
+- Unused TTS providers.
+- Experimental audio code.
+- Unused voice components.
+- Duplicate API endpoints.
+- Unused configuration.
+- Unused dependencies.
+- Old POC files.
+- Mock implementations.
+- Hardcoded test data.
 
-1. What was present before the change.
-2. What architecture you implemented.
-3. Which files were modified and why.
-4. How credential migration was handled.
-5. How SQL Server now uses the common Tech ID.
-6. What you discovered about TFS authentication.
-7. What information you still need from me.
-8. Tests performed and their actual results.
-9. Any remaining risks or limitations.
+Do not delete anything.
 
-Do not claim something is working unless you have actually tested it.
+Classify each item as:
+
+1. Currently used and required.
+2. Implemented but not currently connected.
+3. Planned but not implemented.
+4. Obsolete and potentially removable.
+5. Unknown – requires further investigation.
+
+Explain dependencies before recommending removal.
+
+10. Actual testing and failure diagnosis
+
+I want you to investigate why voice input, assistant processing and spoken replies are not working properly.
+
+Run safe, non-destructive diagnostic tests where possible.
+
+Do not modify data or execute write operations against connected systems.
+
+Test and report:
+
+Area| What to verify
+Angular startup| Assistant page loads without errors
+Python startup| Required backend services start
+API connectivity| Frontend can reach backend
+Microphone| Actual microphone capture works
+Audio transport| Audio reaches the processing pipeline
+VAD| Speech and silence are detected
+STT| Whisper model loads and produces a transcript
+Assistant| Transcript reaches the reasoning model
+Response| Assistant response returns correctly
+TTS| Response is converted into speech
+Playback| Audio actually plays
+Continuous listening| Listening resumes correctly
+Barge-in| TTS stops without cancelling investigation
+Conversation| Chat and Voice share the same history
+Settings| Voice selections actually affect behaviour
+
+Where a test fails, provide:
+
+- Exact failure.
+- Relevant log or error.
+- File and function responsible.
+- Root cause, if established.
+- Whether the issue is frontend, backend, model, audio device, communication or configuration related.
+
+If a test cannot be performed, clearly mark it as NOT TESTED or BLOCKED.
+
+Do not mark mocked tests as real microphone or model tests.
+
+11. Final deliverables
+
+I want the final report to be detailed enough that we can use it to plan the next development phase without asking you to repeat the investigation.
+
+Structure your response as follows:
+
+1. Executive summary.
+2. Complete Assistant page architecture.
+3. File-by-file implementation inventory.
+4. Chat functionality assessment.
+5. Voice architecture and execution flow.
+6. Audio capture assessment.
+7. VAD assessment.
+8. STT assessment.
+9. TTS assessment.
+10. Voice state and interruption assessment.
+11. Assistant reasoning and orchestration assessment.
+12. Conversation persistence assessment.
+13. API and communication inventory.
+14. UI/UX assessment.
+15. Dependencies and obsolete-code inventory.
+16. Actual test results.
+17. Current failures and root causes.
+18. Missing and incomplete functionality.
+19. Recommended architecture.
+20. Prioritised improvement plan.
+
+For the prioritised improvement plan, classify issues as:
+
+- Critical – currently prevents core Chat or Voice functionality.
+- High – important functionality is incomplete or unreliable.
+- Medium – architecture, maintainability or UX improvements.
+- Low – minor visual or optional improvements.
+
+For every issue, provide the exact relevant file paths and explain why the change is needed.
+
+Final instructions
+
+- This is an audit only. Do not modify any files.
+- Do not delete anything.
+- Do not install or upgrade packages.
+- Do not change model configurations.
+- Do not change database contents.
+- Do not implement fixes.
+- Inspect actual code instead of assuming based on previous reports.
+- Clearly separate what is implemented, what is connected, what works and what is only planned.
+- Be honest about anything you cannot verify.
+- Do not provide a generic response.
+
+I will review your complete findings first. After that, we will decide the correct architecture, UI improvements, cleanup and implementation plan together.
