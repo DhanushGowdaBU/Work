@@ -1,948 +1,300 @@
-ASEA SQL Inspector – Complete Testing Method, Validation Accuracy and Test Coverage Audit
+ASEA – Major Tech ID Credential Architecture Change and TFS Integration Preparation
 
-I want you to perform a thorough technical audit of the existing SQL Inspector testing implementation.
+We are going to make an important change to ASEA's credential management and connection architecture.
 
-This is an AUDIT-ONLY task.
+Before making changes, carefully inspect the existing implementation across the entire project. Understand how credentials are currently configured, stored, retrieved, and used by the frontend, Python backend, SQL Server connections, and other integrations.
 
-Do not modify source code, do not add tests, do not change validation logic, do not modify database schemas and do not start implementing improvements yet.
+Do not make assumptions based on filenames or previous documentation. Inspect the actual code and understand the existing implementation first.
 
-Your responsibility is to inspect the complete existing implementation and determine whether every SQL validation method is correctly implemented, correctly tested and actually performing the checks that our SQL Inspector is expected to perform.
+Part 1 – Understand the existing credential implementation
 
-I do not want a superficial audit that simply lists existing test files or reports that pytest is passing.
+Currently, ASEA has a Tech ID and password that we use to connect to SQL Server.
 
-I want you to investigate the actual behaviour of every testing and validation method.
+We normally use the same Tech ID and password to log in to Visual Studio 2022 and access our organization's TFS environment.
 
-1. Understand the SQL Inspector architecture first
+Until now, the credential handling in ASEA has been designed mainly around SQL Server. However, we now need to use the Tech ID for other integrations as well, including TFS.
 
-The SQL Inspector has two intended workflows:
+Therefore, we need to change the overall design.
 
-A. SQL Script
+First, inspect:
 
-The existing individual SQL Script Inspector.
+1. How the SQL Server Tech ID and password are currently entered in Settings.
+2. Where the Tech ID and password are stored.
+3. How Windows Credential Manager is currently used.
+4. How Python retrieves the credentials.
+5. How SQL Server connections authenticate using these credentials.
+6. Whether any part of the application assumes that these credentials are exclusively for SQL Server.
+7. Whether credentials are duplicated in different configuration files, SQLite tables, environment variables, or other locations.
+8. All frontend components, backend services, APIs, models, tests, and documentation that depend on the existing SQL-specific credential implementation.
 
-A developer can:
+Understand the complete flow before modifying anything.
 
-- Paste SQL.
-- Upload a SQL script.
-- Select a database environment.
-- Select Read Only or Read & Write mode.
-- Run validation.
-- Review errors, warnings and findings.
-- Review execution results where applicable.
-- Generate a report.
+Part 2 – Create a separate Tech ID section in Settings
 
-B. TFS Release
+We now want a dedicated Tech ID section in ASEA Settings.
 
-The new NYB-DB-Release inspection workflow.
+This must be a common credential configuration area, not a SQL Server-specific setting.
 
-It retrieves SQL scripts from a selected release-version folder in the "NYB-DB-Release" branch, validates each script, performs cross-script analysis and generates one consolidated report.
+The section should contain:
 
-Important scope restrictions:
+- Tech ID / Username
+- Password
+- Save or Update functionality
+- Connection credential status
+- Appropriate validation
+- A way to update the saved credentials
 
-- Only inspect the TFS Release functionality for "NYB-DB-Release".
-- Do not include NYB-DB.
-- Do not include NyBossDBBuildSolution.
-- Do not audit DACPAC or main database solution validation as part of this work.
-- Do not introduce historical intelligence or previous-release failure prediction.
-
-The two workflows should share the same SQL validation core wherever appropriate.
-
-2. First inspect the actual implementation
-
-Trace the complete execution path from the frontend to the backend and database.
-
-Inspect:
-
-- SQL Inspector frontend.
-- SQL validation APIs.
-- Validation job creation.
-- Background job execution.
-- T-SQL parser.
-- Static analysis.
-- Metadata discovery.
-- Object validation.
-- Data type validation.
-- Constraint validation.
-- Data impact analysis.
-- Schema probes.
-- Dependency analysis.
-- Execution safety.
-- SQL execution.
-- Error handling.
-- Post-execution verification.
-- AI review.
-- Report generation.
-- Task persistence.
-- TFS Release orchestration.
-- Release-level validation.
-- UI results and detailed findings.
-
-Inspect all relevant existing test files and identify the actual test cases.
-
-Search the repository for:
-
-- Unit tests.
-- Integration tests.
-- Scenario tests.
-- End-to-end tests.
-- Test fixtures.
-- Mock SQL responses.
-- SQL Server test database setup.
-- Test scripts.
-- Test helpers.
-- Frontend component tests.
-- API tests.
-- TFS integration tests.
-- Report-generation tests.
-
-Do not rely only on test filenames. Read the test implementations and trace which production functions they exercise.
-
-3. Audit every SQL validation method
-
-For each method below, inspect BOTH:
-
-1. The production implementation.
-2. The tests that verify that implementation.
-
-For every method, answer:
-
-- Is the functionality actually implemented?
-- Which source files implement it?
-- Which functions and classes perform the checks?
-- Is it deterministic or heuristic?
-- Does it use regex, tokenisation, AST parsing, SQL Server metadata or actual execution?
-- What inputs does it support?
-- What inputs does it fail to handle?
-- Are there tests for normal cases?
-- Are there tests for negative cases?
-- Are there tests for edge cases?
-- Are there tests for false positives?
-- Are there tests for false negatives?
-- Do tests assert the exact expected findings?
-- Do tests verify line numbers, batch numbers and affected objects?
-- Are tests exercising real production code or merely mocking the result?
-- Is the implementation genuinely reliable enough for the stated purpose?
-
-Do not mark a method as fully tested merely because one basic test exists.
-
-3.1 SQL parsing
-
-Verify support for:
-
-- SELECT.
-- INSERT VALUES.
-- INSERT SELECT.
-- UPDATE.
-- DELETE.
-- MERGE.
-- CREATE.
-- ALTER.
-- DROP.
-- EXEC and stored procedure calls.
-- CTEs.
-- Nested queries.
-- Joins.
-- Subqueries.
-- CASE expressions.
-- CAST and CONVERT.
-- Variables.
-- Temporary tables.
-- Table variables.
-- Dynamic SQL.
-- Bracketed identifiers.
-- Schema-qualified identifiers.
-- Cross-database references.
-- Comments.
-- String literals.
-- Quoted identifiers.
-- GO separators.
-- Multiple batches.
-- USE statements.
-- Nested procedure calls.
-
-Check whether statements inside comments and string literals are incorrectly interpreted as SQL operations.
-
-Check whether the parser correctly identifies line numbers, batch numbers, statement boundaries and referenced objects.
-
-Investigate whether Microsoft SQL Server ScriptDom or another reliable T-SQL parsing mechanism is used or should be evaluated.
-
-Identify exactly which SQL grammar features are unsupported.
-
-3.2 Static analysis
-
-Verify whether the implementation correctly detects:
-
-- Unbalanced parentheses.
-- Suspicious or malformed SQL.
-- Dangerous DROP operations.
-- TRUNCATE operations.
-- Unbounded UPDATE.
-- Unbounded DELETE.
-- Potentially dangerous MERGE.
-- Dynamic SQL.
-- Cross-database operations.
-- Remote references.
-- CREATE of existing objects.
-- ALTER of missing objects.
-- DROP of missing objects.
-- Suspicious deployment patterns.
-- Potentially destructive statements.
-
-Check whether the rules generate false positives.
-
-For example, an UPDATE without a literal WHERE clause is not automatically unsafe in every context. It may use an appropriate join, a controlled condition or another supported SQL pattern.
-
-Check whether the implementation understands these distinctions.
-
-3.3 Object validation
-
-Verify that ASEA correctly checks:
-
-- Database existence.
-- Schema existence.
-- Table existence.
-- Column existence.
-- View existence.
-- Stored procedure existence.
-- Function existence.
-- Trigger existence.
-- Synonyms.
-- Cross-database objects.
-- Objects created earlier in the same script.
-- Objects created by other scripts in the same release.
-
-Check whether temporary tables, table variables, CTEs, aliases and objects introduced earlier in a script are handled correctly.
-
-Very important:
-
-If metadata access is denied, ASEA must not claim that the object does not exist.
-
-It must distinguish:
-
-- Object confirmed missing.
-- Metadata access unavailable.
-- Object unresolved.
-- Object created by another script.
-- Object reference not supported by the parser.
-
-3.4 Data type validation
-
-Inspect the actual implementation carefully.
-
-Verify support for:
-
-- INSERT VALUES.
-- INSERT SELECT.
-- UPDATE assignments.
-- Column-to-column assignment.
-- CAST.
-- CONVERT.
-- Numeric precision and scale.
-- VARCHAR and NVARCHAR lengths.
-- INT and BIGINT compatibility.
-- DECIMAL and NUMERIC compatibility.
-- DATE and DATETIME conversions.
-- NULL values.
-- Variables.
-- CASE expressions.
-- Arithmetic expressions.
-- Functions.
-- Subqueries.
-- Computed expressions.
-
-Determine whether validation is regex-based, token-based, AST-based or metadata-driven.
-
-Check whether it understands SQL Server implicit conversion behaviour.
-
-Do not claim full type validation if it only checks simple INSERT VALUES patterns.
-
-Identify exactly which expressions cannot be analysed reliably.
+The password must be masked in the UI.
 
-3.5 Constraint validation
+The application must never display the actual saved password when reopening Settings. It should only show that a password is configured.
 
-Verify checks for:
+Do not expose credentials through frontend APIs, browser storage, logs, error messages, SQLite, or ordinary JSON configuration files.
 
-- NOT NULL.
-- DEFAULT constraints.
-- PRIMARY KEY.
-- FOREIGN KEY.
-- UNIQUE constraints.
-- CHECK constraints.
-- IDENTITY columns.
-- Computed columns.
-- Unique indexes.
+The frontend should communicate with the Python backend through appropriate APIs. Python should be responsible for securely storing and retrieving credentials.
 
-Test INSERT, UPDATE and MERGE scenarios where applicable.
+Credential storage
 
-Check whether a default value is correctly considered when a column is omitted.
+Use Windows Credential Manager as the secure storage mechanism for the Tech ID password.
 
-Check whether identity and computed columns are handled correctly.
+Use the existing credential-storage implementation if it is correct and reliable. Improve or refactor it where necessary.
 
-Distinguish:
+The Tech ID username can be stored as non-secret configuration, but the password must remain in Windows Credential Manager.
 
-- A structurally possible constraint violation.
-- A violation confirmed by actual database execution.
-- A condition that cannot be determined without representative data.
+Use a consistent credential identifier/service name for the common Tech ID credential. Do not create separate copies of the same password for SQL Server and TFS.
 
-3.6 Data impact analysis
+For example, the logical design should be:
 
-Check whether ASEA can identify potentially dangerous data modifications.
+- Common Tech ID username → non-secret configuration.
+- Common Tech ID password → Windows Credential Manager.
+- SQL Server → retrieves the common Tech ID credential when establishing a SQL Server connection.
+- TFS → can retrieve the common Tech ID credential when its authentication mechanism supports this credential.
 
-Inspect:
+Keep the design modular so additional integrations can reuse the same credential provider in the future.
 
-- UPDATE without a restrictive condition.
-- DELETE without a restrictive condition.
-- TRUNCATE.
-- MERGE.
-- Broad INSERT operations.
-- Cross-database modifications.
-- Large data modifications.
-- Operations affecting dependent objects.
+Part 3 – Refactor SQL Server to use the common Tech ID
 
-Determine whether the implementation can estimate the affected row count using safe read-only queries.
+After creating the common Tech ID section, update the existing SQL Server connection implementation.
 
-Check whether its estimate is reliable or only approximate.
+From now on, SQL Server must obtain its username and password through the common Tech ID credential service.
 
-Do not treat an estimated row count as an exact execution result.
+Remove the assumption that the credential belongs specifically to SQL Server.
 
-3.7 Dependency analysis
+Review and update all affected:
 
-Verify the actual dependency-analysis implementation.
+- SQL Server connection services.
+- Connection managers.
+- Authentication helpers.
+- Windows LogonUser / impersonation implementation, if applicable.
+- Connection configuration models.
+- API endpoints.
+- Settings components.
+- Validation and connection-testing flows.
+- Tests.
+- Documentation.
 
-Check:
+Preserve the existing SQL Server functionality.
 
-- Table-to-procedure dependencies.
-- Table-to-view dependencies.
-- Table-to-function dependencies.
-- Trigger dependencies.
-- Foreign-key dependencies.
-- Procedure-to-procedure dependencies.
-- Column-level dependencies.
-- Cross-database dependencies.
-- Dynamic SQL limitations.
-- Dependencies introduced by the current script.
+Important: Do not accidentally break the current SQL Server authentication behaviour, especially Windows impersonation, Trusted_Connection configuration, connection pooling restrictions, or any existing security safeguards.
 
-Inspect the use of SQL Server dependency catalog views.
+Verify how the current implementation works before deciding what needs to change.
 
-Determine whether the implementation correctly handles dependencies that SQL Server cannot resolve automatically.
+If a migration is required from the existing SQL-specific credential entry to the new common Tech ID entry, implement it safely.
 
-For every dependency, distinguish:
+Do not silently discard existing credentials. Do not require the user to re-enter credentials unnecessarily if they can be migrated securely.
 
-- Verified.
-- Partially resolved.
-- Potential.
-- Unresolved.
+After migration, there should be one common Tech ID credential source rather than separate SQL-specific and TFS-specific copies of the same password.
 
-Do not claim complete dependency analysis if the system only checks object existence.
+Part 4 – Update the overall application terminology and architecture
 
-3.8 Schema probes
+This is an application-wide change.
 
-Audit the complete LLM-proposed probe workflow.
+Search the entire ASEA codebase for references that treat the Tech ID as exclusively a SQL Server credential.
 
-Verify:
+Update names, labels, comments, configuration models, service names, API contracts, and documentation wherever appropriate.
 
-- How the LLM proposes probes.
-- How proposed SQL is parsed.
-- How read-only restrictions are enforced.
-- Whether multiple statements are rejected.
-- Whether DDL and DML are rejected.
-- Whether EXEC is rejected.
-- Whether dynamic execution is rejected.
-- Whether query timeouts are enforced.
-- Whether row limits are enforced.
-- Whether the database/environment boundary is respected.
-- Whether probe results are actually used in subsequent validation.
+For example:
 
-Attempt to identify possible bypasses in the validation logic through static inspection and safe tests.
+- SQL-specific credential settings should become common Tech ID settings.
+- SQL-specific credential storage identifiers should be replaced with common Tech ID identifiers, with a safe migration.
+- Shared credential retrieval should happen through a common credential service.
+- SQL Server-specific connection logic should remain in the SQL Server connection service.
+- TFS-specific connection logic should remain in the TFS integration service.
 
-Do not execute unsafe probes against real databases.
+Do not rename unrelated SQL Server configuration or connection settings. Only change terminology that incorrectly identifies the shared Tech ID as SQL-only.
 
-Check whether probes are genuinely useful and provide evidence for findings rather than simply generating additional queries.
+Maintain clear separation between:
 
-3.9 Permission validation
+1. Credential management.
+2. SQL Server connection management.
+3. TFS connection management.
+4. Other future integration connections.
 
-Determine what permission checks actually exist.
+The common credential must not mean that every integration automatically uses the same authentication method. Each integration must use the authentication mechanism supported by that system.
 
-Inspect whether the system can verify:
+Part 5 – TFS connection research and implementation preparation
 
-- Relevant database roles.
-- Object permissions.
-- EXECUTE permissions.
-- SELECT permissions.
-- INSERT permissions.
-- UPDATE permissions.
-- DELETE permissions.
-- CREATE and ALTER permissions where relevant.
+We also need to integrate TFS into ASEA's SQL Script Inspector.
 
-Check whether permission analysis is available in the current environment.
+Our current workflow is:
 
-If not implemented, clearly report it as missing.
+1. We open Visual Studio 2022.
+2. We connect using our organization's Tech ID and password.
+3. We access TFS.
+4. We navigate to the "NYB-DB-Release" branch.
+5. Inside that branch, we have release-version folders containing SQL scripts.
 
-Do not assume that a script is executable just because the current metadata connection can read the database.
+We want ASEA to connect to the same TFS environment and retrieve the required SQL scripts automatically.
 
-Distinguish permissions available to the validation identity from permissions available to the eventual deployment identity.
+I will provide the actual TFS connection URL and any additional connection information separately.
 
-3.10 Environment compatibility
+For now, inspect the existing TFS implementation and determine the correct approach.
 
-Verify whether the selected environment is used consistently throughout the validation.
+Investigate:
 
-Check:
+- Existing "integrations/tfs/adapter.py" and related code.
+- Existing TFS connection configuration.
+- Existing "TFS_PAT" or other authentication handling.
+- Whether the existing adapter supports Git, TFVC, or both.
+- How Visual Studio 2022 authenticates to our TFS environment.
+- Whether the same Tech ID and password can be used by ASEA.
+- Whether our TFS server supports Windows Integrated Authentication, username/password authentication, or another approved mechanism.
+- Whether the server exposes the required REST APIs.
+- Which API version is compatible with our on-premises TFS/Azure DevOps Server version.
+- How ASEA should authenticate, discover branches/folders, list files, and retrieve SQL file contents.
 
-- Correct SQL Server connection.
-- Correct database.
-- Correct schema metadata.
-- Correct SQL Server version.
-- Correct database compatibility level.
-- Environment-specific object differences.
-- Environment-specific permissions.
-- Environment-specific configuration.
+Do not assume that a SQL Server Tech ID automatically has TFS access. Verify whether the identity has the required TFS permissions.
 
-Verify that the UI and backend agree on supported environments.
+Important credential distinction
 
-Check that TCOE Read Only is enforced on the server, not merely hidden in the frontend.
+The common Tech ID credential should be available to the TFS integration through the shared credential provider.
 
-3.11 Execution testing
+However, TFS must use it only if the actual TFS authentication mechanism supports it.
 
-Inspect Read Only and Read & Write separately.
+If TFS requires a different authentication method, explain exactly what is required and why. Do not create an unnecessary second credential configuration or duplicate the password.
 
-Read Only must not execute user-supplied modification scripts.
+Do not hardcode the TFS URL. Make it configurable so I can provide the URL later.
 
-Read & Write must follow the existing safety and approval controls.
+Part 6 – TFS scope and permissions
 
-Inspect:
+For this integration, the required scope is strictly:
 
-- Connection creation.
-- Authentication and impersonation.
-- GO batch execution.
-- Commit behaviour.
-- Rollback behaviour.
-- Connection timeouts.
-- Command timeouts.
-- Lock timeout.
-- Cancellation.
-- Connection loss.
-- Partial execution.
-- SQL error handling.
-- TCOE restrictions.
-- Permission enforcement.
+"NYB-DB-Release"
 
-Specifically verify whether each GO batch is committed independently.
+Do not implement or include the "NYB-DB" branch in this workflow.
 
-If an earlier batch commits and a later batch fails, ensure the result clearly reports partial execution.
+The integration should eventually:
 
-Do not assume that wrapping all SQL scripts in a transaction is safe.
+1. Connect to the configured TFS server.
+2. Discover the appropriate project and repository/source-control location.
+3. Access only "NYB-DB-Release".
+4. Discover available release-version folders dynamically.
+5. Allow the user to select a release folder.
+6. Retrieve all applicable ".sql" files from that selected folder.
+7. Preserve the original folder paths and filenames.
+8. Preserve the actual script ordering information.
+9. Return file contents and metadata to ASEA's SQL Inspector.
 
-Determine whether execution tests use isolated test databases or real shared environments.
+Do not hardcode release-version folders or assume that the folder structure will never change.
 
-Do not perform destructive tests against real TCOE, QA or production databases.
+Do not use previous releases as historical intelligence. Each selected release must be inspected independently using its own scripts and the selected target environment.
 
-3.12 Post-execution verification
+The TFS integration must be read-only. ASEA must not push code, modify files, create commits, create pull requests, or perform deployments.
 
-Check whether the system verifies actual changes.
+Part 7 – Security and local-first architecture
 
-Inspect:
+Continue following ASEA's local-first architecture.
 
-- Before-and-after row counts.
-- Schema changes.
-- Object creation.
-- Object modification.
-- Column changes.
-- Constraint changes.
-- Index changes.
-- Expected data changes.
-- Execution output.
+- Windows Credential Manager: Tech ID password.
+- Local configuration: non-secret Tech ID username and connection settings.
+- SQLite: application preferences, connection metadata, and job information.
+- Python backend: credential retrieval and all authenticated connection operations.
+- Angular frontend: never receives or stores the actual password.
 
-Determine which checks are actually implemented and which are only reported.
+Do not put credentials in logs, reports, exception traces, API responses, or debugging output.
 
-Check whether row counts alone are being treated as proof of correctness.
+Make sure connection testing does not reveal secrets.
 
-Identify where expected-result assertions are needed.
+Keep the implementation compatible with our current local web development setup and future Electron desktop application.
 
-3.13 Error diagnostics
+Also keep future server deployment in mind, but do not implement server deployment now. The architecture should allow us to introduce a secure per-user credential broker or another approved authentication approach later if the Python backend is moved to a shared server.
 
-Verify whether ASEA captures:
+Part 8 – Testing and verification
 
-- SQL error number.
-- Error message.
-- Line number.
-- Batch number.
-- Script filename.
-- Object name.
-- SQL statement.
-- Root-cause explanation.
-- Suggested correction.
+After making the changes, test the complete flow.
 
-Check whether the line number refers to the original script or only the current batch.
+Tech ID Settings
 
-Verify diagnostics for:
+- Save a new Tech ID and password.
+- Verify that the username is persisted correctly.
+- Verify that the password is stored in Windows Credential Manager.
+- Reopen Settings and verify that the password is never exposed.
+- Update the credentials.
+- Verify invalid or missing input handling.
 
-- Parser errors.
-- SQL Server errors.
-- Connection failures.
-- Permission failures.
-- Timeout errors.
-- Cancellation.
-- Partial execution.
-- Metadata retrieval failures.
+SQL Server
 
-Check that the UI displays the same error details that the backend records.
+- Verify SQL Server obtains credentials through the common Tech ID provider.
+- Test connection.
+- Verify existing authentication and impersonation behaviour.
+- Run existing SQL Inspector connection tests.
+- Confirm no regression in Read Only and Read & Write safeguards.
 
-3.14 AI review
+TFS
 
-Verify both LLM phases.
+- Test the connection only when the required URL and connection details are provided.
+- Verify the authentication method.
+- Verify that the selected identity can read the required branch.
+- Verify that ASEA can list folders and retrieve SQL files without modifying TFS.
 
-Phase 1: Schema Probe Review.
+Application-wide
 
-Phase 2: Senior DBA Review.
+- Search for old SQL-specific credential references.
+- Verify that no obsolete credential path is still being used.
+- Run relevant unit, integration, and frontend tests.
+- Check for migration issues and security regressions.
 
-Check:
+Part 9 – Documentation
 
-- Model selection.
-- Prompt context.
-- Evidence supplied.
-- Token limits.
-- JSON validation.
-- Retry behaviour.
-- Invalid response handling.
-- Timeout handling.
-- Missing model behaviour.
-- AI findings classification.
-- Severity restrictions.
+Update the relevant development documentation and architecture documentation.
 
-Verify that AI findings cannot:
+Clearly document:
 
-- Override deterministic failures.
-- Turn a failed script into a passed script.
-- Claim database evidence that was never collected.
-- Execute arbitrary SQL.
-- Bypass the read-only probe restrictions.
+- The new common Tech ID section.
+- How credentials are stored.
+- How SQL Server uses the common Tech ID.
+- How TFS is expected to use the common Tech ID, subject to authentication support.
+- The TFS configuration still required from me.
+- How to test each connection.
+- Any remaining limitations or future work.
 
-Check whether AI output is genuinely useful and sufficiently grounded in evidence.
+Do not leave contradictory documentation describing the Tech ID as a SQL Server-only credential.
 
----
+Execution instructions
 
-4. Audit the complete testing infrastructure
+This is a significant architectural change, so work carefully.
 
-I want you to examine testing at four levels.
+First inspect the existing code and map the complete credential flow.
 
-4.1 Unit testing
+Then implement the common Tech ID Settings section and refactor SQL Server to use it.
 
-For every validation rule, check whether there are isolated tests for:
+After that, investigate and prepare the TFS integration using the common credential provider.
 
-- Correct valid input.
-- Incorrect input.
-- Boundary cases.
-- Complex input.
-- False positives.
-- False negatives.
-- Unsupported syntax.
+Do not invent TFS URLs, project names, collection names, repository names, authentication methods, or permissions. I will provide the actual TFS connection URL and any additional details needed.
 
-Inspect the assertions.
+Do not modify unrelated ASEA features.
 
-A test that only checks "result is not None" is insufficient for a validation rule.
+Do not remove existing functionality simply to simplify the refactoring.
 
-The tests should verify the actual finding category, severity, location and expected result.
+When finished, provide a clear report covering:
 
-4.2 Integration testing
+1. What was present before the change.
+2. What architecture you implemented.
+3. Which files were modified and why.
+4. How credential migration was handled.
+5. How SQL Server now uses the common Tech ID.
+6. What you discovered about TFS authentication.
+7. What information you still need from me.
+8. Tests performed and their actual results.
+9. Any remaining risks or limitations.
 
-Check whether the following work together:
-
-- Parser and validation engine.
-- Validation engine and SQL Server metadata.
-- SQL Server connection and impersonation.
-- Schema probes and read-only execution.
-- LLM gateway and AI review.
-- API and background job runner.
-- Database persistence and job status.
-- PDF generation and stored findings.
-- TFS retrieval and release orchestration.
-
-Determine which tests use mocks and which use real integration infrastructure.
-
-Mocks are useful for unit tests but should not replace all integration testing.
-
-4.3 Scenario testing
-
-Check whether realistic multi-feature SQL scripts are tested.
-
-Examples:
-
-Scenario A:
-A valid CREATE TABLE followed by a valid INSERT.
-
-Scenario B:
-A stored procedure references a missing table.
-
-Scenario C:
-A procedure references a missing column.
-
-Scenario D:
-A script inserts an incompatible data type.
-
-Scenario E:
-A script violates a NOT NULL or foreign-key constraint.
-
-Scenario F:
-A script creates an object that already exists.
-
-Scenario G:
-A script modifies a table used by several procedures.
-
-Scenario H:
-A script contains dynamic SQL.
-
-Scenario I:
-A script contains multiple GO batches and a later batch fails.
-
-Scenario J:
-A script contains destructive operations.
-
-Scenario K:
-A script contains temporary tables and CTEs.
-
-Scenario L:
-A script has a dependency that is resolved by another script in the same release.
-
-Scenario M:
-Metadata permissions are insufficient.
-
-Scenario N:
-The selected environment has a different schema from another environment.
-
-Scenario O:
-The AI suggests an unsafe probe and it is correctly rejected.
-
-Scenario P:
-The SQL script executes successfully but produces an unexpected schema or data result.
-
-For every scenario, verify the expected outcome and whether it is covered by an actual automated test.
-
-4.4 End-to-end testing
-
-Check whether the real UI workflow is tested:
-
-Individual SQL Script:
-
-- Open SQL Inspector.
-- Paste SQL.
-- Upload SQL.
-- Select environment.
-- Select mode.
-- Submit validation.
-- View progress.
-- View findings.
-- View logs.
-- Generate report.
-
-TFS Release:
-
-- Open TFS Release tab.
-- Connect to TFS.
-- Retrieve available release versions.
-- Select a release.
-- Retrieve scripts.
-- Start inspection.
-- View progress.
-- View passed and failed scripts.
-- Click a failed script.
-- Inspect detailed reasons.
-- Open a passed script.
-- Download consolidated report.
-
-Check whether frontend tests verify actual API responses and error states.
-
-Do not consider a page-rendering test sufficient for end-to-end coverage.
-
----
-
-5. Audit the new TFS Release validation separately
-
-The TFS Release feature must inspect only "NYB-DB-Release".
-
-Verify that the following tests exist and genuinely work.
-
-TFS retrieval tests
-
-- Discover release-version folders dynamically.
-- Retrieve only the selected release folder.
-- Retrieve all applicable SQL scripts.
-- Preserve repository paths.
-- Calculate content hashes.
-- Handle pagination.
-- Handle inaccessible scripts.
-- Handle deleted or renamed files.
-- Handle non-SQL files.
-- Handle inconsistent filename conventions.
-- Handle TFS connection failure.
-
-Filename analysis tests
-
-- Extract sequence prefix.
-- Extract Jira ID.
-- Extract description.
-- Handle multiple naming conventions.
-- Handle missing Jira IDs.
-- Handle filenames without sequence numbers.
-
-Release-level validation tests
-
-- Validate every script.
-- Detect exact duplicate scripts.
-- Detect duplicate object creation.
-- Detect conflicting changes.
-- Detect missing prerequisites.
-- Detect cross-script dependencies.
-- Detect ordering conflicts where order is known.
-- Avoid false missing-object findings when another script creates the object.
-- Handle unresolved dependencies honestly.
-
-Consolidated report tests
-
-Verify:
-
-- Every script appears in the report.
-- Passed scripts are correctly counted.
-- Failed scripts are correctly counted.
-- Warnings are separate.
-- Inaccessible scripts are not silently omitted.
-- Incomplete inspection is not marked passed.
-- Detailed findings are linked to the correct script.
-- The PDF matches the UI.
-- Re-running an inspection does not silently overwrite an earlier report.
-
-Detailed failed-script UI tests
-
-Verify that clicking a failed script displays:
-
-- Filename.
-- Path.
-- Jira ID.
-- Validation status.
-- Exact failure reason.
-- Line number.
-- Batch number.
-- SQL statement or excerpt.
-- Database evidence.
-- Affected object.
-- Suggested correction.
-- Finding source.
-- Confidence.
-
-Verify that clicking a passed script displays what was actually checked.
-
----
-
-6. Verify test quality, not just test quantity
-
-For each existing test, evaluate:
-
-1. Does it exercise real production logic?
-2. Does it assert the correct outcome?
-3. Does it validate the correct severity?
-4. Does it check the exact line and batch?
-5. Does it verify the affected object?
-6. Does it test edge cases?
-7. Does it test false positives?
-8. Does it test false negatives?
-9. Does it use reliable fixtures?
-10. Does it clean up test data?
-11. Is it deterministic?
-12. Does it avoid relying on production or shared database data?
-13. Does it verify error handling?
-14. Does it verify partial failure?
-15. Does it test security restrictions?
-
-Identify tests that pass without meaningfully testing the feature.
-
-Identify tests that are overly mocked.
-
-Identify missing assertions.
-
-Identify test fixtures that do not represent real T-SQL behaviour.
-
-If possible, inspect test coverage reports and mutation-testing support, but do not treat line coverage as proof of correctness.
-
----
-
-7. Required audit output
-
-I want a detailed report with the following sections.
-
-Section A – Architecture and implementation map
-
-List the actual files and functions implementing each validation method.
-
-Show the execution flow from frontend request to final result.
-
-Section B – Testing coverage matrix
-
-Create a table:
-
-Validation method| Implemented?| Correctly implemented?| Automated tests?| Test quality| Missing scenarios
-
-Use these statuses:
-
-- Fully implemented and verified.
-- Implemented but partially verified.
-- Partially implemented.
-- Implemented but insufficiently tested.
-- Not implemented.
-- Unable to verify.
-
-Do not use "Fully implemented and verified" without strong evidence.
-
-Section C – Detailed test inventory
-
-For every existing test file, list:
-
-- Test name.
-- Production function tested.
-- Test input.
-- Expected output.
-- Assertions.
-- Whether it genuinely verifies the intended behaviour.
-- Missing edge cases.
-
-Section D – Incorrect or unreliable validation
-
-Identify:
-
-- Regex-based limitations.
-- Incomplete SQL grammar handling.
-- Incorrect assumptions.
-- False-positive risks.
-- False-negative risks.
-- Inaccurate object validation.
-- Weak data type inference.
-- Incomplete constraint checking.
-- Incomplete dependency detection.
-- Metadata permission problems.
-- Unsafe probe risks.
-- Execution safety gaps.
-- Inaccurate result reporting.
-
-Provide concrete source-code evidence.
-
-Section E – Missing test scenarios
-
-Create a prioritised list of missing tests.
-
-For each test, specify:
-
-- Test name.
-- Purpose.
-- SQL input or scenario.
-- Test setup.
-- Expected result.
-- Expected severity.
-- Expected line/batch.
-- Relevant production function.
-
-Section F – TFS Release test coverage
-
-Provide a separate coverage matrix for:
-
-- TFS retrieval.
-- Release selection.
-- Filename parsing.
-- Script manifest.
-- Individual script validation.
-- Cross-script dependencies.
-- Ordering.
-- Environment compatibility.
-- Consolidated reporting.
-- Detailed failed-script UI.
-- Incomplete inspections.
-- Re-run behaviour.
-
-Section G – Overall quality assessment
-
-Give separate assessments for:
-
-- SQL parser reliability.
-- Static analysis.
-- Object validation.
-- Data type validation.
-- Constraint validation.
-- Dependency analysis.
-- Metadata discovery.
-- Schema probes.
-- AI review.
-- Execution safety.
-- Post-execution verification.
-- Reporting.
-- TFS Release validation.
-- Automated test coverage.
-
-Use a clearly explained rating such as:
-
-- Strong.
-- Good.
-- Needs improvement.
-- Weak.
-- Missing.
-
-Do not invent numeric percentages without measured evidence.
-
-Section H – Prioritised improvement plan
-
-Divide improvements into:
-
-Priority 1:
-Incorrect or unsafe behaviour that must be fixed.
-
-Priority 2:
-Important missing validation functionality.
-
-Priority 3:
-Missing unit, integration and scenario tests.
-
-Priority 4:
-Advanced testing and validation capabilities.
-
-For each item, include:
-
-- Current implementation.
-- Problem.
-- Proposed correction.
-- Relevant files.
-- Required tests.
-- Dependencies.
-
-Section I – Final recommendation
-
-Answer these questions clearly:
-
-1. Can developers currently trust the existing individual SQL Inspector results?
-2. Which validation methods are genuinely reliable?
-3. Which methods are only partially implemented?
-4. Which methods need stronger testing?
-5. What important SQL errors can ASEA currently miss?
-6. What incorrect findings can ASEA currently generate?
-7. Are the existing tests sufficient?
-8. What must be fixed before relying on the TFS Release Inspector?
-9. What must be tested before calling a complete release inspection successful?
-10. What should be the next implementation phase?
-
-8. Important restrictions
-
-- Audit only. Do not modify code.
-- Do not assume tests pass without running them.
-- Do not claim coverage based on filenames.
-- Do not fabricate source-code evidence.
-- Do not invent test results.
-- Do not use production databases for destructive tests.
-- Do not weaken validation rules.
-- Do not treat AI output as authoritative.
-- Do not treat static analysis as execution testing.
-- Do not treat successful execution as proof of business correctness.
-- Do not treat missing metadata permission as a missing object.
-- Do not mark incomplete inspection as passed.
-- Do not implement NYB-DB functionality.
-- Do not add historical intelligence.
-
-If a test cannot be executed because SQL Server, TFS, credentials, an LLM or other infrastructure is unavailable, identify the limitation and inspect the code statically. Clearly distinguish static code review from an executed test.
-
-The final result must be evidence-based and detailed enough that we can use it to plan the next SQL Inspector improvement phase without guessing.
-
-Again: FIRST AUDIT EVERYTHING. DO NOT IMPLEMENT OR MODIFY ANYTHING.
+Do not claim something is working unless you have actually tested it.
