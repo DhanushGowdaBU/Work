@@ -1,1729 +1,910 @@
-ASEA Assistant – Complete UI/UX Redesign and Desktop Experience Design
+ASEA – Complete Voice Technology, Speech Model and Artifactory Discovery
 
-1. Objective
+Objective
 
-I want to redesign the entire ASEA Assistant experience in my existing NYBOSS ASEA application.
+We need to finalise the voice technology for ASEA.
 
-We have already discussed and finalised the UI/UX direction. I want you to understand the design completely and translate it into a detailed, implementation-ready design specification.
+Before implementing or replacing any speech model, thoroughly investigate the existing ASEA voice architecture and search the entire accessible BNP internal Artifactory for speech recognition models, speech synthesis models, VAD models, voice packages and their dependencies.
 
-This is NOT a request to immediately modify the Angular components or implement the redesign.
+Do not limit the search to the repositories or package names investigated previously.
 
-First:
+We need to identify the best available technologies for:
 
-1. Inspect the existing ASEA Assistant implementation.
-2. Understand the existing ASEA application shell and navigation.
-3. Understand the Chat and Voice implementations.
-4. Understand the Electron desktop architecture and Python backend.
-5. Understand the current conversation, task, event, source, permission and voice systems.
-6. Compare the existing implementation against the requirements below.
-7. Prepare the complete design using all THREE representations described in this prompt.
-8. Identify implementation dependencies, missing functionality, technical risks and existing bugs.
-9. Present the complete design for review before making any code changes.
+1. Speech-to-text (STT).
+2. Voice Activity Detection (VAD).
+3. Text-to-speech (TTS).
+4. Natural-sounding English voices.
+5. Live transcription and streaming.
+6. Voice interruption and barge-in.
+7. Future desktop distribution and central server deployment.
 
-The final design must be practical, technically achievable and compatible with the existing ASEA desktop application.
+The final objective is to make ASEA sound and behave like a natural desktop AI assistant, not a basic speech-to-text application.
 
-Do not create a completely separate application or replace the existing ASEA shell.
+Important: This task is initially a READ-ONLY investigation. Do not modify application files, install new packages, replace models or change the existing working voice implementation. First produce the complete evidence-based report and implementation plan.
 
 ---
 
-2. Mandatory design deliverables
+PART 1 – INSPECT THE EXISTING ASEA VOICE IMPLEMENTATION
 
-For EVERY major screen, section and important interaction, provide all three of the following.
+Inspect the actual repository and identify every component involved in voice.
 
-Deliverable 1 – Mermaid diagrams
+Do not rely on earlier reports without verifying the current code.
 
-Create Mermaid diagrams showing:
+Inspect:
 
-- Overall application layout.
-- Component relationships.
-- Navigation and screen transitions.
-- Chat and Voice switching.
-- Right-side panel behaviour.
-- Tasks and History tab switching.
-- Task lifecycle and parallel execution.
-- Voice state transitions.
-- Microphone interruption and barge-in.
-- Pause, mute, resume and stop behaviour.
-- Shared conversation and context flow.
-- Source selection and permission flow.
-- Desktop audio architecture.
+- Electron main process.
+- Electron preload.
+- Angular voice UI.
+- Voice settings and voice selection.
+- Python audio service.
+- Microphone capture implementation.
+- Audio device enumeration and selection.
+- Audio buffering and resampling.
+- VAD implementation.
+- Whisper integration.
+- STT provider abstraction, if present.
+- TTS implementation.
+- Browser speechSynthesis fallback.
+- Audio playback.
+- Conversation integration.
+- Voice state management.
+- Barge-in/interruption logic.
+- WebSocket or streaming communication.
+- Audio bridge and startup scripts.
+- Model-loading logic.
+- Existing model cache directories.
+- Error handling and logging.
 
-Use suitable Mermaid diagram types:
+Identify:
 
-- "flowchart"
-- "stateDiagram-v2"
-- "sequenceDiagram"
-- "block-beta" only if supported and useful.
+1. Which process captures the microphone?
+2. Which process performs STT?
+3. Which process generates speech?
+4. Where are the models loaded from?
+5. Are models loaded once or repeatedly?
+6. How does audio reach the assistant?
+7. How are transcripts added to the current conversation?
+8. How are spoken responses generated?
+9. What happens if a user interrupts ASEA?
+10. Does stopping speech accidentally cancel the investigation?
+11. Can Chat and Voice share the same conversation context?
+12. Which components currently work and which are incomplete?
 
-Keep diagrams readable. Break large diagrams into smaller, logically separated diagrams.
+Produce an existing voice architecture diagram.
 
-Deliverable 2 – Raw UI wireframes
-
-Create actual text-based screen wireframes.
-
-Do not merely describe a design using a few boxes.
-
-Show the exact placement and hierarchy of:
-
-- Existing ASEA navigation.
-- Assistant header.
-- Chat/Voice switch.
-- Model selector.
-- Sources selector.
-- Right panel toggle.
-- Chat messages.
-- Welcome suggestions.
-- Message composer.
-- Voice celestial visual.
-- Live transcription.
-- Voice controls.
-- Tasks panel.
-- History panel.
-- Voice selection.
-- Voice settings.
-- Permission dialogs.
-- Loading, empty, error and unavailable states.
-
-Use ASCII wireframes or another readable raw layout format.
-
-Show the complete desktop screen, not only isolated components.
-
-For important sections, show both:
-
-- Panel visible.
-- Panel hidden.
-
-Also show the screen when a conversation is active, not just the welcome screen.
-
-Deliverable 3 – Detailed written design explanation
-
-Explain every part in plain, detailed language.
-
-For each component explain:
-
-- What it is.
-- Where it appears.
-- Why it is there.
-- How it looks.
-- What happens when the user clicks it.
-- What happens when the application is loading.
-- What happens when something fails.
-- How it behaves during an active investigation.
-- How it behaves when the user switches between Chat and Voice.
-- How it behaves when the right panel is hidden.
-- What backend data or events it depends on.
-
-Do not skip details by saying "implement similarly" or "use the existing design".
-
-I want a complete specification that another developer can follow without guessing.
+Do not remove existing functionality.
 
 ---
 
-3. First inspect the existing application
+PART 2 – SEARCH THE ENTIRE INTERNAL ARTIFACTORY
 
-Before preparing the design, inspect the existing codebase.
+This is one of the most important requirements.
 
-The project contains:
+Perform a comprehensive search across all accessible Artifactory repositories, not just the previously identified PyPI-local, PyPI-remote or generic repositories.
 
-- Existing ASEA application shell.
-- Angular frontend.
-- Python/FastAPI backend.
-- ASEA Assistant Chat page.
-- ASEA Assistant Voice page.
-- Assistant orchestration and specialist workers.
-- Conversation persistence.
-- Task and investigation events.
-- Sources and connectors.
-- Local-file permissions.
-- Voice services and audio bridge.
-- Electron desktop wrapper.
+First discover:
 
-Inspect the actual implementation and identify:
+- All accessible local repositories.
+- All accessible remote repositories.
+- All accessible virtual repositories.
+- Repository types.
+- Repository contents and search capabilities.
+- Any relevant model or binary repositories.
+- Any internal repositories containing third-party ML assets.
+- Any repositories containing application-specific bundled models.
 
-1. Existing shell layout and navigation components.
-2. Existing Assistant Chat components.
-3. Existing Voice components.
-4. Existing shared Assistant services.
-5. Existing Tasks/Investigation panel.
-6. Existing conversation history implementation.
-7. Existing model selector.
-8. Existing source selector.
-9. Existing backend task events and event streaming.
-10. Existing voice capture, STT and TTS services.
-11. Existing Electron main and preload processes.
-12. Existing Python audio bridge and voice pipeline.
-13. Existing desktop window sizing and layout constraints.
-14. Existing settings and persistence mechanisms.
+Use the approved Artifactory APIs and search methods available to your account.
 
-Use actual file paths, component names, services, APIs, event names and functions.
+Previously, the AQL search endpoint returned HTTP 415, but the GET endpoint "/api/search/artifact?name=" was successful for substring searches.
 
-Do not invent components or backend capabilities.
+Re-evaluate the available search APIs. If AQL is unavailable, use permitted alternative methods such as:
 
-If something does not exist, identify it as a missing implementation requirement.
+- Artifact name searches.
+- Repository-by-repository searches.
+- Folder and path listings.
+- Recursive searches where supported.
+- Filename and extension searches.
+- Metadata searches.
+- Model-specific keyword searches.
 
-Do not change files during this design phase.
+Do not stop after one unsuccessful search method.
+
+Do not assume that an artifact is unavailable just because it was not found in one repository.
+
+Do not access restricted repositories or attempt to bypass permissions.
+
+Do not expose Artifactory credentials, authentication tokens or internal secrets in the report or logs.
+
+Search categories
+
+Search for the following technologies and their related artifacts.
+
+A. STT / Speech recognition
+
+Search for:
+
+- Whisper.
+- Whisper-small, base, medium, large and turbo.
+- Faster-Whisper.
+- CTranslate2 Whisper models.
+- Vosk.
+- sherpa-onnx.
+- Kaldi.
+- Moonshine.
+- SenseVoice.
+- Zipformer.
+- Paraformer.
+- Wav2Vec2.
+- WavLM.
+- NVIDIA NeMo ASR.
+- Other offline and streaming speech recognition models.
+
+Also search for model names and files rather than just package names.
+
+B. VAD / Voice activity detection
+
+Search for:
+
+- Silero VAD.
+- WebRTC VAD.
+- webrtcvad-wheels.
+- ONNX VAD models.
+- sherpa-onnx VAD.
+- Other lightweight voice activity detection models.
+
+C. TTS / Text-to-speech
+
+Search comprehensively for:
+
+- Piper.
+- Piper voice models.
+- sherpa-onnx TTS.
+- VITS.
+- Kokoro.
+- Coqui TTS / XTTS.
+- StyleTTS2.
+- MeloTTS.
+- SpeechT5.
+- OpenVoice.
+- Parler-TTS.
+- Matcha-TTS.
+- FastSpeech.
+- Tacotron.
+- Other compatible offline neural TTS engines.
+
+Investigate whether any suitable models are available in ONNX, PyTorch or another compatible format.
+
+Do not assume that every package supports Windows or Python 3.13.
+
+D. Audio processing and dependencies
+
+Search for:
+
+- sounddevice.
+- PyAudio.
+- PortAudio.
+- ONNX Runtime.
+- PyTorch.
+- torchaudio.
+- NumPy.
+- SciPy.
+- soundfile.
+- librosa.
+- FFmpeg.
+- imageio-ffmpeg.
+- Audio resampling libraries.
+- Audio playback libraries.
+- Other native dependencies.
+
+E. Model and artifact file extensions
+
+Search for relevant files including:
+
+- ".onnx"
+- ".onnx.json"
+- ".pt"
+- ".pth"
+- ".bin"
+- ".safetensors"
+- ".model"
+- ".tflite"
+- ".pb"
+- ".zip"
+- ".tar"
+- ".tar.gz"
+- ".7z"
+- ".json"
+- ".yaml"
+- ".yml"
+- ".tokens"
+- ".txt"
+- ".wav"
+
+Also inspect directories containing multiple related model files.
+
+A TTS model may require an ONNX file, configuration JSON, speaker metadata and other assets. Finding only one of these does not mean the voice is usable.
+
+Search result requirements
+
+For every relevant artifact, report:
+
+Field| Required information
+Repository| Exact repository name
+Artifact| Exact artifact name
+Path| Complete Artifactory path
+Version| Exact version
+Type| Package, model, archive, configuration or dependency
+Size| Actual size
+Checksum| SHA-256 where available
+Platform| Windows compatibility
+Runtime| Python/runtime requirements
+Dependencies| Required packages and native libraries
+Completeness| Whether all required model files exist
+Access| Whether the current account can actually retrieve it
+Evidence| Exact API/search result or successful retrieval
+
+For large artifacts, first establish metadata and size before downloading.
+
+Do not download every large model indiscriminately.
+
+Prioritise the best candidates and verify their complete dependencies.
 
 ---
 
-4. Overall ASEA Assistant application layout
+PART 3 – VERIFY PREVIOUSLY IDENTIFIED MODELS
 
-This is the final approved layout.
+Recheck the following findings rather than accepting them blindly.
 
-The existing ASEA application shell must remain.
+Whisper-small
 
-When the user clicks ASEA Assistant in the existing left navigation, the Assistant must open inside the existing application content area.
+Previously identified:
 
-Do not make the Assistant replace the entire ASEA shell.
+- Repository: "m2cplay".
+- Path: "dev/record2doc/models/whisper/small.pt".
+- Approximate size: 461 MB.
+- Previously reported as available for local Whisper transcription.
 
-There must be three distinct layout regions:
+Verify:
 
-1. Existing left ASEA navigation.
-2. Central Assistant workspace.
-3. Right-side Assistant workspace panel.
+1. Does the exact file still exist?
+2. Can the current account download it?
+3. What is its actual size?
+4. What is its SHA-256 checksum?
+5. Is it the expected official Whisper-small checkpoint?
+6. Is the installed Whisper package compatible with it?
+7. Does it load successfully using the current Python environment?
+8. Does offline transcription work?
+9. How much RAM does it consume?
+10. How long does transcription take for 5-, 10- and 30-second samples?
+11. Can it support the required chunk-based near-real-time experience?
 
-4.1 Overall layout
+Do not describe chunked Whisper transcription as native streaming.
 
-The layout must be:
+Vosk
 
-+--------------------------------------------------------------------------------+
-|                         EXISTING ASEA APPLICATION                              |
-+--------------------+-----------------------------------+-----------------------+
-|                    |                                   |                       |
-|   ASEA NAVIGATION  |       ASEA ASSISTANT               |   WORKSPACE PANEL     |
-|                    |                                   |                       |
-|   Dashboard        |   ASEA Assistant                  |   Tasks | History     |
-|   Tasks            |                                   |                       |
-|   Code Reviewer    |        Chat       Voice           |   Live activity       |
-|   PR & SonarQube   |                                   |                       |
-|   SQL Inspector    |   Model selector   Sources        |   Current tasks       |
-|   Verity           |                                   |                       |
-|   ASEA Assistant   |                                   |   Task details        |
-|                    |                                   |                       |
-|                    |       MAIN CONTENT                |                       |
-|                    |                                   |                       |
-|                    |                                   |                       |
-|   Settings         |       CHAT / VOICE UI              |                       |
-|                    |                                   |                       |
-|                    |       MESSAGE / CONTROLS          |                       |
-+--------------------+-----------------------------------+-----------------------+
+Previously identified:
 
-The right-side panel must be a real layout column.
+- Vosk Windows package version 0.3.45.
+- "vosk-model-en-us-0.42-gigaspeech" archive in the "risknav" generic repository.
 
-It must NOT be:
+Verify:
 
-- An overlay.
-- A floating card covering the chat.
-- A modal.
-- A fixed-position element covering the main workspace.
-- A second application window.
+1. Exact archive path.
+2. Archive size and checksum.
+3. Model completeness.
+4. Whether it is the native Vosk format or an ONNX-exported model.
+5. Compatible Python package/runtime.
+6. Whether the model loads and transcribes offline.
+7. Whether it produces partial and final results during actual streaming.
+8. CPU and memory consumption.
+9. Recognition accuracy.
 
-When the panel is visible, the central Assistant workspace must use the remaining available width.
+Also search for other English models, especially Indian English if available.
 
-When hidden, the central workspace must expand smoothly.
+Faster-Whisper
 
-4.2 Suggested dimensions
+Previously identified:
 
-Use these as starting design targets, not inflexible hard-coded values:
+- Python package 1.2.1.
+- Possible model cache under an internal Hugging Face mirror.
 
-- Existing ASEA navigation: preserve its current width and collapse behaviour.
-- Central Assistant: flexible remaining space.
-- Right panel: approximately 280–320 px.
-- Minimum usable central workspace: approximately 500–600 px where the desktop window permits.
-- Panel collapse/expand animation: subtle and quick.
+Find the exact model artifact.
 
-The design must be tested at multiple desktop window sizes.
+Verify whether all model files can be obtained without public internet access.
 
-Do not solve small-window problems by introducing unnecessary internal scrollbars.
+Check the CTranslate2 model format and compatibility.
 
----
+Do not count the Python package alone as a complete offline model.
 
-5. Assistant header
+Silero VAD
 
-The Assistant header must be clean.
+Previously identified:
 
-The heading must contain only:
+- Possible ONNX artifact under the internal sherpa-onnx model repository.
 
-ASEA Assistant
+Find the exact path.
 
-Remove the existing explanatory subtitle below the heading.
+Verify:
 
-Do not show unnecessary descriptions such as:
+- Model file integrity.
+- ONNX Runtime compatibility.
+- Required input sample rate.
+- Supported window sizes.
+- CPU usage.
+- Latency.
+- Performance with background noise.
+- Whether it can run reliably in the current Python environment.
 
-"Ask in plain language. Sources, connectors and models are configured per conversation."
+Compare it with the current energy/RMS VAD.
 
-The header should follow the visual style of other ASEA menu screens.
+Piper TTS
 
-Do not invent a completely different heading style.
+Previously identified:
 
-Inspect other ASEA screens and reuse the application's existing design language, spacing, typography and heading hierarchy.
+- Piper TTS package available.
+- Actual English voice ONNX files reportedly returned 404.
+- Some JSON configurations were available.
 
-5.1 Header layout
+Recheck the entire Artifactory for actual voice files.
 
-+--------------------------------------------------------------------------------+
-| ASEA Assistant              [ Chat ] [ Voice ]          [ Panel Toggle ]       |
-+--------------------------------------------------------------------------------+
-|                                      [ Model Selector ] [ Sources ]            |
-+--------------------------------------------------------------------------------+
+Do not treat an installed Piper package as proof that speech synthesis is usable.
 
-The Chat/Voice switch must be visually centred within the Assistant workspace.
-
-It must not be pushed to the far-right side.
-
-The model selector and Sources selector should be placed on the right side of the header area, with a clean and balanced arrangement.
-
-If the existing design works better with all controls on one row, use that arrangement while keeping the Chat/Voice control visually centred.
-
-5.2 Model selector
-
-The model selector must:
-
-- Display the currently selected reasoning model.
-- Clearly show when models are loading.
-- Show a useful placeholder when no model is selected.
-- Show a clear unavailable/error state if the model list cannot be fetched.
-- Allow retrying model loading.
-- Avoid displaying embedding or OCR models as reasoning models.
-- Preserve the selected model for the conversation.
-- Never silently fall back to a different model without informing the user.
-
-If the backend cannot return models, show a clear state such as:
-
-"Unable to load models"
-
-Provide a retry action.
-
-If the model service is unavailable, explain the problem without displaying technical stack traces or secrets.
-
-Inspect the existing model API and registry before designing the final states.
-
-5.3 Sources selector
-
-Improve the Sources control.
-
-It should have:
-
-- A recognisable icon.
-- Clear visual styling.
-- A dropdown/popover.
-- Distinct source icons.
-- Clear enabled/disabled states.
-- A short explanation for each source.
-- A clear indication of which sources are enabled for the current conversation.
-
-The source list should use the actual available connectors.
-
-Examples may include:
-
-- Jira.
-- Bitbucket.
-- SQL Server.
-- Knowledge Base.
-- Local Files.
-
-Do not assume every connector is always available.
-
-Show only actual supported sources.
-
-Source selection must be shared between Chat and Voice because both are interfaces to the same Assistant conversation.
-
-The backend must continue enforcing source restrictions. A frontend checkbox alone is not sufficient.
+A working voice requires all necessary model files and configuration.
 
 ---
 
-6. Chat screen design
+PART 4 – FIND DIFFERENT NATURAL-SOUNDING VOICES
 
-The Chat screen must occupy the central Assistant workspace.
+This is a major requirement.
 
-It must fit within the existing ASEA shell.
+I want ASEA to have a proper voice selection feature.
 
-The entire application must not become an independent full-screen Chat application.
-
-6.1 Chat welcome screen
-
-The welcome screen should contain:
-
-+--------------------------------------------------------------+
-|                                                              |
-|                         [ ASEA ICON ]                        |
-|                                                              |
-|                 How can I help you today?                    |
-|                                                              |
-|       Your NYBOSS development and investigation assistant.  |
-|                                                              |
-|  +--------------------------+  +--------------------------+  |
-|  | Understand a screen      |  | Analyse database scripts |  |
-|  | Explore a NYBOSS feature |  | Inspect SQL dependencies |  |
-|  +--------------------------+  +--------------------------+  |
-|                                                              |
-|  +--------------------------+  +--------------------------+  |
-|  | Investigate a Jira issue |  | Explore a repository     |  |
-|  | Analyse issues and links |  | Search implementation   |  |
-|  +--------------------------+  +--------------------------+  |
-|                                                              |
-|                                                              |
-|  +--------------------------------------------------------+  |
-|  | Ask ASEA anything...                                   |  |
-|  |                                                        |  |
-|  | [Attachment] [Microphone]                    [Send]     |  |
-|  +--------------------------------------------------------+  |
-|                                                              |
-+--------------------------------------------------------------+
-
-Use the approved generic suggestions.
-
-Do not hard-code a specific project such as Pledge into the welcome screen.
-
-The suggestions must work generically.
-
-Suggestion behaviour
-
-"Understand a screen":
-
-- Help explain a NYBOSS screen or feature.
-- Do not automatically assume Pledge or any other project.
-- Ask for the screen, feature or relevant context when necessary.
-
-"Analyse database scripts":
-
-- Focus on database scripts, SQL objects, dependencies and database-related questions.
-- Do not treat this as a generic code-review action.
-
-"Investigate a Jira issue":
-
-- Allow the user to provide an issue key or question.
-- Use the enabled Jira and other relevant sources.
-
-"Explore a repository":
-
-- Search the configured Bitbucket repositories and inspect relevant implementation.
-
-Each suggestion must create a meaningful generic starter prompt or workflow.
-
-6.2 Active conversation layout
-
-When the user sends a message, replace the welcome content with a conversation view.
-
-+--------------------------------------------------------------+
-|                                                              |
-|                                      USER MESSAGE             |
-|                                                              |
-|  ASEA RESPONSE                                               |
-|                                                              |
-|  Reasoning / progress where appropriate                      |
-|                                                              |
-|  Evidence and source references                              |
-|                                                              |
-|  Code blocks / SQL / findings                                |
-|                                                              |
-|                                                              |
-|                                                              |
-|  +--------------------------------------------------------+  |
-|  | Ask a follow-up...                                     |  |
-|  | [Attachment] [Mic]                          [Send]      |  |
-|  +--------------------------------------------------------+  |
-+--------------------------------------------------------------+
-
-The message thread should scroll independently.
-
-The header and composer should remain available.
-
-The composer must:
-
-- Stay at the bottom of the central workspace.
-- Grow vertically as the user types.
-- Support Enter to send.
-- Support Shift+Enter for a new line.
-- Show proper icons for microphone, attachments where supported, and send.
-- Have disabled/loading states when sending.
-- Show a clear stop-generation action only when the backend supports stopping generation.
-
-Do not use text-only placeholders in place of visible icons.
-
-Do not introduce unsupported attachment functionality.
-
-6.3 Small desktop window behaviour
-
-The Chat screen must never create a nested, unnecessary scrolling page.
-
-Inspect the current CSS and identify why sections become scrollable in the supplied screenshots.
-
-The desired behaviour:
-
-- The overall Assistant content fits the ASEA shell.
-- Only the conversation/message region scrolls.
-- The welcome screen uses available space intelligently.
-- The composer remains anchored at the bottom.
-- The right panel gets its own controlled scrolling area.
-- The page must not show clipped suggestion cards.
-- No controls should disappear below the fold.
-
-Use appropriate flex/grid sizing and min-height constraints.
-
-Test at several desktop resolutions, including a smaller laptop window.
-
----
-
-7. Right-side workspace panel
-
-This is a major part of the redesign.
-
-The panel must be a single right-side column with two switchable tabs:
-
-Tasks | History
-
-Default selected tab: Tasks
-
-The panel must be independently hideable and showable.
-
-It must not cover the Chat or Voice workspace.
-
-7.1 Panel layout
-
-+----------------------------------+
-| Assistant Workspace       [ X ] |
-+----------------------------------+
-|       [ Tasks ] [ History ]      |
-+----------------------------------+
-|                                  |
-|        CURRENT ACTIVITY          |
-|                                  |
-|  Jira investigation              |
-|  +----------------------------+  |
-|  | Read Jira issue            |  |
-|  | Completed                  |  |
-|  +----------------------------+  |
-|                                  |
-|  +----------------------------+  |
-|  | Search Bitbucket           |  |
-|  | Running                    |  |
-|  +----------------------------+  |
-|                                  |
-|  +----------------------------+  |
-|  | Inspect related code       |  |
-|  | Waiting                    |  |
-|  +----------------------------+  |
-|                                  |
-|        TASK DETAILS              |
-|                                  |
-+----------------------------------+
-
-7.2 Tasks tab
-
-The Tasks tab must show what ASEA is actually doing.
-
-This must be connected to the existing backend orchestration, task graph, worker execution and event system.
-
-Do not create a fake frontend-only task tracker.
-
-Example:
-
-User asks:
-
-"Analyse this Jira issue and identify the related implementation in Bitbucket."
-
-The panel might show:
-
-INVESTIGATION
-
-Jira issue analysis          COMPLETED
-       |
-       +---- Bitbucket search COMPLETED
-       |
-       +---- Code inspection RUNNING
-       |
-       +---- Correlate findings WAITING
-       |
-       +---- Final synthesis WAITING
-
-Important: this is only an example.
-
-If Jira and Bitbucket workers run in parallel, show them running in parallel.
-
-Do not display an artificial sequential workflow.
-
-The visual graph must reflect the actual backend dependency graph.
-
-Task statuses
-
-Support these statuses where they exist in the backend:
-
-- Pending.
-- Waiting for dependency.
-- Running.
-- Completed.
-- Failed.
-- Cancelled.
-- Timed out.
-
-Use subtle animations:
-
-- Completed: checkmark transition.
-- Running: animated indicator.
-- Pending: muted.
-- Failed: clear error indicator.
-- Cancelled: muted cancelled state.
-- Timed out: warning state.
-
-Avoid excessive animation.
-
-Task detail view
-
-When a user clicks a task, show its actual details.
-
-Examples:
-
-Jira:
-
-- Issue key.
-- Retrieved issue information.
-- Linked issues.
-- Comments or fields actually retrieved.
-- Execution duration.
-- Errors if any.
-
-Bitbucket:
-
-- Repository.
-- Branch.
-- Files searched.
-- Matching files.
-- Relevant code references.
-- Execution duration.
-
-SQL Server:
-
-- Database.
-- Objects inspected.
-- Read-only queries executed.
-- Results.
-- Errors.
-
-Knowledge Base:
-
-- Search query.
-- Retrieved documents.
-- Relevant evidence.
-
-Local Files:
-
-- Approved directory.
-- Files accessed.
-- Permission status.
-- Results.
-
-Do not expose secrets, tokens, passwords or unrestricted filesystem paths.
-
-The panel should support expanding/collapsing task details without making the entire panel difficult to navigate.
-
-Live updates
-
-Use the existing backend event stream or task event mechanism.
-
-Inspect the event schema before designing the frontend integration.
-
-The panel should correctly handle:
-
-- New task creation.
-- Task status updates.
-- Task progress messages.
-- Task completion.
-- Errors.
-- Cancellation.
-- SSE reconnection.
-- Previously completed task history.
-
-Do not invent progress percentages.
-
-Only show percentages if the backend reports meaningful measurable progress.
-
-If there is no percentage, use an indeterminate running indicator.
-
-7.3 History tab
-
-The History tab must use the same right-side panel.
-
-Do not create another permanent left-side conversation history sidebar.
-
-Design:
-
-+----------------------------------+
-| Assistant Workspace       [ X ] |
-+----------------------------------+
-|       [ Tasks ] [ History ]      |
-+----------------------------------+
-|                                  |
-| CONVERSATIONS              [ + ] |
-|                                  |
-| [ Search conversations... ]     |
-|                                  |
-| TODAY                            |
-|                                  |
-| Jira issue analysis              |
-| Database script review           |
-|                                  |
-| YESTERDAY                        |
-|                                  |
-| Pledge feature discussion        |
-|                                  |
-| EARLIER                          |
-|                                  |
-| Previous conversations           |
-|                                  |
-+----------------------------------+
-
-Requirements:
-
-- Search conversations.
-- Create a new conversation.
-- Open a previous conversation.
-- Rename a conversation.
-- Delete a conversation with confirmation.
-- Display date groups.
-- Display useful conversation titles.
-- Show an appropriate empty state.
-
-The list must use actual locally persisted conversation data.
-
-The same conversation history must be accessible from Chat and Voice.
-
-When the user switches between Chat and Voice, the selected conversation must remain unchanged.
-
-7.4 Panel interaction
-
-Create a clear panel toggle in the Assistant header.
-
-When visible:
-
-- Show the right panel.
-- Reduce central workspace width.
-
-When hidden:
-
-- Remove the right panel from the layout.
-- Expand central workspace.
-
-Preserve the selected tab when the panel is closed and reopened.
-
-Remember the user's panel preference locally if appropriate.
-
-Do not use fixed positioning or overlays.
-
----
-
-8. Voice screen – Celestial Core
-
-The Voice screen must have a completely different visual experience from Chat while remaining part of the same Assistant workspace.
-
-Approved direction:
-
-Celestial Core – a premium, elegant, atmospheric AI visual.
-
-Do not use the existing large letter A with blurry rings.
-
-Do not create an oversized glowing logo.
-
-The central visual should be an original animated AI sphere.
-
-It should look:
-
-- Elegant.
-- Modern.
-- Intelligent.
-- Calm.
-- Premium.
-- Visually clear.
-- Responsive to real audio and actual assistant states.
-
-It must not look like a music player or a game interface.
-
-8.1 Voice screen layout
-
-+--------------------------------------------------------------------+
-| ASEA Assistant                                                     |
-|                                                                    |
-|                       [ Chat ] [ Voice ]                           |
-|                                                                    |
-| Model selector / Sources / Panel toggle                            |
-|                                                                    |
-|                                                                    |
-|                      I'M LISTENING                                 |
-|                 Speak naturally. I'm here.                        |
-|                                                                    |
-|                         .--------.                                 |
-|                      .-'          '-.                              |
-|                    .'   CELESTIAL    '.                            |
-|                   /       CORE         \                           |
-|                  |                       |                          |
-|                   \                     /                           |
-|                    '.                 .'                            |
-|                      '-._________.-'                               |
-|                                                                    |
-|                   Live transcription                               |
-|                                                                    |
-|            Your words appear here as you speak...                  |
-|                                                                    |
-|              [ Mic ] [ Pause ] [ Mute ] [ End ]                    |
-|                                                                    |
-|             [ Change Voice ]       [ Voice Settings ]              |
-+--------------------------------------------------------------------+
-
-The Tasks/History panel must remain available on the right in Voice mode too.
-
-The central Voice experience must adapt to the available space.
-
-8.2 Celestial Core states
-
-Use one consistent central visual.
-
-Change its animation and appearance based on the real Assistant state.
-
-Create separate visual designs for:
-
-Idle
-
-- Slow, subtle movement.
-- Soft atmospheric glow.
-- No active audio waveform.
-
-Listening
-
-- Responds to actual microphone audio levels.
-- Subtle reactive energy around the sphere.
-- No fake waveform.
-
-Thinking
-
-- Gentle movement and light changes.
-- Communicates that ASEA is processing the user's message.
-
-Investigating
-
-- Subtle orbital pulses.
-- Indicates real background work.
-- The Tasks panel displays the detailed work.
-
-Speaking
-
-- Reacts to actual TTS playback.
-- Audio visualisation should correspond to playback activity.
-
-Paused
-
-- Calm stationary visual.
-- Clearly indicates that listening is paused.
-
-Muted
-
-- Clearly indicates microphone muted.
-- No fake microphone activity.
-
-Error
-
-- Displays an understandable error state.
-- Provides a recovery action where possible.
-
-Create a Mermaid state diagram covering all these states.
-
-8.3 Visual implementation considerations
-
-Inspect existing frontend technologies and decide how to implement the visual.
-
-Evaluate suitable options such as:
-
-- CSS animations.
-- SVG-based visuals.
-- Canvas/WebGL only if genuinely necessary.
-
-Prefer a lightweight, maintainable approach.
-
-Do not introduce a heavy graphics dependency just to create a glowing sphere.
-
-Avoid:
-
-- Excessive blur.
-- Large opaque shadows.
-- Excessive gradients.
-- Continuous high-CPU animation.
-- Animation that reduces text clarity.
-- Animations that continue unnecessarily when Voice is inactive.
-
-The Celestial Core must be crisp at different desktop window sizes.
-
----
-
-9. Voice transcript and conversation experience
-
-The user must be able to see what they said.
-
-The live transcription area should distinguish:
-
-- Partial transcription.
-- Finalised user utterance.
-- ASEA response.
-- Assistant speech playback state.
-
-Do not show unstable partial transcription as if it were final text.
-
-Use a clear transition when partial text becomes final.
-
-The user should be able to understand:
-
-1. Whether the microphone is receiving audio.
-2. Whether ASEA has detected speech.
-3. Whether speech is still being transcribed.
-4. Whether the message has been submitted to the Assistant.
-5. Whether ASEA is thinking.
-6. Whether ASEA is investigating.
-7. Whether ASEA is speaking.
-
-The Voice experience must use the same conversation ID and context as Chat.
-
-A voice message must be persisted through the same conversation system.
-
-The assistant response must be available in the conversation history.
-
----
-
-10. Voice controls and interruption behaviour
-
-This is a critical functional requirement.
-
-Do not combine different operations into one button.
-
-Design and distinguish:
-
-Microphone
-
-Mute or unmute microphone input.
-
-Pause
-
-Temporarily pause listening.
-
-Resuming should continue the session without creating a new conversation.
-
-Interrupt / Barge-in
-
-If ASEA is speaking and the user starts talking:
-
-1. Detect incoming user speech.
-2. Stop current TTS playback.
-3. Capture and transcribe the new utterance.
-4. Send it to the same Assistant conversation.
-5. Continue the conversation.
-
-Crucially, interrupting speech playback must NOT cancel an ongoing investigation.
-
-Stop investigation
-
-Provide a separate operation for stopping active backend investigation tasks.
-
-It must use the actual backend cancellation mechanism.
-
-End session
-
-End the Voice session and release microphone/audio resources safely.
-
-It should not automatically delete the conversation or its history.
-
-Required behaviour
-
-Create a complete interaction table showing:
-
-Current state| User action| Expected behaviour
-Listening| Pause| Stop listening temporarily
-Paused| Resume| Restart listening
-Speaking| User starts talking| Stop TTS and process new speech
-Speaking| Mute| Mute microphone input
-Investigating| Interrupt speech| Stop speech playback, not investigation
-Investigating| Stop investigation| Cancel active tasks through backend
-Any active state| End session| Release audio resources
-Muted| Unmute| Resume microphone input
-
-Also explain race conditions and state synchronisation.
-
-Do not claim that natural barge-in works unless the chosen capture and playback architecture can actually support it.
-
----
-
-11. Change Voice experience
-
-We previously agreed on five voice identities.
+We previously discussed these desired voice identities:
 
 1. Alex – Male, American English.
 2. Arjun – Male, Indian English.
 3. Maya – Female, American English.
 4. Ananya – Female, Indian English.
-5. AURA – Robotic/synthetic voice.
+5. AURA – Robotic/AI-style voice.
 
-The user must be able to select and preview voices.
+These are desired voice profiles, not permission to invent voices or pretend a provider has them.
 
-Design a polished voice selector.
+Search the available TTS model catalogues and Artifactory for actual voices that can fulfil these profiles.
 
-Example:
+Investigate:
 
-+----------------------------------------------------+
-|                 CHOOSE ASEA'S VOICE                |
-|                                                    |
-|  Select a voice and listen to a preview.           |
-|                                                    |
-|  [ Alex ]     Male · American English      [Play]  |
-|  [ Arjun ]    Male · Indian English        [Play]  |
-|  [ Maya ]     Female · American English    [Play]  |
-|  [ Ananya ]   Female · Indian English      [Play]  |
-|  [ AURA ]     Robotic / Synthetic          [Play]  |
-|                                                    |
-|                     [ Apply ]                      |
-+----------------------------------------------------+
+- Male American English voices.
+- Female American English voices.
+- Male Indian English voices.
+- Female Indian English voices.
+- Natural conversational English voices.
+- Neutral professional assistant voices.
+- Expressive neural voices.
+- Robotic or synthetic voices.
+- Multi-speaker models.
+- Models supporting different speakers through speaker IDs.
 
-Requirements:
+Also investigate whether a single multi-speaker model can provide several suitable voices without distributing many separate models.
 
-- Clearly show the selected voice.
-- Allow clicking each voice.
-- Play a sample for the selected voice.
-- Allow replaying the sample.
-- Allow the user to apply the voice.
-- Persist the selected voice.
-- Use the selected voice for future assistant responses.
-- Show actual available voices.
-- Explain unavailable voices.
-- Do not display a voice as available if the actual TTS engine cannot produce it.
+Voice evaluation criteria
 
-Inspect why the current voice selection is not working.
+For every candidate voice, report:
 
-Check:
+Criterion| What to evaluate
+Naturalness| Does it sound human and conversational?
+Accent| American, Indian or other
+Gender presentation| Male, female or neutral voice presentation
+Pronunciation| Clear English pronunciation
+Indian English| Natural Indian English pronunciation
+American English| Natural American English pronunciation
+NYBOSS terminology| Can technical words be spoken clearly?
+Names and acronyms| How does it pronounce SQL, API, Jira, NYBOSS and other terms?
+Expressiveness| Can it vary tone naturally?
+Speed| Can speaking speed be configured?
+Stability| Does it sound consistent?
+Latency| How long does it take to generate speech?
+Resource usage| CPU, memory and optional GPU requirements
+Model size| How much storage is required?
+Licensing| Is its use allowed in our internal enterprise application?
+Windows support| Can it run in our desktop environment?
+Offline support| Does it work without public internet?
 
-- Voice catalogue construction.
-- TTS provider.
-- Voice identifiers.
-- Installed voice models.
-- Audio playback.
-- Selection state.
-- Settings persistence.
-- Frontend/backend synchronisation.
+Do not select a voice based only on its name or model description.
 
-The five identities are the desired product catalogue, not permission to fabricate unavailable voices.
+Where the model can be tested, generate the same sample sentence for every candidate.
 
-If the current provider cannot produce these voice characteristics, explain what is missing and propose a technically valid solution.
+Use a sample such as:
 
----
+"Hello, I'm ASEA. I can help you analyse a stored procedure, investigate a Jira issue, explore a repository and understand your NYBOSS application. Let me check that for you."
 
-12. Voice settings
+Also test technical pronunciation:
 
-Design a dedicated, well-organised Voice Settings interface.
+"Execute the stored procedure, verify the SQL Server schema, check the API response and investigate the database build issue."
 
-Include, where supported:
+Record the actual generated samples and compare them.
 
-- Selected voice.
-- Voice preview.
-- Speech speed.
-- Automatic spoken replies.
-- Continuous listening.
-- Push-to-talk.
-- Microphone device.
-- Audio input status.
-- TTS engine status.
-- STT engine status.
-- Audio service status.
-- Permission status.
-- Error diagnostics.
+If audio playback or audio-file generation is possible in the approved environment, provide the test samples or their exact paths.
 
-Do not display controls that are not implemented.
+If it is not possible to generate audio, clearly state that the voice has not been auditioned.
 
-Clearly distinguish:
+Voice selection design
 
-- Available.
-- Configured.
-- Unavailable.
-- Not tested.
+Recommend how these voices should be presented in ASEA.
 
----
+The intended settings should eventually include:
 
-13. Desktop-first microphone and audio architecture
+- Voice name.
+- Voice description.
+- Accent.
+- Voice preview button.
+- Speaking speed.
+- Default voice.
+- Availability status.
+- Actual model/provider.
+- Speaker ID where relevant.
 
-ASEA is being developed as a desktop application using Electron, Angular and Python.
+When a user selects a voice, ASEA must actually use that voice for subsequent responses.
 
-Do not design the Voice experience as if it were primarily a browser application.
+Do not hardcode Alex, Arjun, Maya, Ananya or AURA if no matching real voice exists.
 
-We previously faced corporate browser microphone restrictions.
-
-The design must use the desktop architecture and the approved local Python audio service where appropriate.
-
-Inspect the existing Electron and Python implementation.
-
-Trace the complete flow:
-
-Physical Microphone
-        |
-        v
-Python Audio Capture
-        |
-        v
-Audio Buffering
-        |
-        v
-Voice Activity Detection
-        |
-        v
-Speech-to-Text
-        |
-        v
-Final / Partial Transcript
-        |
-        v
-Shared ASEA Assistant
-        |
-        v
-LLM Gateway / Assistant Processing
-        |
-        v
-Response Text
-        |
-        v
-Text-to-Speech
-        |
-        v
-Audio Playback
-        |
-        v
-User
-
-Investigate every connection.
-
-Do not assume that a model being present on disk means that the full voice pipeline works.
-
-13.1 Whisper and alternative STT engines
-
-We previously inspected the internal Artifactory availability.
-
-The earlier assessment found:
-
-- Whisper-small model available locally.
-- Faster-Whisper package available.
-- Vosk package available, but a separate model is needed.
-- No confirmed usable Vosk model archive.
-- sherpa-onnx should be investigated as a possible future streaming engine, but a compatible model is also needed.
-- Piper package availability does not guarantee Piper voice models are present.
-- Silero VAD model availability needs verification.
-- Energy/RMS VAD is currently the fallback.
-
-Revalidate the actual current environment rather than blindly trusting this previous assessment.
-
-Compare:
-
-Whisper-small / Faster-Whisper
-
-- Accuracy.
-- Latency.
-- Chunking behaviour.
-- Memory and CPU usage.
-- Indian English recognition.
-- NYBOSS terminology.
-- Partial transcript behaviour.
-- Offline operation.
-
-Vosk
-
-- Streaming partial results.
-- Final transcript quality.
-- Model availability.
-- Windows compatibility.
-- Indian English suitability.
-- Latency and resource use.
-
-sherpa-onnx
-
-- Actual streaming support.
-- Compatible model availability.
-- Windows support.
-- Latency.
-- Indian English accuracy.
-- Offline operation.
-
-Other approved alternatives
-
-Only include alternatives that can realistically be obtained and used through approved internal Artifactory or company-approved storage.
-
-Do not recommend public downloads or bypass company network restrictions.
-
-13.2 Required recommendation
-
-Provide a clear recommendation for the current environment.
-
-Do not select an engine merely because its Python package is installed.
-
-Evaluate the entire system:
-
-- Package.
-- Model files.
-- Runtime dependencies.
-- Windows compatibility.
-- Audio capture.
-- Latency.
-- Accuracy.
-- Resource consumption.
-- Distribution with Electron.
-
-If Whisper-small is the best currently usable option, explain how to make it behave as responsively as possible using short audio chunks, overlap handling, duplicate correction and sensible buffering.
-
-Be honest: chunked Whisper is not native token-by-token streaming.
-
-Keep STT behind a provider-independent interface so a genuinely streaming engine can be introduced later.
-
-13.3 Live transcription
-
-Investigate how the current application converts speech into text.
-
-Explain:
-
-- Audio chunk duration.
-- VAD behaviour.
-- Silence detection.
-- Partial transcript generation.
-- Final transcript generation.
-- Overlapping chunks.
-- Duplicate-word prevention.
-- End-of-utterance detection.
-- Latency.
-- Handling long speech.
-- Handling pauses.
-- Microphone disconnects.
-- Recognition errors.
-
-Do not simply say "Whisper is integrated".
-
-Demonstrate whether the complete process is connected and functioning.
+It is acceptable to recommend the closest verified alternatives and explain the difference.
 
 ---
 
-14. Human-like Assistant interaction
+PART 5 – COMPARE LOCAL AND CENTRAL SPEECH PROCESSING
 
-The Assistant must feel natural and conversational.
+Remember our final target architecture:
 
-Do not make it behave like a rigid command executor.
+- Electron desktop application.
+- Angular frontend hosted centrally on IIS.
+- Lightweight local Python agent.
+- Main Python FastAPI backend on the central server.
 
-Inspect the current prompt, response generation, orchestration and voice response flow.
+We are still developing ASEA locally. We are not splitting the application or deploying it to the server now.
 
-The Assistant should:
+However, speech technology must support this future architecture.
 
-- Understand natural questions.
-- Respond conversationally.
-- Ask for clarification when genuinely necessary.
-- Avoid unnecessary repeated questions.
-- Avoid robotic status messages.
-- Give short, useful progress updates.
-- Explain what it is doing.
-- Provide clear findings and evidence.
-- Handle failures naturally.
-- Maintain conversation context.
-- Avoid pretending that a task succeeded when it failed.
+Compare these possibilities.
 
-For Voice:
+Option A – Fully local speech processing
 
-- Responses should be suitable for speech.
-- Avoid reading long raw code blocks aloud.
-- Avoid reading URLs or technical metadata unnecessarily.
-- Keep spoken explanations natural.
-- Preserve full technical details in the Chat transcript.
-- Handle interruptions without losing context.
+Local agent handles:
 
-Investigate whether the current assistant response pipeline supports this.
-
-Do not add a second independent reasoning engine for Voice.
-
----
-
-15. Sources and local-file permissions in Voice
-
-Chat and Voice must use the same source configuration for the same conversation.
-
-For example:
-
-If Jira and Bitbucket are enabled in Chat, they must also be enabled when switching to Voice.
-
-If the user disables a source, Voice must not use it.
-
-The backend must enforce this.
-
-If Voice requires access to a local directory:
-
-1. Identify the requested directory.
-2. Ask the user for permission.
-3. Explain why access is needed.
-4. Show the requested scope.
-5. Let the user Allow or Deny.
-6. Apply the existing permission broker.
-7. Record the grant and access audit.
-8. Do not access files outside the granted scope.
-
-Do not create a separate, weaker permission system for Voice.
-
-Design the permission dialog so it works properly in the desktop application.
-
----
-
-16. Shared Chat and Voice state
-
-This is a fundamental architectural requirement.
-
-Chat and Voice must be two interfaces to one Assistant.
-
-They must share:
-
-- Conversation ID.
-- Conversation history.
-- Context.
-- Selected reasoning model.
-- Sources.
-- Local-file permission grants.
-- Investigation tasks.
-- Backend events.
-- Assistant responses.
-- Persisted messages.
-
-Example:
-
-1. User starts a Jira investigation in Chat.
-2. The backend launches the actual investigation tasks.
-3. The user switches to Voice.
-4. The same conversation remains active.
-5. The right Tasks panel shows the existing investigation.
-6. The user asks a follow-up question by voice.
-7. ASEA uses the existing conversation context.
-8. The final answer is saved in the same conversation.
-
-Switching modes must not create a new conversation automatically.
-
-Create a Mermaid sequence diagram demonstrating this.
-
----
-
-17. Theme design
-
-The approved theme direction is adaptive.
-
-Chat
-
-Use the normal ASEA application theme.
-
-Respect the application's existing light/dark theme selection.
-
-Light theme:
-
-- Light neutral background.
-- White or subtly differentiated panels.
-- Charcoal text.
-- Restrained green accents.
-- Clear borders and hierarchy.
-
-Dark theme:
-
-- Graphite/charcoal surfaces.
-- Muted borders.
-- Light-grey text.
-- Restrained green accents.
-
-Avoid:
-
-- Navy everywhere.
-- Huge gradients.
-- Excessive rounded cards.
-- Unnecessary whitespace.
-- Low-contrast text.
-
-Voice
-
-Voice uses a dedicated atmospheric dark experience.
-
-It should have:
-
-- Graphite/charcoal background.
-- Subtle depth.
-- Restrained green/teal light around the Celestial Core.
-- Clear readable text.
-- Good contrast.
-- Minimal visual distractions.
-
-Switching to Voice should activate the Voice theme.
-
-Switching back to Chat should restore the application's normal theme without changing the user's saved theme preference.
-
-Do not permanently overwrite the global ASEA theme setting.
-
----
-
-18. Desktop responsiveness and scrolling
-
-Inspect the supplied Chat and Voice screenshots.
-
-The current problem is that parts of the content become internally scrollable or clipped even when the overall application has available space.
-
-The redesigned experience must:
-
-- Fit within the existing ASEA shell.
-- Avoid unnecessary page-level scrolling.
-- Avoid clipped cards and controls.
-- Use the available desktop height correctly.
-- Keep Chat composer anchored.
-- Keep header controls visible.
-- Allow the message area to scroll independently.
-- Allow the right panel to scroll independently.
-- Keep the Voice core and controls visible.
-- Adapt when the right panel is collapsed.
-- Handle smaller desktop windows gracefully.
-
-Create raw wireframes for:
-
-1. Normal desktop window with panel visible.
-2. Normal desktop window with panel hidden.
-3. Smaller desktop window with panel visible.
-4. Smaller desktop window with panel collapsed.
-
-Do not hide essential controls simply because the window is smaller.
-
-Do not make the right panel overlay the central workspace at ordinary desktop sizes.
-
-If the available width becomes too small for a three-column layout, document a deliberate compact-layout strategy. Preserve the three-region design wherever it remains usable.
-
----
-
-19. Error, loading and empty states
-
-Design all relevant states.
-
-At minimum:
-
-Chat
-
-- No conversation.
-- Loading conversations.
-- No models available.
-- Model service unavailable.
-- Sources unavailable.
-- Sending message.
-- Waiting for response.
-- Investigation running.
-- Partial investigation failure.
-- Network error.
-- Empty history.
-
-Tasks
-
-- No active tasks.
-- Tasks loading.
-- Running tasks.
-- Completed tasks.
-- Failed tasks.
-- Cancelled tasks.
-- Reconnecting to event stream.
-
-Voice
-
-- Audio service unavailable.
-- Microphone unavailable.
-- Microphone permission denied.
-- No audio input detected.
-- Audio service connecting.
-- Listening.
-- Transcribing.
-- Thinking.
-- Investigating.
-- Speaking.
-- Paused.
-- Muted.
-- TTS unavailable.
-- STT unavailable.
-- Playback failure.
-- Voice unavailable.
-
-Every error should be understandable and actionable.
-
-Do not show permanent technical warning paragraphs on the Voice screen.
-
-Do not silently fall back to an unavailable browser microphone path.
-
----
-
-20. Required Mermaid diagrams
-
-Create a dedicated design document containing these diagrams:
-
-1. Overall ASEA Assistant layout.
-2. Chat welcome and active conversation layout.
-3. Right Tasks/History panel layout.
-4. Voice screen layout.
-5. Celestial Core state diagram.
-6. Chat/Voice switching flow.
-7. Shared conversation sequence diagram.
-8. Parallel task orchestration and live task updates.
-9. Voice audio capture-to-response sequence diagram.
-10. Barge-in and interruption state diagram.
-11. Voice selection and preview flow.
-12. Sources and local-file permission flow.
-13. Desktop Electron/Python audio architecture.
-14. Responsive layout behaviour.
-
-Each diagram must be explained.
-
----
-
-21. Required raw UI wireframes
-
-Create complete raw wireframes for:
-
-1. Assistant welcome Chat screen.
-2. Active Chat conversation.
-3. Chat with Tasks panel visible.
-4. Chat with History panel visible.
-5. Chat with panel hidden.
-6. Voice idle screen.
-7. Voice listening screen.
-8. Voice thinking/investigating screen.
-9. Voice speaking screen.
-10. Voice paused/muted screen.
-11. Voice with Tasks panel visible.
-12. Voice with History panel visible.
-13. Voice selector.
-14. Voice settings.
-15. Local-file permission dialog.
-16. Model loading/error state.
-17. Source selection dropdown.
-18. Small desktop window.
-
-The wireframes must be consistent with one another.
-
----
-
-22. Existing implementation audit and gap analysis
-
-Compare the existing application with the proposed design.
-
-Create a table:
-
-Area| Existing implementation| Required design| Gap| Proposed solution
-
-Include:
-
-- Main shell integration.
-- Chat header.
-- Chat/Voice switch.
-- Model selector.
-- Sources selector.
-- Chat welcome screen.
-- Active conversation.
-- Composer.
-- Right Tasks panel.
-- History panel.
-- Panel collapse/expand.
-- Celestial Core.
-- Live transcription.
-- Voice states.
-- Microphone controls.
-- Barge-in.
-- Voice selector.
-- TTS.
+- Microphone capture.
+- VAD.
 - STT.
-- Audio bridge.
-- Electron lifecycle.
-- Local-file permissions.
-- Shared conversation state.
-- Theme handling.
-- Responsive behaviour.
-- Error handling.
+- TTS.
+- Playback.
 
-Classify each item as:
+Advantages and disadvantages must be explained.
 
-- Already implemented and working.
-- Implemented but needs modification.
-- Implemented but broken.
-- Partially implemented.
-- Missing.
-- Requires technical verification.
+Option B – Local capture, central STT and TTS
 
-Give exact file paths and relevant functions.
+Local agent handles:
 
-Do not mark something as working simply because code exists.
-
----
-
-23. Desktop application verification
-
-This is essential.
-
-The final design must work in the actual Electron desktop application, not just in browser development mode.
-
-Inspect:
-
-- Electron main process.
-- Preload.
-- IPC boundaries.
-- Angular routing.
-- Python backend lifecycle.
-- Audio bridge lifecycle.
-- Window resize behaviour.
-- App startup.
-- App shutdown.
-- Microphone permissions.
-- Audio resource cleanup.
-- Local data paths.
-- Voice model paths.
-- TTS model paths.
-
-Check that:
-
-- The application starts without requiring users to manually launch hidden services.
-- The audio bridge lifecycle is understood and correctly represented.
-- The desktop UI uses the intended audio capture path.
-- The browser microphone fallback is not silently relied upon when unavailable.
-- Audio services are cleaned up on session end and application exit.
-- The renderer cannot access unrestricted Node.js or Python functionality.
-- The desktop UI does not rely on browser-only APIs that fail in Electron.
-- The layout behaves correctly when the window is resized.
-
-Do not change Electron configuration during this design phase.
-
----
-
-24. Performance and accessibility
-
-The design should be visually impressive without becoming resource-heavy.
-
-Evaluate:
-
-- Animation performance.
-- GPU/CPU use.
-- Memory use.
-- Large conversation rendering.
-- Event stream reconnection.
+- Microphone capture.
 - Audio buffering.
-- Voice model memory requirements.
-- Responsive layout performance.
+- Device selection.
+- Playback.
+- Interruption detection.
 
-Support:
+Central service handles approved speech recognition and synthesis.
 
-- Keyboard navigation.
-- Clear focus indicators.
-- Accessible control labels.
-- Appropriate contrast.
-- Reduced-motion preference.
-- Tooltips for icon-only controls.
+Evaluate network dependency, latency, privacy, audio transfer, authentication and server resource requirements.
 
-The Celestial Core must not consume unnecessary CPU while idle or when Voice is not active.
+Option C – Hybrid
 
----
+Local capture and VAD, with configurable local or central STT/TTS providers.
 
-25. Final output structure
+Evaluate whether this is a good long-term architecture.
 
-Prepare the design package in this exact order:
+Important recommendation requirement
 
-Part A – Existing implementation findings
+Recommend the best architecture for ASEA, but distinguish:
 
-Explain the existing architecture and current gaps.
+- Current development choice.
+- Future deployment choice.
+- Optional offline fallback.
+- Dependencies requiring BNP approval.
 
-Part B – Final design overview
+Do not assume that employee audio may automatically be uploaded to a central server.
 
-Explain the three-region application layout and design principles.
-
-Part C – Mermaid diagrams
-
-Provide all required diagrams with explanations.
-
-Part D – Raw UI wireframes
-
-Provide all required complete screen layouts.
-
-Part E – Detailed written UI/UX specification
-
-Explain every component, control, state and interaction.
-
-Part F – Voice and desktop architecture
-
-Explain the audio pipeline, STT decision, TTS, microphone lifecycle, barge-in and Electron compatibility.
-
-Part G – Tasks, History and orchestration
-
-Explain the live task panel, parallel workers, task states, event integration and conversation history.
-
-Part H – Responsive and theme design
-
-Explain sizing, scrolling, light/dark Chat, atmospheric Voice and compact layouts.
-
-Part I – Existing implementation versus proposed design
-
-Provide the complete gap analysis.
-
-Part J – Implementation plan
-
-Give an ordered implementation plan with dependencies and testing requirements.
-
-Part K – Questions and decisions requiring approval
-
-List only genuinely unresolved technical or design decisions.
+Do not implement central speech processing or network streaming without considering corporate privacy and security approval.
 
 ---
 
-26. Important restrictions
+PART 6 – HOW MODELS SHOULD BE INTEGRATED INTO ASEA
 
-During this phase:
+Prepare a detailed technical implementation design.
 
-- Do not modify Angular files.
-- Do not modify Python files.
-- Do not modify Electron files.
-- Do not modify database schemas.
-- Do not install or remove dependencies.
-- Do not change application settings.
-- Do not delete existing components.
-- Do not implement the redesign.
-- Do not introduce a new UI framework.
-- Do not create fake task events or fake audio activity.
-- Do not claim a feature works without verifying it.
-- Do not invent voice models or available TTS voices.
-- Do not assume a browser microphone works in the desktop environment.
+Do not modify code yet.
 
-You may create a separate design document containing the approved design specification, Mermaid diagrams and raw wireframes, but do not overwrite existing development documentation or implementation files.
+The architecture should be provider-independent.
 
-If you create a design document, use a clear filename such as:
+Use interfaces conceptually similar to:
 
-"ASEA_ASSISTANT_UI_UX_DESIGN.md"
+class AudioCaptureProvider:
+    pass
 
-Before creating it, check whether a design document with that purpose already exists. If it does, report the existing file and propose whether it should be updated. Do not overwrite it without making the decision clear.
+class VADProvider:
+    pass
+
+class STTProvider:
+    pass
+
+class TTSProvider:
+    pass
+
+class AudioPlaybackProvider:
+    pass
+
+The exact implementation should follow existing project conventions.
+
+The design must support:
+
+- Selecting an STT provider.
+- Selecting a TTS provider.
+- Selecting an installed voice.
+- Loading models safely.
+- Reusing loaded models instead of reloading for every request.
+- Releasing resources when appropriate.
+- Detecting missing or incompatible models.
+- Model initialization errors.
+- Graceful fallback.
+- Model version management.
+- Configurable sample rate.
+- Audio resampling.
+- Audio buffering.
+- Cancellation and interruption.
+- Logging without recording sensitive audio or credentials unnecessarily.
+
+Model directory
+
+Use the central ASEA path service.
+
+Do not hardcode developer-machine paths.
+
+A possible layout is:
+
+%LOCALAPPDATA%\ASEA\
+    cache\
+        speech\
+            stt\
+                whisper-small\
+                vosk\
+                sherpa-onnx\
+            vad\
+                silero\
+            tts\
+                piper\
+                sherpa-onnx\
+                other-voices\
+    config\
+        voice-settings.json
+
+Adapt this to the existing storage architecture rather than creating duplicate directories.
+
+Use a model manifest containing:
+
+- Model ID.
+- Provider.
+- Model name.
+- Model version.
+- Artifact source.
+- Expected checksum.
+- Expected size.
+- Required files.
+- Runtime compatibility.
+- Language and accent.
+- Speaker IDs.
+- License.
+- Installation status.
+- Verification status.
+
+The application should verify checksums before accepting downloaded or provisioned model files.
+
+Model provisioning
+
+Design a model provisioning mechanism.
+
+Employees must not need to manually:
+
+- Download models.
+- Rename files.
+- Copy model files into directories.
+- Install Python.
+- Install ML packages.
+
+For the future desktop distribution, evaluate:
+
+1. Models bundled with the installer.
+2. Models delivered through a separate approved internal model package.
+3. Models downloaded on first use from an approved internal Artifactory endpoint.
+
+Compare installer size, installation time, bandwidth, storage, updates and security.
+
+Do not include Artifactory credentials in the installer or Angular code.
+
+Use approved authentication and verify checksums.
+
+Do not automatically download every available model.
+
+Only provision the selected and approved models.
+
+A missing model should result in a clear status and recovery action, not a silent application failure.
 
 ---
 
-27. Final instruction
+PART 7 – LIVE VOICE, STREAMING AND INTERRUPTION
 
-I have already approved the design direction described in this prompt.
+The goal is a natural conversational assistant.
 
-Do not redesign it into a different concept.
+Investigate how the selected technologies can support:
 
-Your responsibility is to translate this approved direction into a complete, consistent, technically realistic specification.
+1. Continuous microphone capture.
+2. Voice activity detection.
+3. Speech start detection.
+4. Speech end detection.
+5. Partial transcription, if supported.
+6. Final transcription.
+7. Natural pauses.
+8. Background noise.
+9. Long sentences.
+10. User interruption while ASEA is speaking.
+11. Playback cancellation.
+12. Resuming listening after interruption.
 
-The three representations are mandatory:
+Do not falsely advertise partial transcription for a batch-only STT provider.
 
-1. Mermaid diagrams.
-2. Raw UI wireframes.
-3. Detailed written explanations.
+For Whisper, evaluate chunked transcription, overlap handling, duplicate removal and latency.
 
-They must all describe the same design.
+For streaming engines, test actual interim and final transcript events.
 
-The most important points are:
+Barge-in
 
-- Preserve the existing ASEA application shell.
-- Keep the Assistant in the central workspace.
-- Centre the Chat/Voice switch.
-- Use one separate, hideable right-side panel.
-- Default the right panel to Tasks.
-- Provide History as the second tab.
-- Show real parallel backend tasks and their actual states.
-- Make the Chat experience fit correctly within the shell.
-- Create the Celestial Core Voice experience.
-- Make Voice controls and live transcription understandable.
-- Implement genuine interruption and separate investigation cancellation.
-- Keep Chat and Voice connected to one conversation context.
-- Share model, Sources and permissions between modes.
-- Ensure local-file permissions also work through Voice.
-- Make the entire experience desktop-first and Electron-compatible.
+The desired behaviour:
 
-Do not start implementation after generating the design document.
+- ASEA is speaking.
+- The user starts speaking.
+- Current TTS playback stops promptly.
+- Microphone listening continues.
+- The user's new speech is transcribed.
+- The active investigation continues.
+- The new user input is handled in the same conversation.
 
-First present the completed design package, identify any technical gaps, and wait for my approval.
+Stopping playback must not cancel the AI investigation.
+
+Provide separate controls for:
+
+- Mute/unmute microphone.
+- Pause/resume listening.
+- Stop listening.
+- Stop current speech.
+- Stop investigation.
+
+Investigate echo cancellation or playback-aware VAD to avoid ASEA hearing its own voice and repeatedly interrupting itself.
+
+---
+
+PART 8 – TESTING AND BENCHMARKING
+
+Test candidates on the actual development machine and the actual supported Windows/Python environment.
+
+Our previous reports identified Python 3.13 and an existing Windows audio setup, but recheck the current environment.
+
+Test:
+
+STT
+
+- Indian English.
+- American English.
+- NYBOSS terminology.
+- SQL terminology.
+- Acronyms.
+- Long sentences.
+- Short commands.
+- Pauses.
+- Background noise.
+- Quiet speech.
+
+Measure:
+
+- Word Error Rate where reference transcripts are available.
+- Real-time factor.
+- First partial result latency, if supported.
+- Final transcript latency.
+- CPU usage.
+- Memory usage.
+- Model loading time.
+- Stability.
+
+VAD
+
+Measure:
+
+- Speech detection accuracy.
+- False positives.
+- False negatives.
+- Background noise handling.
+- Detection latency.
+- CPU usage.
+
+TTS
+
+Measure:
+
+- Naturalness.
+- Pronunciation.
+- Generation latency.
+- Speaking speed.
+- Voice consistency.
+- Memory consumption.
+- Technical terminology pronunciation.
+
+Full voice flow
+
+Test:
+
+- Microphone capture.
+- Transcription.
+- Sending text to ASEA.
+- Generating an answer.
+- TTS playback.
+- Interrupting ASEA.
+- Resuming listening.
+- Switching voices.
+- Restarting the application.
+- Missing model recovery.
+- Offline operation.
+- Long conversations.
+
+Provide actual results, not assumptions.
+
+Do not claim a test passed if it was not executed.
+
+---
+
+PART 9 – WINDOWS, PYTHON AND DESKTOP COMPATIBILITY
+
+For every recommended package/model combination, verify:
+
+- Windows x64 compatibility.
+- Python 3.13 compatibility.
+- Available Artifactory wheel.
+- Native DLL requirements.
+- ONNX Runtime compatibility.
+- PyTorch compatibility where applicable.
+- CPU-only execution.
+- GPU requirements.
+- Electron integration.
+- PyInstaller compatibility.
+- Packaging and licensing implications.
+
+We eventually want employees to install one ASEA installer.
+
+They must not separately install:
+
+- Python.
+- Node.js.
+- npm.
+- PyTorch.
+- ONNX Runtime.
+- Speech packages.
+- Audio libraries.
+
+Determine which dependencies need to be bundled into the local agent.
+
+Do not assume a package that works in the development environment will work after PyInstaller packaging.
+
+Test the packaged runtime when implementation is authorised.
+
+---
+
+PART 10 – FINAL RECOMMENDATIONS
+
+After the investigation, provide a comparison table covering all viable candidates.
+
+Separate the results into:
+
+1. STT candidates.
+2. VAD candidates.
+3. TTS engines.
+4. Individual voice models.
+5. Audio processing dependencies.
+6. Model provisioning options.
+
+For every candidate, mark:
+
+- Found in Artifactory.
+- Exact path verified.
+- Download verified.
+- Dependencies verified.
+- Model loading tested.
+- Offline operation tested.
+- Windows compatibility verified.
+- Python 3.13 compatibility verified.
+- Voice/audio sample tested.
+- Suitable for ASEA.
+- Remaining blockers.
+
+Then give a final recommendation:
+
+A. Best STT for ASEA
+
+Choose the best current option based on actual tests.
+
+B. Best streaming STT option
+
+Identify the best genuine streaming alternative.
+
+C. Best VAD
+
+Choose based on measurable results.
+
+D. Best TTS engine
+
+Choose based on voice quality, Windows support, offline operation, dependencies and Artifactory availability.
+
+E. Best available voices
+
+Recommend actual tested voices corresponding as closely as possible to Alex, Arjun, Maya, Ananya and AURA.
+
+F. Model storage and provisioning
+
+Explain exactly how the models should be stored and supplied to the future desktop installation.
+
+G. Current development architecture
+
+Explain how to integrate the selected providers into the existing ASEA application without breaking its current voice functionality.
+
+H. Future deployment architecture
+
+Explain which speech components should remain local and which may be central, subject to approval.
+
+---
+
+PART 11 – IMPLEMENTATION PLAN (DO NOT EXECUTE YET)
+
+Prepare a step-by-step implementation plan showing:
+
+1. Existing modules to retain.
+2. Existing modules to improve.
+3. New provider interfaces required.
+4. Model loading and caching changes.
+5. Voice settings changes.
+6. Model provisioning changes.
+7. Local audio agent changes.
+8. Future central speech API boundaries.
+9. Electron integration changes.
+10. Angular UI changes.
+11. Tests required.
+12. Dependencies and implementation order.
+
+Identify exact files and functions that would be affected.
+
+Do not make changes yet. We will review the findings and approve the selected technologies before implementation.
+
+---
+
+STRICT RULES
+
+- Search the entire accessible Artifactory.
+- Do not stop at the first matching repository.
+- Search model files and archives, not just package names.
+- Do not confuse packages with pretrained models.
+- Do not confuse a model archive with a complete, usable model.
+- Do not assume a voice exists because a TTS package exists.
+- Do not invent voice identities or claim a voice has been tested when it has not.
+- Do not download every large model.
+- Do not use public downloads to bypass missing internal artifacts.
+- Do not modify the existing ASEA voice implementation.
+- Do not remove working voice functionality.
+- Do not replace Whisper before comparing candidates.
+- Do not implement central audio processing without considering privacy and security approval.
+- Do not expose Artifactory credentials.
+- Do not claim unexecuted tests passed.
+- Do not make any code changes during this investigation.
+
+The final report must contain exact Artifactory evidence, actual model paths, compatibility results, voice comparisons, testing evidence and a clear recommendation.
+
+Our aim is to choose the correct speech technology once, implement it properly in ASEA, and make it suitable for a centrally managed Windows desktop application in the future.
