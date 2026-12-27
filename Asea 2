@@ -1,815 +1,254 @@
-ASEA — Next Development Stage: STT Performance, Complete Natural Voices and Real Desktop Voice Validation
+Do not immediately mark the Indian-English TTS requirement as blocked. Before concluding that the required artifacts are unavailable, I want you to perform one more comprehensive search across the entire accessible internal Artifactory.
 
-We have completed the previous 14 implementation phases. Before making any further changes, I want you to carefully review what has already been implemented and verified. Do not redo completed work, replace working components unnecessarily, or make changes based on assumptions.
+Also, understand our actual voice requirement correctly.
 
-The next objective is to make ASEA's voice functionality genuinely usable, fast, natural and reliable on a real Windows desktop machine.
+1. Our actual TTS voice requirement
 
-There are some remaining issues:
+We want ASEA to have two distinct natural English speaking styles:
 
-1. STT is still slow, approximately 3–4.7 times slower than real-time.
-2. Indian-English voices (Arjun and Ananya) are not yet synthesizable because the bundled espeak-ng phonemizer rejects "en-in".
-3. Actual microphone behaviour, continuous listening and barge-in have not yet been tested on real hardware.
-4. We need to verify that the orange audio visual responds correctly to both microphone input and ASEA's spoken output.
-5. We need to verify model provisioning, desktop startup, recovery and packaging properly.
+Indian-English speaking style
 
-This is a continuation of the existing implementation, not a fresh implementation.
+- Natural Indian-English accent and pronunciation.
+- Comfortable, clear and understandable speaking pace.
+- Natural Indian conversational rhythm.
+- Correct pronunciation of technical terms and ordinary English words.
+- Should not sound excessively slow, robotic or artificially exaggerated.
+- Should feel like a natural Indian English speaker.
 
----
+American-English speaking style
 
-PHASE 1 — Understand and Audit Everything Already Implemented
+- Natural American-English accent and pronunciation.
+- Clear and understandable speaking pace.
+- Natural American conversational rhythm.
+- Should not speak excessively fast.
+- Should not overuse American slang or unfamiliar expressions.
+- Should feel like a natural American English speaker.
 
-Before modifying anything, inspect the current ASEA implementation thoroughly.
+These are speaking-style requirements, not merely two different voice names.
 
-Review:
+Accent, voice identity, speaking speed and conversational language are separate properties. We should be able to configure them independently wherever the provider supports it.
 
-- All 14 previously completed phases.
-- Existing voice architecture and provider interfaces.
-- Audio capture implementation.
-- VAD implementation.
-- STT implementation.
-- TTS implementation.
-- Kokoro integration.
-- Voice profile mappings.
-- Audio playback implementation.
-- BargeInController.
-- Desktop audio bridge.
-- Electron integration.
-- Angular voice UI and audio visualisation.
-- Model provisioning and integrity verification.
-- Startup scripts and process supervision.
-- Existing backend and frontend tests.
-- Relevant development documentation.
+The intended five profiles remain:
 
-Provide a clear implementation audit.
-
-For each component, classify its actual status:
-
-1. Implemented in code.
-2. Unit tested.
-3. Integration tested.
-4. Tested using actual microphone or audio hardware.
-5. Tested in the actual Electron desktop application.
-6. Included and verified in desktop packaging.
-7. Still pending.
-
-Do not classify something as fully tested just because a unit test or mock test passes.
-
-For every important component, mention:
-
-- Exact implementation files.
-- Existing implementation.
-- What is working.
-- What is not working.
-- Remaining limitations.
-- Whether it needs modification.
-
-Preserve existing working implementations.
-
-PHASE 2 — Fix STT Performance and Evaluate Better Streaming Options
-
-2.1 Investigate the current Whisper implementation
-
-The current ASEA implementation uses Whisper-small, but transcription is approximately 3–4.7 times slower than real-time.
-
-This is not sufficient for a natural conversational assistant.
-
-First, measure the existing implementation properly.
-
-Test different audio durations, including:
-
-- 3 seconds.
-- 5 seconds.
-- 10 seconds.
-- 20 seconds.
-- 30 seconds.
-
-Record:
-
-- Audio duration.
-- Actual transcription time.
-- Real-time factor (RTF).
-- First-result latency.
-- CPU utilisation.
-- Memory consumption.
-- Whether the model is loaded again for every request.
-- Whether audio preprocessing introduces unnecessary delays.
-
-Investigate the following:
-
-- Whisper model loading and reuse.
-- CPU thread configuration.
-- Available CPU optimisations.
-- Precision and quantisation options.
-- Audio resampling.
-- VAD segmentation.
-- Chunk size and overlap.
-- Decoder settings.
-- Repeated processing of overlapping audio.
-- Unnecessary audio conversions.
-- Blocking operations in the audio pipeline.
-- Backend concurrency.
-
-Do not simply reduce accuracy to improve speed.
-
-The objective is to improve transcription speed while preserving accuracy.
-
-2.2 Reinvestigate Faster-Whisper
-
-Previously, Faster-Whisper was investigated, but the required CTranslate2 "model.bin" was not found in the internal mirror. The current CTranslate2 build also could not convert the existing ".pt" model directly.
-
-Recheck this carefully.
-
-Search the approved internal Artifactory repositories for:
-
-- Faster-Whisper compatible model weights.
-- Existing CTranslate2 Whisper-small models.
-- Compatible conversion utilities.
-- Compatible CTranslate2 versions.
-- Any internally mirrored model artefacts.
-- Existing approved model packages.
-
-Do not assume that finding the Python package means the model weights are available.
-
-If conversion is possible, verify:
-
-- Whether the conversion method is supported.
-- Whether the exact model can be converted.
-- Whether it works offline.
-- Whether the resulting model loads successfully on Windows.
-- Whether it improves performance compared with the current implementation.
-
-Do not use public downloads or bypass company repository restrictions.
-
-If the required files are unavailable, report the exact missing artefacts.
-
-2.3 Evaluate true streaming STT alternatives
-
-We need to distinguish between chunk-based transcription and actual streaming transcription.
-
-Evaluate these options:
-
-Vosk
-
-- True streaming recognition.
-- Partial results.
-- Final results.
-- Offline operation.
-- Windows compatibility.
-- Available English model.
-- Recognition accuracy.
-
-sherpa-onnx
-
-- Streaming recognition support.
-- Partial and final transcripts.
-- Offline operation.
-- Windows compatibility.
-- Available English models.
-- CPU performance.
-- Model size and dependencies.
-
-Parakeet or other suitable internally available models
-
-- Check whether an appropriate model is available.
-- Verify streaming capability rather than assuming it.
-- Check Windows compatibility and offline operation.
-- Check model availability and performance.
-
-For every candidate, establish:
-
-1. Is the package available?
-2. Is the actual model available in Artifactory?
-3. Can it be downloaded using approved internal access?
-4. Does it load successfully?
-5. Does it work offline?
-6. Does it produce genuine partial transcription results?
-7. Does it support the required Windows environment?
-8. What is its actual performance?
-9. What is its memory and CPU usage?
-10. Can it be included in the future desktop distribution?
-
-2.4 Test real recognition accuracy
-
-Do not evaluate STT using only short, clean, generic English sentences.
-
-Test:
-
-- Indian English.
-- American English.
-- Different speaking speeds.
-- Long sentences.
-- Pauses and interruptions.
-- Background noise.
-- Technical terminology.
-- NYBOSS-related vocabulary.
-- SQL terminology.
-- Stored procedure names.
-- Technical words and abbreviations.
-
-Compare Whisper, Vosk, sherpa-onnx and other viable candidates using the same audio samples.
-
-Provide a comparison table with:
-
-- First partial result latency.
-- Final transcription latency.
-- Real-time factor.
-- Recognition accuracy.
-- Indian-English performance.
-- American-English performance.
-- CPU usage.
-- Memory usage.
-- Model size.
-- Offline availability.
-- Windows compatibility.
-
-Do not select a replacement simply because it is newer.
-
-Expected outcome: Recommend the best actual option based on test results. Keep the current Whisper implementation as a fallback until a replacement has been successfully integrated and tested.
-
-Where feasible, target an RTF below 1.0. If this cannot be achieved on the available hardware, clearly report the actual achievable performance.
-
-Also distinguish:
-
-- Fast completed transcription.
-- Chunk-based near-real-time transcription.
-- Genuine streaming partial transcription.
-
-Do not describe chunk-based Whisper as native streaming.
-
-PHASE 3 — Complete All Five Natural Voice Profiles
-
-The current implementation uses Kokoro v1.0 as the offline TTS provider.
-
-The previous implementation generated 20 reference WAV files for Alex, Maya and AURA. However, Arjun and Ananya are blocked because the bundled espeak-ng phonemizer rejects "en-in".
-
-We need to resolve this properly.
-
-3.1 Investigate Kokoro and the phonemizer issue
-
-Inspect:
-
-- Kokoro model version.
-- Available voice embeddings.
-- Actual voice identifiers.
-- Supported languages.
-- Phonemizer implementation.
-- Bundled espeak-ng version.
-- Supported language codes.
-- Language-to-phoneme mapping.
-- Voice configuration.
-- Reference WAV generation process.
-
-Find out whether the issue is specifically caused by:
-
-- Missing "en-in" language support.
-- Incorrect language code.
-- Missing phonemizer data.
-- An incompatible espeak-ng version.
-- Kokoro model limitations.
-- Incorrect voice configuration.
-
-Check whether another compatible phonemizer can solve the problem.
-
-Do not simply change "en-in" to "en-us" and label the result Indian English.
-
-If an Indian-English voice is not genuinely supported, report that honestly.
-
-3.2 Investigate alternatives
-
-Search the approved internal Artifactory for other suitable offline TTS engines and their actual voice models.
-
-Investigate:
-
-- Kokoro.
-- Piper.
-- Microsoft Windows offline voices.
-- Other suitable internally available TTS engines.
-
-For Windows voices, verify whether actual offline voices are installed and usable through the intended desktop architecture.
-
-Do not assume a Windows voice exists just because Windows supports speech synthesis.
-
-For every option, check:
-
-- Package availability.
-- Actual voice model availability.
-- Language support.
-- Offline operation.
-- Windows compatibility.
-- Naturalness.
-- Pronunciation.
-- Model size.
-- Performance.
-- Distribution requirements.
-
-Remember that the Piper package alone does not provide a usable voice. The actual ".onnx" model and corresponding configuration are required.
-
-Previously, Piper voice model files were not found in the inspected internal repositories. Recheck before concluding that they are unavailable.
-
-3.3 Finalise the five voice profiles
-
-The intended voice profiles are:
-
-Voice| Intended identity
+Profile| Intended voice
 Alex| Male, American English
 Arjun| Male, Indian English
 Maya| Female, American English
 Ananya| Female, Indian English
 AURA| Robotic voice
 
-For each voice, provide:
+Do not assume that five profiles require five completely different TTS engines. One engine may provide multiple suitable voices, or different engines may be needed for different profiles.
 
-- Actual provider.
-- Actual model.
-- Actual voice ID.
-- Language.
-- Accent.
-- Whether it is offline.
-- Whether it is installed.
-- Whether it has been loaded successfully.
-- Whether audio has been generated successfully.
-- Whether the generated audio has been auditioned.
-- Any remaining limitation.
+However, do not map different names to the same voice and pretend they are different voices.
 
-Do not display a voice as available when it cannot actually generate speech.
+2. Search the entire Artifactory again
 
-Do not create artificial voice names that map to the same voice without clearly disclosing that.
-
-3.4 Voice quality testing
-
-Test actual generated audio for:
-
-- Naturalness.
-- Pronunciation.
-- Sentence flow.
-- Pauses.
-- Technical terminology.
-- Long responses.
-- Short conversational responses.
-- Speech speed.
-- Voice consistency.
-
-Generate appropriate test samples for all five profiles once the underlying voices work.
-
-Provide the exact paths of the generated audio files so I can listen to them.
-
-Do not claim that a voice has passed an audition unless the audio has genuinely been listened to and evaluated.
-
-PHASE 4 — Real Microphone and Desktop Audio Validation
-
-The previous tests include unit tests and mocked audio behaviour. However, actual microphone hardware testing has not been completed.
-
-We must not mark hardware testing as passed without real hardware.
-
-4.1 Verify actual desktop microphone capture
-
-Test the complete Electron desktop application.
-
-Verify:
-
-- Microphone permission.
-- Device enumeration.
-- Default input selection.
-- Selecting another available microphone.
-- Actual audio capture.
-- Audio levels.
-- Sample rate.
-- Channel count.
-- Buffering.
-- Continuous capture.
-- Microphone mute and unmute.
-- Pause and resume.
-- Stop listening.
-- Device disconnection.
-- Device reconnection.
-- Recovery after capture failure.
-- Restarting the audio service.
-
-Test longer sessions of at least 10–15 minutes.
-
-Record actual results.
-
-If the current environment does not have a physical microphone available, provide a clear diagnostic procedure that I can run on my Windows desktop.
-
-Do not substitute generated audio or simulated microphone input and report it as a hardware test.
-
-4.2 Verify the complete voice pipeline
-
-The intended pipeline is:
-
-Electron Desktop
-→ Angular Voice UI
-→ Python Audio Service
-→ Microphone Capture
-→ VAD
-→ STT
-→ ASEA Assistant
-→ TTS
-→ Audio Playback
-
-Verify that the actual application follows this pipeline.
-
-Check:
-
-- Audio capture and buffering.
-- VAD detection.
-- STT transcription.
-- Transcript delivery to the assistant.
-- Assistant response generation.
-- TTS generation.
-- Audio playback.
-- Playback completion.
-- Resource cleanup.
-
-Identify and fix unnecessary delays between each stage.
-
-4.3 Barge-in behaviour
-
-Barge-in is a critical requirement.
-
-When ASEA is speaking and I start speaking, ASEA must:
-
-1. Detect my new speech.
-2. Stop the currently playing TTS audio.
-3. Continue listening to my microphone.
-4. Transcribe my new speech.
-5. Process my new input.
-6. Respond naturally.
-
-Most importantly:
-
-Interrupting speech must not cancel the ongoing investigation.
-
-The investigation and audio playback must remain separate operations.
-
-Test:
-
-- Speaking while ASEA is speaking.
-- Speaking while ASEA is thinking.
-- Speaking while ASEA is investigating.
-- Background audio during playback.
-- ASEA hearing its own TTS output.
-- False barge-in detection.
-- Repeated interruptions.
-- Recovery after interruption.
-- No stale audio continuing after interruption.
-
-Implement or improve echo-aware VAD and playback-aware detection where required.
-
-Ensure that the microphone remains available during TTS playback if the chosen capture implementation supports this.
-
-Do not rely only on unit tests for this feature. Test actual microphone and speaker behaviour.
-
-4.4 Separate voice controls
-
-Verify that these actions are independent:
-
-- Mute microphone.
-- Unmute microphone.
-- Pause listening.
-- Resume listening.
-- Stop listening.
-- Stop speaking.
-- Stop investigation.
-
-Stopping speech playback must not automatically stop the investigation.
-
-Stopping microphone capture must not automatically delete or cancel the conversation.
-
-Stopping an investigation must not be confused with simply pausing voice input.
-
-Implement clear backend state transitions and UI feedback for these actions.
-
-PHASE 5 — Orange Audio Visualisation
-
-The existing orange audio-reactive visual has replaced the central letter A.
-
-Keep this visual direction.
-
-However, verify its behaviour properly.
-
-The visual should respond to:
-
-- Microphone input.
-- ASEA speaking output.
-- Listening.
-- Transcribing.
-- Thinking.
-- Investigating.
-- Speaking.
-- Interrupted.
-- Paused.
-- Muted.
-- Error.
-
-The visual should not be driven by fake timers or artificial progress values.
-
-Use actual audio levels and real backend state events.
-
-Check:
-
-- Whether microphone levels update smoothly.
-- Whether TTS playback produces the correct visual response.
-- Whether the visual stops reacting when muted.
-- Whether it changes correctly during barge-in.
-- Whether it returns to idle correctly.
-- Whether it handles errors.
-- Whether CPU usage remains reasonable.
-
-Keep the existing approved orange visual design. Do not redesign the entire Voice UI unnecessarily.
-
-PHASE 6 — Model Provisioning and Integrity
-
-The previous implementation reported that four speech-related models were verified using a versioned manifest and SHA-256 hashes.
-
-The reported total model size was approximately 838 MB.
-
-Inspect the actual four models.
-
-For each model, provide:
-
-- Model name.
-- Exact purpose.
-- Exact file path.
-- Source repository.
-- Original Artifactory path.
-- Download status.
-- Actual size.
-- SHA-256 hash.
-- Manifest entry.
-- Whether the model loads successfully.
-- Whether it has been tested.
-- Whether it is required by the current implementation.
-- Licence and redistribution considerations, if available.
-
-A successful hash check only proves that a file matches the manifest. It does not independently prove that the file came from a trusted source.
-
-Verify the provenance of the models.
-
-Check whether all four models are genuinely required.
-
-Do not retain unnecessary model files merely because they were downloaded.
-
-6.1 Model storage
-
-Keep speech models under the existing ASEA local data directory, using the central path service.
-
-The intended location is:
-
-"%LOCALAPPDATA%\ASEA\cache\speech\"
-
-Use organised subdirectories for the relevant models.
-
-Do not scatter model paths across multiple hardcoded locations.
-
-Do not store large models in the application installation directory or repository.
-
-Do not break the existing model provisioning implementation.
-
-6.2 Provisioning reliability
-
-Verify:
-
-- First-time model provisioning.
-- Existing model detection.
-- Version checking.
-- SHA-256 verification.
-- Partial download recovery.
-- Interrupted provisioning recovery.
-- Missing model handling.
-- Corrupted model handling.
-- Disk-space errors.
-- Model loading after provisioning.
-- Application restart.
-- Offline startup after models are already installed.
-
-The future desktop distribution must not require employees to manually download models, rename files or copy files into folders.
-
-We can decide later whether models should be bundled with the installer or provisioned through approved internal Artifactory. For now, keep the provisioning implementation modular and reliable.
-
-Do not make changes to the future server architecture or physically split the application at this stage.
-
-PHASE 7 — Desktop Audio Service and Startup Reliability
-
-The previous implementation introduced:
-
-- Dynamic bridge port allocation.
-- Supervised audio service startup.
-- Automatic restart.
-
-Verify all of these in the actual desktop application.
-
-Check:
-
-- Electron starts the Python audio service automatically.
-- The service chooses an available dynamic port.
-- The port is communicated securely to the correct Electron instance.
-- The service does not bind to "0.0.0.0".
-- Another user or unrelated process cannot access the service.
-- The service restarts if it crashes.
-- Electron detects service failure.
-- Audio capture recovers after restart.
-- There are no orphan Python processes.
-- Closing the desktop application cleans up the service.
-- Restarting ASEA does not create duplicate services.
-- Logs clearly identify startup and failure reasons.
-
-Also verify that audio service credentials, tokens and other sensitive information are not exposed to Angular or logs.
-
-Keep the current architecture modular so that the local audio functionality can be separated from the central backend in the future. Do not perform that separation now.
-
-PHASE 8 — Testing and Regression
-
-After implementing any necessary fixes, run the complete relevant test suite.
-
-Backend
-
-- Existing backend tests.
-- Voice provider tests.
-- VAD tests.
-- STT tests.
-- TTS tests.
-- Audio capture tests.
-- Playback tests.
-- Barge-in tests.
-- Investigation continuity tests.
-- Audio service lifecycle tests.
-- Model provisioning tests.
-- Error and recovery tests.
-
-Frontend
-
-- Chat and Voice switching.
-- Orange visual states.
-- Live microphone level updates.
-- TTS visual response.
-- Transcript updates.
-- Voice selection.
-- Voice preview.
-- Speech speed.
-- Mute/unmute.
-- Pause/resume.
-- Stop listening.
-- Stop speaking.
-- Stop investigation.
-- Barge-in UI state.
-- Error handling.
-- Light and dark adaptive themes.
-- Right-side Tasks and History panel.
-- Existing application shell and navigation.
-
-Desktop
-
-- First startup.
-- Microphone permission.
-- Device selection.
-- Continuous capture.
-- Long-running sessions.
-- TTS playback.
-- Barge-in.
-- Audio service restart.
-- Application close and restart.
-- Model availability.
-- Offline operation.
-
-Keep hardware-dependent tests clearly separated from automated tests.
-
-Do not mark a real microphone test as passed when it was not performed.
-
-Run the Angular build and relevant backend tests. Check for regressions in existing ASEA features.
-
-PHASE 9 — Documentation
-
-Update the existing development documentation with the actual final state.
+Perform a repository-wide search across every accessible internal Artifactory repository, not only NYBOSS repositories or the repositories previously searched.
 
 Include:
 
-- Current voice architecture.
-- Audio capture provider.
-- VAD provider.
-- STT provider.
-- TTS provider.
-- Playback provider.
-- Available voice profiles.
-- Actual model files and paths.
-- Model provisioning.
-- Desktop audio service startup.
-- Dynamic port handling.
-- Barge-in behaviour.
-- Voice state management.
-- Known limitations.
-- Test results.
-- Hardware tests still pending.
-- Required steps for my own desktop testing.
+- All PyPI local repositories.
+- All PyPI remote-cache repositories.
+- Generic local repositories.
+- Generic remote-cache repositories.
+- Any approved model or machine-learning repositories.
+- Any other accessible repositories containing speech, audio, phonemizer or model artefacts.
 
-Do not document planned functionality as already implemented.
+Use the available repository APIs and artifact search methods. Previously, the AQL POST endpoint returned HTTP 415, while the GET artifact search endpoint worked. Reuse working search methods and inspect the repository catalogue so that repositories are not accidentally missed.
 
-Do not delete unrelated project documentation.
+Search for the following.
 
-FINAL REPORT — Required Before Any Further Major Implementation
+TTS engines and models
 
-After completing the audit, investigation and necessary fixes, provide a detailed report with these sections:
+- Kokoro and Kokoro voice packs.
+- Kokoro language-specific phonemizer resources.
+- espeak-ng Windows binaries and complete language data.
+- espeak-ng English and Indian-English language resources.
+- Piper TTS and all English voice models.
+- Indian-English male and female Piper models.
+- American-English male and female Piper models.
+- Coqui TTS and compatible offline models, if available.
+- Other approved offline neural TTS engines.
+- Microsoft offline English speech voices and language resources, if internally available.
+- Any suitable Indian-English and American-English speech models.
 
-1. Existing implementation audit
-   
-   - What was already implemented in the previous 14 phases.
-   - What was preserved.
-   - What required correction.
+Search using multiple naming variations, package names, model names, filenames and likely directory names. Do not rely on one exact search term.
 
-2. STT evaluation
-   
-   - Whisper performance before and after optimisation.
-   - Faster-Whisper availability and conversion findings.
-   - Vosk, sherpa-onnx and Parakeet evaluation.
-   - Actual benchmark results.
-   - Final recommendation.
+STT models
 
-3. TTS and voice profiles
-   
-   - Kokoro phonemizer findings.
-   - Indian-English voice resolution.
-   - Available models and alternatives.
-   - Final status of Alex, Arjun, Maya, Ananya and AURA.
-   - Actual generated audio sample paths.
+- Faster-Whisper CTranslate2 model files.
+- Whisper-small CTranslate2 "model.bin".
+- Vosk English streaming models.
+- sherpa-onnx streaming English models.
+- Other suitable offline streaming ASR models.
 
-4. Real desktop audio testing
-   
-   - What was tested with actual hardware.
-   - What was tested using mocks.
-   - What still needs my physical microphone and speaker testing.
+Keep the STT search separate from the TTS search in your findings.
 
-5. Barge-in
-   
-   - Actual behaviour.
-   - Whether TTS stops immediately.
-   - Whether listening continues.
-   - Whether the investigation remains active.
+3. Investigate Kokoro before replacing it
 
-6. Orange visual
-   
-   - All state transitions.
-   - Microphone and TTS reactivity.
-   - Performance.
+We already have Kokoro v1.0 integrated, with generated reference audio for Alex, Maya and AURA.
 
-7. Model provisioning
-   
-   - All four model details.
-   - Provenance.
-   - Integrity.
-   - Loading and offline tests.
+The Indian-English issue currently appears to be related to espeak-ng rejecting "en-in".
 
-8. Desktop reliability
-   
-   - Dynamic port.
-   - Startup.
-   - Supervision.
-   - Recovery.
-   - Shutdown.
+Investigate whether we can resolve this without replacing Kokoro.
 
-9. Testing results
-   
-   - Backend.
-   - Frontend.
-   - Desktop.
-   - Hardware-dependent tests.
-   - Build results.
+Check:
 
-10. Remaining blockers
-    
-    - Exact issue.
-    - Why it remains blocked.
-    - What is needed to resolve it.
+- Whether Kokoro supports a suitable Indian-English voice.
+- Whether the relevant voice embeddings are already available.
+- Whether the problem is only phonemization.
+- Whether a compatible espeak-ng version supports the required language.
+- Whether the required language data can be obtained internally.
+- Whether an alternative compatible phonemizer can be used.
+- Whether Kokoro supports the required phoneme representation.
 
-11. Files changed
-    
-    - Exact file paths.
-    - What changed in each file.
-    - Why the change was necessary.
+Do not simply change "en-in" to "en-us" and label the output Indian English.
 
-12. Final recommendation
-    
-    - Which STT provider should be used.
-    - Which TTS provider and voice models should be used.
-    - Whether the current architecture is suitable to continue developing.
+If Kokoro can produce a genuinely natural Indian-English voice using a supported phonemization approach, test it.
 
-Important instructions
+4. Investigate alternative TTS engines
 
-- Do not redo all 14 phases.
-- Do not replace working code unnecessarily.
-- Do not make assumptions about model or package availability.
-- Do not use public downloads or bypass Artifactory restrictions.
-- Do not claim streaming when the implementation is chunk-based.
-- Do not claim an Indian-English voice works unless actual Indian-English audio has been generated and verified.
-- Do not claim hardware testing passed without physical hardware.
-- Do not use simulated microphone input as proof of real microphone functionality.
-- Do not introduce fake voice profiles.
-- Do not introduce fake progress indicators or fake task activity.
-- Do not cancel investigations when handling voice interruptions.
-- Preserve the current ASEA architecture and existing local storage implementation.
-- Do not perform the future local-agent/server separation now.
-- Keep all changes compatible with the existing Electron, Angular and Python implementation.
-- Do not make unrelated UI redesigns.
-- If a change has a significant architectural impact, explain it before proceeding.
-- If something is blocked by missing internal Artifactory artefacts or unavailable hardware, report it clearly instead of creating an unreliable workaround.
+If Kokoro cannot provide the required Indian-English pronunciation, compare suitable alternatives.
 
-The main goal is to make ASEA voice genuinely natural, responsive and reliable, rather than simply reporting that all implementation phases are complete.
+In particular, investigate:
+
+- Piper with actual Indian-English voice models.
+- Other internally available offline neural TTS models.
+- Microsoft offline voices, if genuinely available.
+- Any other suitable approved offline TTS engine.
+
+We need actual models, not just Python packages.
+
+For every candidate, verify:
+
+1. Exact repository.
+2. Exact artifact path.
+3. Actual file availability.
+4. File size.
+5. Whether it can be retrieved using approved internal access.
+6. Whether all dependencies are available.
+7. Whether it works offline.
+8. Whether it supports Windows.
+9. Whether it produces natural Indian-English or American-English speech.
+10. Whether it supports adjustable speaking speed.
+11. Whether its licence permits the intended internal distribution and use.
+12. Whether it can be integrated through our existing TTS provider interface.
+
+Do not assume that a package being available means the corresponding voice model is available.
+
+5. Test actual speaking styles, not just voice labels
+
+For Indian English and American English, use the same sample sentences so we can compare them fairly.
+
+Include:
+
+- Normal conversational sentences.
+- Long explanations.
+- Questions and responses.
+- Numbers and dates.
+- Technical terms.
+- SQL and programming terminology.
+- NYBOSS-related terminology.
+- Sentences containing abbreviations.
+
+Evaluate:
+
+- Pronunciation clarity.
+- Naturalness.
+- Speaking pace.
+- Pauses.
+- Sentence rhythm.
+- Intelligibility.
+- Accent consistency.
+- Whether the voice sounds robotic.
+- Whether the voice remains understandable at normal conversational speed.
+
+Do not deliberately slow down the Indian-English voice excessively or speed up the American-English voice.
+
+Both should be comfortable to listen to.
+
+6. Keep speaking style separate from response wording
+
+I also want ASEA to speak naturally.
+
+American-English and Indian-English speaking styles should not be implemented by adding random slang to responses.
+
+The assistant should remain professional, friendly and understandable.
+
+If a particular accent uses different everyday expressions, those differences should be natural and optional. Avoid stereotypes and excessive slang.
+
+The same technical explanation should remain equally understandable in both voice styles.
+
+Keep the following settings independent wherever supported:
+
+- Voice selection.
+- Accent.
+- Speaking speed.
+- Pitch, if supported.
+- Conversational wording.
+- Audio output volume.
+
+Do not claim that a TTS engine supports a setting unless it actually does.
+
+7. Separate the STT blocker
+
+The missing CTranslate2 model or streaming Vosk/sherpa-onnx model is an STT issue.
+
+Continue searching the entire Artifactory for:
+
+- Faster-Whisper compatible "model.bin".
+- Vosk streaming models.
+- sherpa-onnx streaming models.
+- Other suitable streaming ASR models.
+
+Do not mix these results with TTS availability.
+
+If no suitable streaming STT model is available, keep the current Whisper implementation, retain the pre-loading optimisation, and document the performance limitation honestly.
+
+8. Evidence required before concluding that artifacts are unavailable
+
+For every missing artifact, provide:
+
+- Repositories searched.
+- Search terms and naming variations.
+- Search method used.
+- Exact results.
+- Whether the artifact was absent, inaccessible, or returned an error.
+- Whether a similar alternative was found.
+- Whether the alternative contains actual model weights or only a package/configuration.
+
+Distinguish:
+
+1. Package found.
+2. Model found in Artifactory.
+3. Model successfully retrieved.
+4. Model loaded successfully.
+5. Model generated actual audio or transcription.
+6. Output tested and evaluated.
+7. Model ready for desktop distribution.
+
+These are different stages.
+
+Do not claim an artifact is unavailable merely because it was absent from one repository.
+
+9. Final recommendation
+
+After completing the search, provide:
+
+- Best Indian-English TTS option.
+- Best American-English TTS option.
+- Whether Kokoro can support both.
+- Whether separate engines are necessary.
+- Best voice mapping for Alex, Arjun, Maya, Ananya and AURA.
+- Best offline STT option.
+- Exact missing artifacts and blockers.
+- Actual benchmark and audio test results.
+- Recommended next implementation steps.
+
+If the entire Artifactory search still finds no suitable Indian-English model or phonemizer, then report that blocker honestly and recommend the best available alternative.
+
+Do not download from public sources or bypass internal repository restrictions.
+
+Do not replace the working voice implementation until the alternative has been retrieved, loaded, tested and compared.
+
+The objective is to give ASEA two genuinely different, natural and understandable English speaking styles, Indian and American, with comfortable pacing. We should choose the best actual voices available rather than forcing a particular engine or pretending an unavailable voice works.
