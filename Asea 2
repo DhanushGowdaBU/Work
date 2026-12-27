@@ -1,254 +1,1160 @@
-Do not immediately mark the Indian-English TTS requirement as blocked. Before concluding that the required artifacts are unavailable, I want you to perform one more comprehensive search across the entire accessible internal Artifactory.
+ASEA SQL Inspector – Complete End-to-End Audit, Testing, Bug Fixing and Verification
 
-Also, understand our actual voice requirement correctly.
+I want you to perform a complete and thorough audit of the existing ASEA SQL Inspector and finish testing all its validation methods. Do not limit this to the issues I have reported. The issues below are examples of problems I observed during the actual TFS Release 18.12.0 validation. There may be many more issues that we have not identified yet.
 
-1. Our actual TTS voice requirement
+Your responsibility is to identify every possible issue, reproduce it, understand its actual root cause, fix it, and verify the fix through proper testing.
 
-We want ASEA to have two distinct natural English speaking styles:
+Do not simply tell me that the code looks good or that the unit tests are passing. I want you to verify that the actual validation results, findings, activity logs, task progress, frontend display and reports are correct.
 
-Indian-English speaking style
+Do not stop after auditing or after completing one testing method. Complete the entire scope described below.
 
-- Natural Indian-English accent and pronunciation.
-- Comfortable, clear and understandable speaking pace.
-- Natural Indian conversational rhythm.
-- Correct pronunciation of technical terms and ordinary English words.
-- Should not sound excessively slow, robotic or artificially exaggerated.
-- Should feel like a natural Indian English speaker.
+---
 
-American-English speaking style
+1. Important rules and safety requirements
 
-- Natural American-English accent and pronunciation.
-- Clear and understandable speaking pace.
-- Natural American conversational rhythm.
-- Should not speak excessively fast.
-- Should not overuse American slang or unfamiliar expressions.
-- Should feel like a natural American English speaker.
+Before starting, understand these requirements.
 
-These are speaking-style requirements, not merely two different voice names.
+1. Perform all database validation in READ-ONLY mode.
+2. Use DEV as the target environment for the current testing.
+3. Never execute DDL or DML modifications against DEV.
+4. Never execute the retrieved TFS release scripts.
+5. Never create, alter, update, insert, delete, truncate or drop objects or data in DEV.
+6. Do not execute a script simply because its selected mode is Read & Write.
+7. We need to verify that Read & Write mode performs the correct safety analysis, validation and execution-control checks, but actual write execution must remain disabled.
+8. If testing execution behaviour is necessary, use isolated disposable databases, controlled mocks or safe test doubles. Do not use shared DEV.
+9. Do not weaken existing validation rules merely to make tests pass.
+10. Do not suppress legitimate findings to reduce the number of reported issues.
+11. Do not convert errors into warnings or informational messages without a technically justified reason.
+12. Do not introduce hardcoded database names, object names, release versions, environment assumptions or fake metadata.
+13. Do not duplicate the SQL validation engine. Reuse the existing shared validation architecture.
+14. Preserve the existing Individual SQL Script workflow.
+15. Do not claim a test passed if it was not actually executed.
+16. If a required test cannot be performed, mark it BLOCKED or NOT TESTED and explain why.
+17. Do not stop after each testing method to ask me for approval. Continue through the complete scope.
+18. If a prerequisite is missing, identify it at the beginning, use the safest available alternative and continue with all other work. Do not stop the entire project because one integration is unavailable.
 
-Accent, voice identity, speaking speed and conversational language are separate properties. We should be able to configure them independently wherever the provider supports it.
+First inspect the existing implementation, previous changes, test results and project documentation. Do not assume that the fixes described in my previous message are correct until you independently verify them.
 
-The intended five profiles remain:
+2. Investigate the actual issues observed during TFS 18.12.0
 
-Profile| Intended voice
-Alex| Male, American English
-Arjun| Male, Indian English
-Maya| Female, American English
-Ananya| Female, Indian English
-AURA| Robotic voice
+These issues occurred during actual release validation. Reproduce them wherever possible.
 
-Do not assume that five profiles require five completely different TTS engines. One engine may provide multiple suitable voices, or different engines may be needed for different profiles.
+Issue A: Incorrect missing database and object findings
 
-However, do not map different names to the same voice and pretend they are different voices.
+During TFS 18.12.0 validation, the SQL Inspector reported that NYBOSS and other databases were missing even though I know they exist in the selected DEV environment.
 
-2. Search the entire Artifactory again
+After I reported this, you identified a possible problem in how the known database list was loaded.
 
-Perform a repository-wide search across every accessible internal Artifactory repository, not only NYBOSS repositories or the repositories previously searched.
+Your previous explanation was:
 
-Include:
+- The engine created a known_databases set from list_databases().
+- If the database list retrieval failed or returned an empty result, cross-database references were incorrectly reported as missing.
+- You introduced _load_known_databases() and a retry.
+- You changed the behaviour so that missing databases are reported only when database discovery was successful and returned a usable list.
+- Otherwise, the result becomes an informational message saying existence could not be verified.
 
-- All PyPI local repositories.
-- All PyPI remote-cache repositories.
-- Generic local repositories.
-- Generic remote-cache repositories.
-- Any approved model or machine-learning repositories.
-- Any other accessible repositories containing speech, audio, phonemizer or model artefacts.
-
-Use the available repository APIs and artifact search methods. Previously, the AQL POST endpoint returned HTTP 415, while the GET artifact search endpoint worked. Reuse working search methods and inspect the repository catalogue so that repositories are not accidentally missed.
-
-Search for the following.
-
-TTS engines and models
-
-- Kokoro and Kokoro voice packs.
-- Kokoro language-specific phonemizer resources.
-- espeak-ng Windows binaries and complete language data.
-- espeak-ng English and Indian-English language resources.
-- Piper TTS and all English voice models.
-- Indian-English male and female Piper models.
-- American-English male and female Piper models.
-- Coqui TTS and compatible offline models, if available.
-- Other approved offline neural TTS engines.
-- Microsoft offline English speech voices and language resources, if internally available.
-- Any suitable Indian-English and American-English speech models.
-
-Search using multiple naming variations, package names, model names, filenames and likely directory names. Do not rely on one exact search term.
-
-STT models
-
-- Faster-Whisper CTranslate2 model files.
-- Whisper-small CTranslate2 "model.bin".
-- Vosk English streaming models.
-- sherpa-onnx streaming English models.
-- Other suitable offline streaming ASR models.
-
-Keep the STT search separate from the TTS search in your findings.
-
-3. Investigate Kokoro before replacing it
-
-We already have Kokoro v1.0 integrated, with generated reference audio for Alex, Maya and AURA.
-
-The Indian-English issue currently appears to be related to espeak-ng rejecting "en-in".
-
-Investigate whether we can resolve this without replacing Kokoro.
+I want you to verify the entire implementation again.
 
 Check:
 
-- Whether Kokoro supports a suitable Indian-English voice.
-- Whether the relevant voice embeddings are already available.
-- Whether the problem is only phonemization.
-- Whether a compatible espeak-ng version supports the required language.
-- Whether the required language data can be obtained internally.
-- Whether an alternative compatible phonemizer can be used.
-- Whether Kokoro supports the required phoneme representation.
+- Whether database discovery works consistently in DEV.
+- Whether all databases accessible to the connection are retrieved.
+- Whether database names are compared correctly.
+- Whether case differences are handled.
+- Whether database names containing special characters are handled.
+- Whether three-part and four-part object names are parsed correctly.
+- Whether cross-database references are resolved correctly.
+- Whether database access restrictions are distinguished from a genuinely missing database.
+- Whether a timeout, permission error, connection failure or incomplete metadata result can produce a false missing-database finding.
+- Whether the retry mechanism actually works.
+- Whether stale cached metadata can cause incorrect results.
+- Whether the validation engine understands the difference between:
+  - Database exists.
+  - Database does not exist.
+  - Database exists but is inaccessible.
+  - Database discovery failed.
+  - Database discovery returned incomplete information.
+  - Database existence could not be verified.
 
-Do not simply change "en-in" to "en-us" and label the output Indian English.
+Also verify object and schema discovery in the same way.
 
-If Kokoro can produce a genuinely natural Indian-English voice using a supported phonemization approach, test it.
+A missing table, procedure, schema or database must not be reported simply because a metadata query failed.
 
-4. Investigate alternative TTS engines
+Use actual read-only metadata queries against DEV to verify the relevant objects.
 
-If Kokoro cannot provide the required Indian-English pronunciation, compare suitable alternatives.
+Important: Never interpret an unavailable metadata result as proof that an object does not exist.
 
-In particular, investigate:
+Issue B: Repeated semicolon and other findings
 
-- Piper with actual Indian-English voice models.
-- Other internally available offline neural TTS models.
-- Microsoft offline voices, if genuinely available.
-- Any other suitable approved offline TTS engine.
+I observed the same finding, such as a missing semicolon at the end of a script, being reported multiple times for the same script.
 
-We need actual models, not just Python packages.
+You previously explained that findings across different environments are intentionally stored separately.
 
-For every candidate, verify:
+However, this does not explain why the same issue might be repeated within the same script and same environment.
 
-1. Exact repository.
-2. Exact artifact path.
-3. Actual file availability.
-4. File size.
-5. Whether it can be retrieved using approved internal access.
-6. Whether all dependencies are available.
-7. Whether it works offline.
-8. Whether it supports Windows.
-9. Whether it produces natural Indian-English or American-English speech.
-10. Whether it supports adjustable speaking speed.
-11. Whether its licence permits the intended internal distribution and use.
-12. Whether it can be integrated through our existing TTS provider interface.
+Investigate both situations separately.
 
-Do not assume that a package being available means the corresponding voice model is available.
+Check:
 
-5. Test actual speaking styles, not just voice labels
+- Repeated findings within the same script.
+- Repeated findings within the same batch.
+- Repeated findings across multiple batches.
+- Repeated findings from different validation methods.
+- Repeated findings generated by deterministic checks and LLM checks.
+- Repeated findings across multiple environments.
+- Repeated findings for the same object.
+- Repeated findings with slightly different descriptions but the same underlying root cause.
+- Repeated findings created during retries.
+- Duplicate findings created when a task is resumed or rerun.
 
-For Indian English and American English, use the same sample sentences so we can compare them fairly.
+For each duplicate, determine whether it is:
+
+1. A genuinely separate issue.
+2. The same issue reported by multiple validation methods.
+3. The same issue reported in multiple batches.
+4. The same issue independently found in different environments.
+5. A duplicate database record.
+6. A frontend rendering duplication.
+7. A repeated activity-log event.
+8. A legitimate separate finding that only looks similar.
+
+Implement proper deduplication using stable finding identity and appropriate scope.
+
+Do not blindly deduplicate findings that genuinely belong to different scripts, objects, environments or locations.
+
+For example:
+
+- A missing semicolon should not generate multiple identical findings for the same location.
+- A missing table in two different scripts may represent two separate script-level findings.
+- A missing object independently verified in DEV and UAT should retain the environment distinction.
+- A single root cause discovered by two validation methods should not create confusing duplicate issues.
+
+The frontend should present repeated issues in a clear manner. Where grouping is useful, preserve the ability to inspect the individual scripts, environments and source locations.
+
+Verify both the frontend findings table and the consolidated PDF report.
+
+Issue C: Incorrect or unrelated activity logs and findings
+
+I observed activity logs and issues showing information that was unrelated to the actual SQL script being validated.
+
+Investigate this carefully.
+
+For every validation method, verify:
+
+- The activity log describes the operation that actually occurred.
+- The activity log belongs to the correct script.
+- The activity log belongs to the correct batch.
+- The activity log belongs to the correct task and environment.
+- The activity log does not contain stale messages from a previous script.
+- The activity log does not show success when the underlying operation failed.
+- The activity log does not show a validation step as completed when it was skipped.
+- The activity log does not describe an LLM suggestion as a verified database result.
+- The activity log does not report a metadata check as successful when metadata retrieval failed.
+- The issue description matches the actual SQL statement and source location.
+- The finding severity matches the actual problem.
+- The issue is associated with the correct validation method.
+- The issue does not refer to an unrelated object or another script.
+
+Check task IDs, job IDs, script IDs, batch IDs, environment IDs, event ordering, asynchronous execution and frontend state management.
+
+Pay particular attention to stale state, incorrect joins, reused objects, parallel execution and incorrect mapping between scripts and findings.
+
+Every activity-log entry must have a clear relationship to an actual operation or validation result.
+
+Do not generate generic success messages when the operation was not performed.
+
+Issue D: Incorrect destructive SQL classification
+
+During validation, I observed that some ordinary INSERT, UPDATE and other statements were being classified as destructive even when they should not have been.
+
+Investigate the actual parser, statement classifier and safety rules.
+
+Do not classify SQL statements based only on keywords.
+
+For example:
+
+- INSERT is a data modification statement, but it is not automatically equivalent to destructive deletion.
+- UPDATE is a data modification statement, but its risk depends on its target, WHERE condition and context.
+- DELETE is a data deletion statement.
+- TRUNCATE TABLE is a more significant destructive operation.
+- DROP TABLE and DROP PROCEDURE are schema-destructive operations.
+- ALTER TABLE may be a legitimate schema change but can have significant impact.
+- MERGE needs analysis of its INSERT, UPDATE and DELETE actions.
+- Dynamic SQL requires separate analysis.
+- Statements inside comments and string literals must not be classified as executable statements.
+- A statement inside a procedure definition must be distinguished from a statement being executed directly during validation.
+
+Create accurate classification categories, such as:
+
+1. Read-only operation.
+2. Data insertion.
+3. Data update.
+4. Data deletion.
+5. Schema modification.
+6. Object deletion.
+7. Potentially destructive operation.
+8. Unknown or unverified dynamic SQL.
+
+Check the actual context, statement structure, target object, predicates and execution behaviour where possible.
+
+Do not automatically fail every INSERT or UPDATE.
+
+At the same time, do not classify a genuinely risky statement as safe simply because it contains a WHERE clause.
+
+Every safety finding must include:
+
+- The exact relevant SQL statement or source location.
+- The classification.
+- The reason for the classification.
+- The actual risk.
+- The validation method that identified it.
+- The evidence supporting the finding.
+
+If a statement cannot be classified reliably, report it as requiring review rather than inventing a confident classification.
+
+---
+
+3. Perform a complete audit of every existing SQL validation method
+
+Do not assume the previous testing covered everything.
+
+First identify every validation method and sub-check currently implemented in the actual source code.
+
+Create an inventory containing:
+
+- Validation method name.
+- Backend implementation.
+- Frontend representation.
+- Metadata dependencies.
+- LLM involvement, if any.
+- Existing test files.
+- Existing test cases.
+- Expected output.
+- Current limitations.
+
+Trace the actual execution path from task submission to final results.
+
+For every validation method, verify:
+
+1. Whether it is actually invoked.
+2. Whether it receives the correct script and environment.
+3. Whether it receives the correct database metadata.
+4. Whether it handles parsing errors correctly.
+5. Whether it produces correct findings.
+6. Whether it avoids false positives.
+7. Whether it detects genuine problems.
+8. Whether it produces the correct activity logs.
+9. Whether duplicate findings are handled correctly.
+10. Whether it reports incomplete or unavailable checks honestly.
+11. Whether it behaves correctly in Read mode.
+12. Whether its Write-mode safety logic is correct without executing writes.
+13. Whether the frontend displays the result correctly.
+14. Whether the final report contains the same accurate result.
+
+Inspect all implemented validation methods, not just the ones listed in this prompt.
+
+Include, wherever implemented:
+
+- SQL parsing and syntax validation.
+- Batch parsing and GO handling.
+- Database existence.
+- Schema existence.
+- Table existence.
+- Stored procedure existence.
+- View existence.
+- Function existence.
+- Trigger existence.
+- Index and constraint checks.
+- Object dependency checks.
+- Cross-database references.
+- Data type validation.
+- Column validation.
+- Primary key and foreign key validation.
+- Constraint validation.
+- Stored procedure parameter validation.
+- Stored procedure permission and grant validation.
+- Object ownership and schema validation.
+- Data impact checks.
+- Query and execution safety.
+- Schema probes.
+- Execution-plan or performance checks, if implemented.
+- Post-validation verification.
+- LLM-based review.
+- Final report generation.
+
+If additional validation methods exist in the source code, include them too.
+
+Do not remove existing validation methods merely because they are difficult to test.
+
+4. Test each condition using positive, negative and false-positive/false-negative cases
+
+This is a very important requirement.
+
+For every individual validation condition inside every validation method, create suitable test cases.
+
+Do not create only one positive and one negative example for an entire validation method.
+
+Test every important condition separately.
+
+Use the following categories wherever applicable:
+
+Test category| What it verifies
+Positive| A valid script is correctly accepted.
+Negative| A genuinely invalid script is correctly rejected.
+False-positive prevention| A valid script is not incorrectly flagged.
+False-negative prevention| An invalid script is not incorrectly accepted.
+Boundary| Edge cases and unusual but valid SQL syntax.
+Duplicate| The same issue is not unnecessarily reported multiple times.
+Metadata unavailable| Failed or incomplete metadata discovery is not treated as missing objects.
+Permission limitation| Insufficient metadata permissions are handled correctly.
+Regression| Previously fixed problems do not return.
+Integration| The validation works through the actual task workflow.
+UI verification| The findings and logs are displayed correctly.
+
+For each condition:
+
+- Create a valid SQL fixture.
+- Create an invalid SQL fixture.
+- Create a valid but unusual SQL fixture to test false positives.
+- Create an invalid fixture that might escape detection to test false negatives.
+- Create boundary cases where relevant.
+- Record the expected result.
+- Run the actual validation method.
+- Compare actual and expected results.
+- Fix the implementation if they differ.
+- Rerun the relevant tests.
+
+For example, do not test only whether a missing table is detected. Also test whether an existing table is incorrectly flagged as missing, whether metadata access failure creates a false missing-table finding, and whether a table created earlier in the same script is handled correctly.
+
+Use separate fixtures for each condition. Do not create one giant SQL file containing dozens of unrelated problems and then claim that all conditions have been tested.
+
+---
+
+5. Use actual NYBOSS SQL scripts as sample references
+
+Inspect representative SQL scripts from the existing NYBOSS projects available in the repository or workspace.
+
+Use them to understand:
+
+- Actual SQL coding style.
+- Naming conventions.
+- Database and schema references.
+- Stored procedure patterns.
+- Permission and GRANT conventions.
+- Object creation and alteration patterns.
+- Transaction patterns.
+- GO usage.
+- SET QUOTED_IDENTIFIER and SET ANSI_NULLS usage.
+- Existing deployment conventions.
+- Common SQL constructs.
+
+List the exact file paths of the reference scripts you inspected.
+
+Do not use sensitive production data, passwords, connection strings or other secrets in generated fixtures.
+
+Use representative script structures, but create independent test fixtures with controlled names and data.
+
+Do not invent team conventions.
+
+If there are no suitable reference scripts, clearly report that limitation and continue with SQL Server-based fixtures without pretending that project-specific conventions were verified.
+
+Do not use previous release history as a source of validation truth.
+
+---
+
+6. Specific validation areas that need deeper testing
+
+In addition to the previous sections, thoroughly test these areas.
+
+A. Database and object existence
+
+Test:
+
+- Existing database.
+- Missing database.
+- Existing database with different letter casing.
+- Existing database that is inaccessible.
+- Database discovery failure.
+- Incomplete database discovery.
+- Existing schema.
+- Missing schema.
+- Existing table.
+- Missing table.
+- Existing procedure.
+- Missing procedure.
+- Existing view.
+- Missing view.
+- Existing function.
+- Missing function.
+- Existing trigger.
+- Missing trigger.
+- Existing index.
+- Missing index.
+- Existing constraint.
+- Missing constraint.
+
+Test statement semantics:
+
+- CREATE against an existing object.
+- CREATE against a missing object.
+- ALTER against an existing object.
+- ALTER against a missing object.
+- CREATE OR ALTER.
+- DROP against an existing object.
+- DROP against a missing object.
+- DROP IF EXISTS.
+- IF NOT EXISTS guarded creation.
+- Objects created earlier in the same script.
+- Objects altered or dropped earlier in the same script.
+- Schema-qualified names.
+- Unqualified names and default schema resolution.
+- Temporary tables and temporary objects.
+- Cross-database references.
+
+A CREATE TABLE statement against an existing table should not be treated the same as ALTER TABLE against an existing table.
+
+A CREATE OR ALTER statement must not be incorrectly rejected merely because the object already exists.
+
+A missing object must not be reported as confirmed missing when metadata access was unavailable.
+
+B. Stored procedure permissions and grants
+
+Verify whether the actual NYBOSS project conventions require specific permissions for stored procedures.
+
+Check:
+
+- GRANT VIEW DEFINITION.
+- GRANT EXECUTE.
+- GRANT on individual procedures.
+- Schema-level permissions.
+- Database-level permissions.
+- Role-based permissions.
+- Explicit grants.
+- Inherited or role-derived permissions.
+- DENY permissions.
+- Duplicate grants.
+- Incorrect schema or object targets.
+- Incorrect principal names.
+- Invalid permission syntax.
+- Missing mandatory grants, if the project convention confirms they are mandatory.
+
+Remember that VIEW DEFINITION and EXECUTE are different permissions.
+
+Do not assume every stored procedure universally needs both permissions.
+
+Inspect actual reference scripts and derive the rule from verified project conventions. If the convention is confirmed, implement it as a deterministic and appropriately configurable validation rule.
+
+If effective permission checks are unavailable due to the connection's permissions, report that limitation instead of incorrectly reporting missing grants.
+
+C. QUOTED_IDENTIFIER and ANSI_NULLS
+
+Important SQL Server clarification:
+
+QUOTED_IDENTIFIER is not a normal per-table property.
+
+Check:
+
+- SET QUOTED_IDENTIFIER ON.
+- SET QUOTED_IDENTIFIER OFF.
+- Script-level setting.
+- Existing stored procedure metadata.
+- Existing view metadata.
+- Trigger and other module metadata.
+- sys.sql_modules.uses_quoted_identifier.
+- ANSI_NULLS module settings where relevant.
+- Requirements for filtered indexes, computed columns and other SQL Server features.
+
+For existing modules, compare the relevant stored module setting with the script's intended setting where meaningful.
+
+Do not report that a table has a QUOTED_IDENTIFIER property.
+
+D. GO and batch handling
+
+Verify:
+
+- GO on a separate line.
+- GO with whitespace.
+- GO inside comments.
+- GO inside string literals.
+- GO inside quoted identifiers.
+- GO n repetitions.
+- Multiple batches.
+- Variable scope across batches.
+- Temporary table scope.
+- Session settings across batches.
+- USE statements.
+- Transactions across batches.
+- Batch-specific failures.
+- Source line numbers.
+- Batch numbering.
+- SQLCMD directives.
+- Partial execution reporting.
+
+GO is a client-side batch separator. It must not be sent to SQL Server as a normal T-SQL statement.
+
+The parser must not split incorrectly when GO appears inside a comment or string.
+
+If GO n or a SQLCMD directive is unsupported, report it explicitly and safely. Do not silently misinterpret the script.
+
+E. Syntax and parser handling
+
+Test:
+
+- Missing semicolons where they are genuinely required by the applicable rule.
+- Valid SQL without optional semicolons.
+- Nested queries.
+- CTEs.
+- Common table expressions followed by valid statements.
+- Temporary tables.
+- Dynamic SQL.
+- Comments.
+- String literals.
+- Unicode strings.
+- Quoted identifiers.
+- Special characters.
+- Stored procedure definitions.
+- Functions.
+- Views.
+- Triggers.
+- MERGE.
+- TRY/CATCH.
+- Transactions.
+- Nested BEGIN/END.
+- Multiple statements.
+- Batch separators.
+
+Do not enforce a universal missing-semicolon error if SQL Server permits the syntax.
+
+If semicolons are a project coding convention rather than a SQL Server requirement, distinguish a style warning from a syntax error.
+
+Verify the reported source line and column.
+
+F. Data type and constraint checks
+
+Test:
+
+- Existing matching data types.
+- Incompatible data types.
+- Precision and scale differences.
+- NULL and NOT NULL changes.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Default constraints.
+- Identity columns.
+- Computed columns.
+- Collation differences.
+- Column length changes.
+- Nullable versus non-nullable columns.
+- Missing referenced columns.
+- Existing and missing referenced objects.
+
+Verify that the engine uses actual metadata rather than invented or incomplete schema information.
+
+G. Dependency checks
+
+Test:
+
+- Procedure dependencies.
+- Table dependencies.
+- View dependencies.
+- Function dependencies.
+- Trigger dependencies.
+- Cross-database dependencies.
+- Circular dependencies.
+- Dependencies on objects created earlier in the release.
+- Dependencies on objects not included in the release.
+- Missing dependencies.
+- Incorrect dependency ordering.
+
+Do not invent an execution order from filenames alone.
+
+If a dependency cannot be verified, report it as unverified.
+
+H. Data impact and destructive-operation safety
+
+Test all relevant INSERT, UPDATE, DELETE, MERGE, TRUNCATE, DROP and ALTER scenarios.
 
 Include:
 
-- Normal conversational sentences.
-- Long explanations.
-- Questions and responses.
-- Numbers and dates.
-- Technical terms.
-- SQL and programming terminology.
-- NYBOSS-related terminology.
-- Sentences containing abbreviations.
+- UPDATE with WHERE.
+- UPDATE without WHERE.
+- DELETE with WHERE.
+- DELETE without WHERE.
+- INSERT into an existing table.
+- INSERT into a missing table.
+- MERGE with different action clauses.
+- TRUNCATE.
+- DROP.
+- ALTER.
+- Dynamic SQL.
+- Statements inside stored procedure definitions.
+- Statements inside comments and strings.
+- Statements inside conditional branches.
+- Transactions and rollback patterns.
 
-Evaluate:
+Verify that the safety classification is based on actual statement structure and context.
 
-- Pronunciation clarity.
-- Naturalness.
-- Speaking pace.
-- Pauses.
-- Sentence rhythm.
-- Intelligibility.
-- Accent consistency.
-- Whether the voice sounds robotic.
-- Whether the voice remains understandable at normal conversational speed.
+Do not confuse a statement that defines a stored procedure containing an UPDATE with an UPDATE statement that is being executed directly during validation.
 
-Do not deliberately slow down the Indian-English voice excessively or speed up the American-English voice.
+---
 
-Both should be comfortable to listen to.
+7. Test the actual TFS Release 18.12.0 scripts again
 
-6. Keep speaking style separate from response wording
+After the audit and necessary fixes, run the complete TFS Release validation again.
 
-I also want ASEA to speak naturally.
+First verify whether this exact folder exists:
 
-American-English and Indian-English speaking styles should not be implemented by adding random slang to responses.
+NYB-DB-Release/18.12.0
 
-The assistant should remain professional, friendly and understandable.
+If it exists:
 
-If a particular accent uses different everyday expressions, those differences should be natural and optional. Avoid stereotypes and excessive slang.
+1. Retrieve only scripts belonging to this release folder.
+2. Do not retrieve scripts from NYB-DB or NyBossDBBuildSolution.
+3. Do not substitute another release version.
+4. Discover all applicable SQL files dynamically.
+5. Record the exact files retrieved.
+6. Record files that could not be retrieved or accessed.
+7. Use DEV as the target environment.
+8. Retrieve actual DEV metadata using read-only operations.
+9. Validate every retrieved SQL script individually.
+10. Run applicable release-level dependency checks.
+11. Inspect every script's findings and activity logs.
+12. Inspect the final release-level result and consolidated PDF.
 
-The same technical explanation should remain equally understandable in both voice styles.
+If the folder is missing or TFS is disconnected, report that clearly and continue testing using available local fixtures. Do not claim that TFS release testing was completed.
 
-Keep the following settings independent wherever supported:
+For each script, record:
 
-- Voice selection.
-- Accent.
-- Speaking speed.
-- Pitch, if supported.
-- Conversational wording.
-- Audio output volume.
+- File path.
+- Filename.
+- Script hash.
+- Retrieval status.
+- Parser status.
+- Batch count.
+- Validation methods executed.
+- Validation methods skipped.
+- Database metadata retrieval status.
+- Findings by severity.
+- Duplicate findings.
+- Activity-log entries.
+- Final validation status.
+- Report status.
 
-Do not claim that a TTS engine supports a setting unless it actually does.
+Do not just give me an overall release result.
 
-7. Separate the STT blocker
+I want to identify which specific script caused each problem.
 
-The missing CTranslate2 model or streaming Vosk/sherpa-onnx model is an STT issue.
+Important: Inspect the actual output of every script
 
-Continue searching the entire Artifactory for:
+For each script, verify:
 
-- Faster-Whisper compatible "model.bin".
-- Vosk streaming models.
-- sherpa-onnx streaming models.
-- Other suitable streaming ASR models.
+- Are the findings relevant to that script?
+- Does every finding point to the correct SQL statement?
+- Is the severity correct?
+- Is the finding genuinely valid?
+- Is a legitimate SQL construct incorrectly flagged?
+- Is an actual problem being missed?
+- Are duplicate findings present?
+- Are findings missing?
+- Does the activity log describe the actual validation operation?
+- Are there unrelated messages?
+- Are the batch numbers and source locations correct?
+- Does the frontend display the same result as the backend?
+- Does the PDF show the same accurate result?
 
-Do not mix these results with TTS availability.
+Do not stop after checking the first few scripts.
 
-If no suitable streaming STT model is available, keep the current Whisper implementation, retain the pre-loading optimisation, and document the performance limitation honestly.
+Process every applicable SQL script in 18.12.0.
 
-8. Evidence required before concluding that artifacts are unavailable
+---
 
-For every missing artifact, provide:
+8. Verify Read mode and Read & Write mode separately
 
-- Repositories searched.
-- Search terms and naming variations.
-- Search method used.
-- Exact results.
-- Whether the artifact was absent, inaccessible, or returned an error.
-- Whether a similar alternative was found.
-- Whether the alternative contains actual model weights or only a package/configuration.
+We need confidence in both modes.
 
-Distinguish:
+Read mode
 
-1. Package found.
-2. Model found in Artifactory.
-3. Model successfully retrieved.
-4. Model loaded successfully.
-5. Model generated actual audio or transcription.
-6. Output tested and evaluated.
-7. Model ready for desktop distribution.
+Verify the complete read-only validation workflow.
 
-These are different stages.
+Check all relevant validation methods, metadata retrieval, findings, activity logs, task progress, results and reports.
 
-Do not claim an artifact is unavailable merely because it was absent from one repository.
+Confirm that no database modification occurs.
 
-9. Final recommendation
+Read & Write mode
 
-After completing the search, provide:
+We also need to verify that the Write-mode implementation is correct.
 
-- Best Indian-English TTS option.
-- Best American-English TTS option.
-- Whether Kokoro can support both.
-- Whether separate engines are necessary.
-- Best voice mapping for Alex, Arjun, Maya, Ananya and AURA.
-- Best offline STT option.
-- Exact missing artifacts and blockers.
-- Actual benchmark and audio test results.
-- Recommended next implementation steps.
+However, do not perform actual writes against DEV or any shared environment.
 
-If the entire Artifactory search still finds no suitable Indian-English model or phonemizer, then report that blocker honestly and recommend the best available alternative.
+Instead, test:
 
-Do not download from public sources or bypass internal repository restrictions.
+- Whether the correct mode is selected and persisted.
+- Whether write-related checks are invoked.
+- Whether potentially unsafe statements are correctly identified.
+- Whether execution prerequisites are correctly checked.
+- Whether permissions are checked.
+- Whether transactions and rollback requirements are handled correctly.
+- Whether the execution-control logic blocks prohibited operations.
+- Whether the frontend displays the correct execution status.
+- Whether the backend independently enforces the no-write restriction for TFS Release tasks.
+- Whether a frontend request cannot bypass the backend restriction.
+- Whether task results clearly distinguish validation from execution.
+- Whether a script is incorrectly marked as executed when it was only inspected.
 
-Do not replace the working voice implementation until the alternative has been retrieved, loaded, tested and compared.
+Use mocks, isolated test doubles or a disposable database for any execution-path tests that cannot be safely verified through static analysis.
 
-The objective is to give ASEA two genuinely different, natural and understandable English speaking styles, Indian and American, with comfortable pacing. We should choose the best actual voices available rather than forcing a particular engine or pretending an unavailable voice works.
+For the TFS Release workflow, enforce a backend-side policy equivalent to:
+
+allow_write_execution = false
+
+This restriction must not depend on the frontend.
+
+Even if Read & Write is selected, TFS Release must never execute DDL or DML against DEV.
+
+The report must clearly state that write execution was not performed.
+
+Do not mark a write execution test as passed merely because the SQL was parsed successfully.
+
+---
+
+9. Verify activity logs and findings in the actual frontend
+
+This is mandatory. Your previous response acknowledged that you had not completed a human review of the actual frontend findings table and activity log from a real multi-environment run.
+
+This time, do not leave that gap.
+
+Run the actual application and inspect the complete user-visible workflow.
+
+For representative cases and the actual 18.12.0 run, verify:
+
+Findings
+
+- Correct issue title.
+- Correct description.
+- Correct severity.
+- Correct validation category.
+- Correct script name.
+- Correct source line and column.
+- Correct batch number.
+- Correct environment.
+- Correct evidence.
+- No unrelated findings.
+- No duplicate findings.
+- No false missing-object errors.
+- No incorrect destructive classifications.
+
+Activity log
+
+- Correct operation.
+- Correct script.
+- Correct environment.
+- Correct task.
+- Correct sequence.
+- Accurate start and completion status.
+- Accurate failure details.
+- No stale messages.
+- No unrelated information.
+- No false success messages.
+- No repeated noise.
+
+Task workflow
+
+- Correct task creation.
+- Correct script count.
+- Correct progress.
+- Correct per-script status.
+- Correct error handling.
+- Correct completion status.
+- Correct history persistence.
+- Correct results after reopening the task.
+- Correct PDF generation.
+
+If browser-based visual verification or automated UI testing is available, use it.
+
+If the UI cannot be launched or tested in the current environment, clearly report the limitation. Do not claim that the rendered UI was verified based only on backend unit tests.
+
+---
+
+10. Create a complete test fixture collection
+
+I want a proper collection of sample SQL scripts that can be reused for future testing.
+
+Create a structured fixture directory following the existing repository conventions.
+
+For example:
+
+tests/
+fixtures/
+sql_inspector/
+database_existence/
+schema_existence/
+table_existence/
+procedure_existence/
+view_existence/
+function_existence/
+permissions/
+quoted_identifier/
+batch_handling/
+syntax/
+data_types/
+constraints/
+dependencies/
+destructive_safety/
+data_impact/
+dynamic_sql/
+transactions/
+parser_edge_cases/
+metadata_failures/
+duplicate_findings/
+activity_logs/
+write_mode_safety/
+
+Use the actual existing project structure if it has a better convention.
+
+For every category, create multiple independent fixtures.
+
+Include positive, negative, false-positive prevention, false-negative prevention, boundary and regression cases wherever applicable.
+
+Create meaningful filenames so that it is easy to understand what each fixture tests.
+
+For example:
+
+- existing_table_valid.sql
+- missing_table_invalid.sql
+- existing_table_create_false_positive.sql
+- missing_table_not_detected_regression.sql
+- metadata_unavailable_not_missing.sql
+- update_with_where_not_destructive.sql
+- update_without_where_risk.sql
+- go_inside_string_not_separator.sql
+- quoted_identifier_module_mismatch.sql
+
+These are examples only. Create all fixtures needed for the actual validation conditions.
+
+Fixtures must be safe to parse and validate without executing them.
+
+Where database metadata is needed, use controlled metadata fixtures or read-only DEV discovery.
+
+Do not execute fixture scripts against DEV.
+
+---
+
+11. Create a comprehensive validation test matrix
+
+Create or update:
+
+docs/sql-inspector-validation-test-matrix.md
+
+Follow the existing documentation conventions if a similar file already exists.
+
+The matrix must include every validation method and each individual condition tested.
+
+For each test, record:
+
+Field| Description
+Test ID| Unique identifier
+Validation method| Actual validation method
+Condition| Specific behaviour being tested
+Test category| Positive/negative/false positive/false negative/boundary/regression/integration
+Fixture| Exact SQL fixture path
+Environment| DEV, mock or isolated test environment
+Expected result| What should happen
+Actual result| What actually happened
+Status| PASS/FAIL/BLOCKED/NOT TESTED
+Finding evidence| Finding ID and relevant output
+Activity-log evidence| Corresponding log entry
+UI verification| Whether rendered result was inspected
+Fix reference| Relevant changed file or commit
+Notes| Limitations and observations
+
+Keep the document updated while testing.
+
+Do not mark an entire validation method as PASS when only a small subset of its conditions has been tested.
+
+Separate:
+
+- Deterministic validation.
+- Metadata-dependent validation.
+- LLM-assisted validation.
+- Read-mode testing.
+- Write-mode safety testing.
+- Frontend verification.
+- TFS release integration.
+
+Also add a summary showing:
+
+- Total validation methods.
+- Total individual conditions.
+- Total test fixtures.
+- Tests passed.
+- Tests failed.
+- Tests blocked.
+- Tests not executed.
+- Bugs discovered.
+- Bugs fixed.
+- Regression tests added.
+- Remaining limitations.
+
+---
+
+12. Verify the LLM-assisted validation separately
+
+The LLM must remain advisory.
+
+Verify that:
+
+- It receives the correct script.
+- It receives the correct metadata.
+- It receives only relevant context.
+- It does not invent database objects.
+- It does not invent columns or data types.
+- It does not claim an unverified object is missing.
+- It does not duplicate deterministic findings unnecessarily.
+- It does not contradict verified deterministic results.
+- It does not create unrelated findings.
+- It does not claim a failed schema probe succeeded.
+- It does not claim an unexecuted query was executed.
+- It does not change the final validation status by itself.
+- It cannot bypass safety restrictions.
+
+Test:
+
+- Correct LLM finding.
+- Incorrect LLM finding.
+- Unsupported claim.
+- Missing context.
+- Incomplete metadata.
+- Conflicting deterministic result.
+- Duplicate finding.
+- LLM timeout.
+- LLM unavailable.
+- Malformed response.
+
+If the LLM is unavailable, the deterministic validation must still behave correctly.
+
+Do not allow an LLM-generated finding to become a confirmed database fact without supporting evidence.
+
+---
+
+13. Verify schema probes and metadata queries
+
+You previously reported that two deterministic schema probes had invalid SQL and that some LLM-generated probes failed harmlessly.
+
+I want this investigated more deeply.
+
+For every metadata probe:
+
+- Identify its purpose.
+- Identify its SQL.
+- Verify that the SQL is valid for the supported SQL Server version.
+- Verify that referenced catalog columns exist.
+- Verify that aliases and joins are correct.
+- Verify that the probe uses the correct database context.
+- Verify that the probe is read-only.
+- Verify that permission errors are handled properly.
+- Verify that empty results are interpreted correctly.
+- Verify that failures do not generate false findings.
+
+For LLM-generated probes:
+
+- Restrict the model to actual metadata supplied to it.
+- Validate generated identifiers and SQL.
+- Use a strict read-only allowlist.
+- Reject unsupported or unsafe queries.
+- Apply query timeouts and result limits.
+- Record whether a probe was generated, approved, executed or skipped.
+- Never treat a failed best-effort probe as proof that an object is missing.
+
+Do not silently ignore failed probes if they affect the confidence of a validation result.
+
+---
+
+14. Fix all identified problems
+
+After completing the initial audit, prepare a concise internal list of:
+
+- Confirmed bugs.
+- Potential bugs requiring reproduction.
+- False-positive issues.
+- False-negative issues.
+- Missing tests.
+- Incorrect activity-log behaviour.
+- Incorrect findings behaviour.
+- Metadata retrieval problems.
+- Frontend problems.
+- Report problems.
+- Write-mode safety problems.
+
+Then implement the required fixes.
+
+Do not wait for my approval.
+
+Follow the existing architecture and coding conventions.
+
+Before modifying files, use the existing branch/backup conventions so that changes can be reviewed and recovered.
+
+For every fix:
+
+1. Identify the root cause.
+2. Modify the correct implementation.
+3. Add a regression test.
+4. Run the relevant test.
+5. Run related tests to check for regressions.
+6. Update the test matrix.
+7. Verify the actual output.
+
+Do not just change finding messages to hide the issue.
+
+Fix the underlying logic.
+
+Do not suppress legitimate errors, weaken validation, or use special-case hardcoding for the 18.12.0 scripts.
+
+The fixes must work for other valid NYBOSS scripts and future releases as well.
+
+---
+
+15. Final regression testing
+
+After all fixes are implemented, run the complete relevant test suites.
+
+Include:
+
+- Unit tests.
+- Integration tests.
+- SQL parser tests.
+- Metadata tests.
+- Validation-engine tests.
+- Finding deduplication tests.
+- Activity-log tests.
+- Task persistence tests.
+- API tests.
+- Frontend tests.
+- UI tests where available.
+- PDF/report tests.
+- TFS integration tests where the connection is available.
+- Write-mode safety tests.
+
+Run the actual TFS 18.12.0 read-only validation again after the fixes.
+
+Compare the before-and-after results.
+
+Confirm that previously observed problems are resolved and that legitimate findings remain.
+
+Do not rely only on the test count. Inspect representative outputs and actual failures.
+
+---
+
+16. Final deliverables
+
+When everything possible has been completed, provide a detailed final report.
+
+Include:
+
+A. Initial audit
+
+- What was inspected.
+- Existing validation methods identified.
+- Existing tests identified.
+- Existing gaps discovered.
+
+B. Actual bugs discovered
+
+For each bug:
+
+- Symptom.
+- Root cause.
+- Affected validation method.
+- Affected scripts or conditions.
+- Fix implemented.
+- Regression test added.
+
+C. TFS 18.12.0 results
+
+- Whether the exact folder was found.
+- Number of SQL files retrieved.
+- Number of scripts validated.
+- Number of scripts with findings.
+- Number of scripts with errors, warnings and information messages.
+- Metadata discovery status.
+- Scripts that could not be validated.
+- Findings that were false positives.
+- Findings that were genuine.
+- Repeated findings discovered.
+- Activity-log issues discovered.
+- Before-and-after comparison.
+
+D. Complete validation test coverage
+
+- Every validation method.
+- Every individual condition.
+- Positive and negative test results.
+- False-positive and false-negative prevention results.
+- Boundary and regression tests.
+- Read-mode results.
+- Write-mode safety results.
+
+E. Frontend verification
+
+- Findings table.
+- Activity log.
+- Task progress.
+- Task history.
+- Results screen.
+- PDF report.
+
+Clearly distinguish backend-only verification from actual rendered UI verification.
+
+F. Changed files
+
+List all changed files and explain what was changed.
+
+G. Test execution evidence
+
+Provide:
+
+- Exact commands executed.
+- Actual test counts.
+- Passed tests.
+- Failed tests.
+- Skipped tests.
+- Blocked tests.
+- Relevant test output.
+
+H. Remaining issues
+
+List every unresolved issue and why it remains unresolved.
+
+Do not hide limitations.
+
+---
+
+17. Most important completion criteria
+
+I will consider this work complete only when:
+
+1. Every implemented SQL validation method has been inventoried.
+2. Every important individual validation condition has positive and negative testing.
+3. False-positive and false-negative cases have been tested.
+4. The actual TFS 18.12.0 scripts have been validated against DEV metadata in read-only mode, if TFS access is available.
+5. Every script's findings have been checked for relevance and correctness.
+6. Repeated findings have been investigated and corrected where necessary.
+7. Activity logs have been verified against actual operations.
+8. Incorrect missing database/object findings have been addressed.
+9. Incorrect destructive SQL classifications have been addressed.
+10. Metadata and schema-probe failures are handled honestly.
+11. Read & Write safety logic has been tested without executing writes against DEV.
+12. The actual frontend output has been inspected wherever the application can be run.
+13. The test fixture collection has been created.
+14. The test matrix has been updated with actual evidence.
+15. All discovered bugs have been fixed or clearly documented as blocked.
+16. Regression testing has been completed.
+
+Do not finish by simply saying that everything looks good.
+
+I want evidence that each validation method and its individual conditions have actually been tested.
+
+Start by inspecting the current implementation and identifying prerequisites. Then proceed with the complete audit, fixture creation, implementation, testing, regression verification and final report.
+
+Do not stop after the audit, do not stop after testing one method, and do not ask me for approval between phases. Complete everything that can safely be completed in this run.
