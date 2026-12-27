@@ -1,1610 +1,734 @@
-I would now move from investigation to implementation, but I want to make one important distinction: we are not simply changing the voice engine. We are improving the complete ASEA desktop voice experience, including microphone capture, live transcription, interruption, response generation, natural speech, voice selection, visual feedback and model management.
+ASEA Code Reviewer – Complete Existing Implementation Discovery and Technical Audit
 
-I agree with the direction we discussed: local-first voice processing, Silero VAD, faster-whisper evaluation, and Kokoro as the preferred TTS candidate. However, Qwen must validate each component in the actual ASEA desktop environment before making it the default. We should not sacrifice working functionality just to replace an old component.
+OBJECTIVE
 
-### 1\. What we are going to build
+I want you to perform a complete technical investigation and audit of the existing ASEA Code Reviewer.
 
-### A. The voice experience should feel like a real conversation
+Do not start implementing improvements yet.
 
-For the desktop application, I don't recommend a traditional push-to-talk-only experience.
+Our first objective is to understand the entire existing Code Reviewer implementation, including its frontend, backend, repository integrations, review engine, AI orchestration, static analysis, context gathering, testing, security and limitations.
 
-You should be able to:
+I will use your findings to decide what needs to be improved, redesigned, fixed or extended in the next development phase.
 
-* Open ASEA Voice.
+This is an investigation and documentation task only. Do not modify the application.
 
-* Start speaking naturally.
+We have discussed the Code Reviewer extensively in previous development discussions. However, do not blindly trust previous descriptions. Inspect the current source code and verify every capability against its actual implementation.
 
-* See your speech being transcribed while you are speaking, as far as the selected STT engine supports it.
+---
 
-* Finish speaking and have ASEA process your request.
+PHASE 1 – DISCOVER THE COMPLETE CODE REVIEWER ARCHITECTURE
 
-* Hear ASEA's response through the selected voice.
+First, identify every file, module and component associated with the Code Reviewer.
 
-* Interrupt ASEA while it is speaking simply by starting to speak.
+Inspect both Angular and Python implementations.
 
-* Have ASEA stop its current audio output and listen to you.
+Angular frontend
 
-* Continue the same conversation without losing its context or accidentally cancelling an investigation already in progress.
+Identify:
 
-This requires a proper voice pipeline, not just a microphone button connected to speech recognition.
+- Code Reviewer main page and components.
+- All related Angular services.
+- Models, interfaces and DTOs.
+- Routing configuration.
+- API communication.
+- Repository and Bitbucket configuration UI.
+- PR and branch selection.
+- Review configuration options.
+- Review initiation and job management.
+- Progress tracking and status updates.
+- Findings and report presentation.
+- Source-code navigation and line references.
+- Error handling.
+- Review history and persistence.
+- Any settings or configuration related to the reviewer.
 
-### Important: transcription and translation are different
+For every important component, explain its actual responsibility and how it communicates with other components.
 
-I recommend supporting these as separate capabilities:
+Python backend
 
-* Live transcription: Show what you are saying in the original spoken language while you speak.
+Identify:
 
-* Language detection: Identify the language being spoken when the selected STT supports it.
+- API routers and endpoints.
+- Request and response schemas.
+- Review orchestration services.
+- Repository integration services.
+- Diff-processing modules.
+- Context-gathering modules.
+- Language-specific analysis engines.
+- LLM integration and prompt construction.
+- Static analysis modules.
+- Finding validation and deduplication.
+- Job management and background execution.
+- Database models and persistence.
+- Caching.
+- Progress reporting.
+- Logging and exception handling.
 
-* Translation: Optionally translate the recognised speech into the conversation's working language.
+Identify the actual execution entry point and trace the complete request flow.
 
-* Assistant response: Let ASEA understand the request and respond naturally.
+Deliverable
 
-* Spoken response: Speak the answer using your selected voice.
+Provide:
 
-For example, if you speak in Kannada, ASEA should ideally recognise Kannada, show the transcription, and understand the request. If you want the conversation in English, it can translate the recognised content into English before processing it.
+1. Complete Code Reviewer folder structure.
+2. Important files and their responsibilities.
+3. Frontend-to-backend architecture diagram.
+4. Backend execution flow diagram.
+5. External dependencies and integrations.
+6. Existing architecture problems.
 
-But we must not assume that faster-whisper or Kokoro automatically provides every language and translation feature. Qwen must verify the actual model language support and test it. We should also keep the original transcript available instead of silently replacing it with a translation.
+Do not just list filenames. Explain how the modules work together.
 
-My recommendation is to support English first, then add verified Kannada and other required languages based on the available models. Don't claim a language is supported until it passes actual testing.
+---
 
-### B. STT — how I want it implemented
+PHASE 2 – TRACE THE COMPLETE CODE REVIEW WORKFLOW
 
-Your existing Whisper-small implementation is reportedly taking 9.6 seconds to process 3 seconds of audio. That is a major reason the conversation feels slow.
+Trace the actual execution flow from the moment a user starts a review until the final report is displayed.
 
-I recommend this approach:
+Investigate the following:
 
-* Keep the existing Whisper implementation as a fallback.
+1. How a repository is selected.
+2. How Bitbucket authentication works.
+3. How repository information is obtained.
+4. How the PR or branch is selected.
+5. How the base and target revisions are determined.
+6. How commits are pinned.
+7. How the diff is retrieved.
+8. How changed files are identified.
+9. How added, modified, deleted and renamed files are handled.
+10. Whether cumulative PR changes are reviewed or only the latest commit.
+11. How complete changed-file contents are retrieved.
+12. How related source files are discovered.
+13. How analysis context is constructed.
+14. How static analysis is performed.
+15. How AI analysis is performed.
+16. How findings are verified and normalized.
+17. How duplicate findings are handled.
+18. How severity is determined.
+19. How the final report is stored.
+20. How the frontend receives and displays results.
 
-* Test conversion of the existing checkpoint to CTranslate2 format.
+For every step, provide the actual implementation location and explain whether it works correctly.
 
-* Implement faster-whisper behind an STT provider interface.
+Identify any missing connections, incomplete execution paths, fallback behavior or misleading success states.
 
-* Measure real transcription performance on your Windows desktop.
+---
 
-* Use chunking and overlapping audio windows if necessary.
+PHASE 3 – INVESTIGATE DIFF AND REVISION HANDLING
 
-* Display interim transcription only where the engine genuinely provides it or where the application can safely produce provisional results.
-
-* Correct repeated words and overlapping text between chunks.
-
-Do not call faster-whisper a native streaming engine. It is still fundamentally a chunk-based recognition approach.
-
-If you want true partial transcription while speaking, Qwen should evaluate Vosk and sherpa-onnx with compatible streaming models. If one of them performs better for our actual speech samples, we can select it as the primary streaming engine.
-
-Parakeet should remain an additional candidate, not another engine that we automatically install.
-
-The target is not simply the fastest transcription. It is responsive transcription with acceptable accuracy for Indian English, American English, technical terms and NYBOSS terminology.
-
-### C. VAD — Silero
-
-I agree with replacing the basic RMS-based detection as the preferred implementation if testing confirms Silero works correctly.
-
-Silero should identify:
-
-* When speech starts.
-
-* Whether speech is continuing.
-
-* When the speaker has paused.
-
-* When the utterance has ended.
-
-This is important because an overly aggressive silence detector can cut off your sentences, while an overly conservative one makes ASEA feel slow.
-
-Keep RMS as a fallback, and ensure the speech detector handles quiet speech, background noise and microphone changes.
-
-### D. TTS — the current voices need to be reviewed properly
-
-You currently have the following five voice profiles.
-
-Male voices
-
-Alex
-
-Male · American English · Natural
-
-Clear, friendly and confident explanations. Suitable for technical conversations.
-
-Current mapping: Microsoft David — English (United States)
-
-Arjun
-
-Male · Indian English · Natural
-
-Natural Indian English accent, professional and conversational.
-
-Current mapping: Microsoft Prabhat Online — English (India)
-
-Female voices
-
-Maya
-
-Female · American English · Natural
-
-Warm, clear and confident, especially for longer explanations.
-
-Current mapping: Microsoft Zira — English (United States)
-
-Ananya
-
-Female · Indian English · Natural
-
-Natural Indian English accent, clear and friendly.
-
-Current mapping: Microsoft Neerja Online — English (India)
-
-Other voice
-
-AURA
-
-Synthetic · Character voice
-
-A deliberately synthetic character, created using supported pitch and audio processing rather than pretending to be a separate provider voice.
-
-Current mapping: pitch-shifted Microsoft Mark — English (United States)
-
-I want Qwen to inspect the actual implementation behind these profiles.
-
-There are a few things to be careful about:
-
-* Microsoft David and Zira may be installed local voices, whereas Prabhat and Neerja are described as online natural voices. Their availability and offline behaviour must be tested on the actual machine.
-
-* A voice being listed in the settings does not mean it works.
-
-* A voice profile must not silently fall back to another voice while still displaying the original name.
-
-* We should not assume Kokoro voice IDs map one-to-one to these Microsoft voices.
-
-* AURA should remain a separate character profile with clearly described processing, not a false claim that Kokoro contains a robotic voice.
-
-My preference is to replace the current TTS engine if Kokoro or another verified internal model provides noticeably better natural voices. But keep a reliable fallback until the replacement has passed the tests.
-
-Qwen should also search the wider Artifactory for other suitable TTS engines and voice models, not just Kokoro. It should compare available options on naturalness, Indian English, American English, technical pronunciation, latency, licensing, offline operation and Windows compatibility.
-
-The final choice should be based on actual generated audio, not model descriptions.
-
-### E. The orange voice visual — change the current central A design
-
-I agree with changing the existing large letter A in the centre.
-
-I want a warm orange voice visualisation, not a static logo or a blurry letter with a glow effect. It should be a distinctive animated audio visual that changes according to what ASEA is doing.
-
-### ASEA Voice — visual direction
-
-### Listening
-
-Speak naturally. ASEA is listening.
-
-Illustrative direction only — Qwen must implement a real audio-reactive visual, not a static mock-up.
-
-The visual should have different states:
-
-| State         | Visual behaviour                                                           |
-| ------------- | -------------------------------------------------------------------------- |
-| Idle          | Soft orange core, subtle slow animation                                    |
-| Listening     | Orange waveform or particles react to microphone input                     |
-| Thinking      | Gentle inward/outward movement, indicating processing                      |
-| Investigating | Controlled rotating or orbiting elements, only while a real task is active |
-| Speaking      | Pulses and waveform react to ASEA's actual output audio                    |
-| Interrupted   | Speaking animation stops immediately and transitions into listening        |
-| Muted         | Clearly visible muted state; no misleading listening animation             |
-| Paused        | Calm paused appearance                                                     |
-| Error         | Clear error indication, not a fake listening animation                     |
-
-I don't want the animation to consume excessive CPU/GPU resources. It should be smooth, attractive and responsive.
-
-Also, don't add unnecessary volume meters, a giant A, technical descriptions or a confusing "Ready" status below it. Use that space for a short contextual message or the actual transcription.
-
-### F. Voice settings should be genuine
-
-The voice settings should let me:
-
-* Select Alex, Arjun, Maya, Ananya or AURA only if each profile is actually available and tested.
-
-* Preview the selected voice using a sample.
-
-* Change speaking speed.
-
-* Adjust pitch where the selected engine supports it.
-
-* Enable or disable automatic spoken replies.
-
-* Enable or disable continuous listening.
-
-* Configure microphone and speaker devices.
-
-* See microphone permissions and device errors.
-
-* See which actual engine and voice ID are being used.
-
-* Choose a transcription or translation language where supported.
-
-If a voice cannot be loaded, show that clearly. Don't silently switch to another provider or voice.
-
-### G. Barge-in and interruption — this is essential
-
-This is one of the most important parts of the entire implementation.
-
-Imagine this:
-
-* You ask ASEA to investigate a Jira issue.
-
-* ASEA starts explaining what it found.
-
-* While ASEA is speaking, you say, "Wait, check the stored procedure also."
-
-* ASEA must immediately stop its spoken output.
-
-* It must start listening to your new speech.
-
-* It must transcribe and understand your new instruction.
-
-* It must continue the existing investigation with the additional instruction.
-
-The active investigation must not be cancelled just because speech playback was interrupted.
-
-To implement this properly, Qwen needs to check:
-
-* Whether the microphone continues capturing while TTS is playing.
-
-* Whether playback audio is accidentally picked up by the microphone.
-
-* Whether echo cancellation or playback-reference-aware VAD is available and works.
-
-* How to distinguish your voice from ASEA's own playback.
-
-* How to stop audio playback immediately when a real interruption is detected.
-
-* How to avoid treating normal pauses or background noise as interruptions.
-
-* How to resume the assistant response if appropriate, without repeating the entire answer.
-
-Use an actual barge-in test, not just a button that stops the audio.
-
-There must also be separate controls for:
-
-* Stop speaking.
-
-* Pause listening.
-
-* Resume listening.
-
-* Mute/unmute microphone.
-
-* Stop investigation.
-
-These controls must have distinct backend behaviour.
-
-### 2\. Complete architecture we should implement
-
-This is the architecture I want Qwen to work towards. It preserves the existing ASEA assistant and prepares the voice components for the desktop architecture we have already decided on.
-
-```mermaid
-flowchart TD
-    subgraph UI["ASEA Desktop Application"]
-        A["ASEA Assistant"]
-        B["Chat / Voice Interface"]
-        C["Orange Voice Visual"]
-        D["Voice Settings and Voice Selector"]
-        E["Live Transcript and Translation"]
-        F["Task and Investigation Panel"]
-    end
-
-    subgraph LOCAL["Employee Windows Machine - Local Voice Runtime"]
-        G["Microphone and Device Manager"]
-        H["Audio Capture and Buffering"]
-        I["Echo Control and Audio Processing"]
-        J["Silero VAD"]
-        K["Speech / Silence / Barge-in Detection"]
-
-        subgraph STT["STT Provider Layer"]
-            L["faster-whisper"]
-            M["Existing Whisper Fallback"]
-            N["Streaming STT - Vosk or sherpa-onnx"]
-            O["Language Detection and Translation"]
-        end
-
-        P["Voice Conversation Manager"]
-        Q["Audio Playback Manager"]
-
-        subgraph TTS["TTS Provider Layer"]
-            R["Kokoro - Preferred Candidate"]
-            S["Verified Windows Voice Fallback"]
-            T["Other Approved TTS Provider"]
-        end
-
-        U["Local Model Manager"]
-        V["Model Manifest and SHA-256 Verification"]
-    end
-
-    subgraph ASSISTANT["ASEA Assistant Backend"]
-        W["Conversation Context"]
-        X["LLM Response Generation"]
-        Y["Tool and Source Orchestration"]
-        Z["Investigation Task Manager"]
-    end
-
-    G --> H --> I --> J --> K
-    K --> L
-    K --> M
-    K --> N
-    L --> O
-    M --> O
-    N --> O
-    O --> P
-    P --> W
-    W --> X
-    X --> Y
-    Y --> Z
-    X --> P
-    P --> R
-    P --> S
-    P --> T
-    R --> Q
-    S --> Q
-    T --> Q
-
-    Q --> B
-    B --> C
-    O --> E
-    P --> D
-    Z --> F
-    U --> V
-    V --> L
-    V --> M
-    V --> N
-    V --> J
-    V --> R
-
-    B --> A
-    A --> W
-
-    AA["Barge-in Controller"] --> Q
-    AA --> K
-    AA --> P
-    AB["Stop Investigation"] --> Z
-```
-
-### How the flow should work
-
-* The desktop microphone captures audio locally.
-
-* Audio processing prepares the input and handles playback echo where supported.
-
-* Silero VAD detects speech and silence.
-
-* The selected STT provider generates interim and final transcription according to its actual capabilities.
-
-* Language detection and optional translation operate on the recognised text.
-
-* ASEA receives the request using the same conversation ID as Chat.
-
-* The existing assistant orchestration handles the request and any investigations.
-
-* The selected TTS provider generates spoken output.
-
-* The playback manager streams or plays the response.
-
-* The barge-in controller can interrupt playback and return to listening without cancelling an investigation.
-
-The provider interfaces are important. We should be able to change the STT or TTS engine later without rewriting the assistant, chat UI or task management.
-
-### 3\. Voice interaction state design
-
-This is how the state transitions should work. Qwen must implement actual state transitions driven by events, not animations that pretend something is happening.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-
-    Idle --> Listening: Start voice
-    Listening --> Transcribing: Speech detected
-    Transcribing --> Listening: More speech arrives
-    Transcribing --> Thinking: Utterance completed
-
-    Thinking --> Investigating: Tool or task started
-    Thinking --> Speaking: Response ready
-    Investigating --> Speaking: Spoken update or final response
-    Investigating --> Listening: User continues speaking
-
-    Speaking --> Listening: Barge-in detected
-    Speaking --> Idle: Speech completed
-    Speaking --> Paused: Pause requested
-
-    Paused --> Listening: Resume listening
-
-    Listening --> Muted: Microphone muted
-    Muted --> Listening: Microphone unmuted
-
-    Listening --> Error: Capture failure
-    Transcribing --> Error: STT failure
-    Speaking --> Error: Playback failure
-    Error --> Idle: Recovery
-
-    Investigating --> Idle: Stop investigation
-```
-
-One important detail: `Stop investigation` is an operation on the investigation task, not a general voice state. It must not be triggered by barge-in, stop-speaking or microphone mute.
-
-### 4\. Detailed instruction for Qwen
-
-Now, below is the complete implementation instruction. It includes the previous architecture decisions, the new Artifactory findings, the voice engine work, the five profiles, the orange voice visual, live transcription, optional translation, barge-in and desktop testing.
-
-I want Qwen to first inspect the existing implementation and understand it properly. It must not create a second unrelated voice system or replace working components without checking dependencies.
-
-### 5\. Full Qwen implementation instruction
-
-### Phase 1 — Understand the existing ASEA implementation before changing anything
-
-First inspect the entire existing ASEA Assistant and voice implementation.
-
-Do not assume the previous investigation report describes every current implementation detail.
-
-Inspect:
-
-* Angular Assistant page and voice page.
-
-* Existing central A visual and its animation.
-
-* Voice selector and all five voice profiles.
-
-* Current Microsoft voice mappings.
-
-* Browser `speechSynthesis` implementation.
-
-* Python audio service and microphone capture.
-
-* Existing Electron main and preload processes.
-
-* Current audio bridge and communication between Electron, Angular and Python.
-
-* Existing Whisper-small implementation and model-loading process.
-
-* Current RMS VAD implementation.
-
-* Existing audio playback and TTS handling.
-
-* Conversation state and conversation IDs.
-
-* Existing assistant response-generation pipeline.
-
-* Existing task/investigation manager.
-
-* Voice settings and persisted preferences.
-
-* Existing local storage and model cache paths.
-
-* Existing tests and any known failures.
-
-Trace the actual end-to-end execution path:
-
-Microphone → Audio capture → STT → Assistant → TTS → Audio playback.
-
-Identify duplicated implementations, unused code, outdated browser microphone paths, manual startup requirements and inconsistencies between the Electron application and Python audio service.
-
-Do not remove existing functionality merely because a newer implementation is planned.
-
-Before implementation, provide a concise baseline report containing the existing architecture, important files, dependencies, current voice behaviour and regression risks. Then proceed with the implementation phases below.
-
-### Phase 2 — Establish the desktop audio architecture
-
-The primary target is the Windows desktop application.
-
-The desktop application must use the local Python audio runtime for microphone capture, buffering, device management and speech processing. Do not introduce a new browser microphone capture implementation as the primary solution.
-
-Electron should provide controlled communication between Angular and the local audio runtime.
-
-Requirements:
-
-* Preserve `contextIsolation: true`.
-
-* Preserve `nodeIntegration: false`.
-
-* Keep the preload API restricted to explicitly approved operations.
-
-* Do not expose Python execution or unrestricted filesystem access to Angular.
-
-* Use an authenticated local communication mechanism.
-
-* Do not assume a fixed port such as 1234, 1235 or 8791.
-
-* Do not bind the local audio service to `0.0.0.0`.
-
-* Ensure the service can start, stop, restart and recover correctly.
-
-* Do not require the user to manually start a Python script or audio bridge.
-
-* Ensure Electron shutdown also cleans up the audio process.
-
-* Prevent duplicate audio-service processes.
-
-* Ensure multiple ASEA windows cannot accidentally open competing microphone sessions.
-
-Keep the existing development workflow working. Do not perform the final separation into a central Python backend and lightweight local agent now. Prepare clean interfaces so that separation can happen at the end of development.
-
-### Phase 3 — Implement the provider-independent voice pipeline
-
-Create or improve the following interfaces using the existing project conventions:
-
-AudioCaptureProvider
-
-Responsibilities:
-
-* Capture microphone audio.
-
-* Handle microphone selection.
-
-* Manage sample rates and channels.
-
-* Buffer audio.
-
-* Detect disconnected devices.
-
-* Recover after device changes.
-
-* Provide audio frames to VAD and STT.
-
-VADProvider
-
-Responsibilities:
-
-* Detect speech start.
-
-* Detect speech continuation.
-
-* Detect speech end.
-
-* Handle pauses.
-
-* Avoid premature sentence termination.
-
-* Provide reliable speech boundaries.
-
-STTProvider
-
-Responsibilities:
-
-* Accept audio input.
-
-* Produce transcription.
-
-* Support interim and final results where available.
-
-* Provide timestamps where supported.
-
-* Handle language identification where supported.
-
-* Report processing latency and errors.
-
-TranslationProvider
-
-Responsibilities:
-
-* Translate recognised text when requested.
-
-* Preserve the original transcript.
-
-* Identify source and target languages.
-
-* Handle unsupported languages honestly.
-
-* Avoid silently changing the user's original meaning.
-
-TTSProvider
-
-Responsibilities:
-
-* Convert assistant responses into audio.
-
-* Support voice selection.
-
-* Support speaking speed and supported pitch controls.
-
-* Generate or stream audio where the provider allows it.
-
-* Handle generation errors and missing models.
-
-AudioPlaybackProvider
-
-Responsibilities:
-
-* Play generated audio.
-
-* Stop immediately when interrupted.
-
-* Support queue management.
-
-* Prevent stale audio from playing after a new response.
-
-* Handle device changes and playback failures.
-
-VoiceConversationManager
-
-Responsibilities:
-
-* Coordinate the voice session.
-
-* Manage conversation identity.
-
-* Manage listening, thinking, investigating and speaking states.
-
-* Handle barge-in.
-
-* Maintain conversation continuity.
-
-* Keep voice and chat context synchronised.
-
-Do not spread provider-specific implementation details throughout Angular components or the main assistant orchestration.
-
-### Phase 4 — Implement Silero VAD
-
-Use the verified Silero ONNX artifact from Artifactory as the preferred VAD candidate.
-
-Before making it the default:
-
-* Verify the exact model file and checksum.
-
-* Verify the model input/output format.
-
-* Verify sample rate and frame-size requirements.
-
-* Verify ONNX Runtime compatibility.
-
-* Test the model using actual microphone audio.
-
-* Test quiet speech.
-
-* Test background noise.
-
-* Test short pauses.
-
-* Test long pauses.
-
-* Test continuous speech.
-
-* Test different microphone levels.
-
-* Test CPU usage and processing latency.
-
-Compare its results against the existing RMS VAD.
-
-Implement Silero as the preferred provider only after successful validation. Keep RMS as a fallback.
-
-Do not create an additional VAD implementation that duplicates existing functionality.
-
-### Phase 5 — Improve STT and implement responsive transcription
-
-The current Whisper-small implementation is reportedly around 3.2 times slower than real-time in the measured test.
-
-This needs to be addressed.
-
-### 5.1 faster-whisper
-
-Investigate and implement faster-whisper using CTranslate2 if the actual model conversion and Windows compatibility tests succeed.
-
-Important:
-
-* Do not rename the existing `small.pt` to `model.bin`.
-
-* Verify the conversion process.
-
-* Preserve the original model.
-
-* Convert into a separate test location.
-
-* Compare transcription accuracy.
-
-* Compare processing latency.
-
-* Compare CPU and memory usage.
-
-* Verify the required dependencies.
-
-* Verify compatibility with the actual Python runtime and desktop packaging.
-
-If the existing checkpoint is not a valid conversion source, identify the correct approved model artifact and use that only after verifying its provenance.
-
-The existing Whisper implementation must remain available as a fallback until the new provider passes the regression tests.
-
-### 5.2 True live partial transcription
-
-I specifically want the desktop application to show my spoken words while I am speaking, not only after I finish a complete recording.
-
-Evaluate whether faster-whisper chunking can provide an acceptable experience.
-
-If it cannot, benchmark the available Vosk and sherpa-onnx streaming models.
-
-For each candidate, verify:
-
-* Actual streaming API behaviour.
-
-* Interim transcription.
-
-* Final transcription.
-
-* Partial-result stability.
-
-* Recognition accuracy.
-
-* CPU usage.
-
-* Latency.
-
-* Model size.
-
-* Windows compatibility.
-
-* Python runtime compatibility.
-
-* Offline operation.
-
-Do not claim native streaming if the implementation is only processing completed chunks.
-
-Choose one primary STT implementation based on actual testing. Do not install multiple large STT engines unnecessarily.
-
-### 5.3 Parakeet
-
-Evaluate the available Parakeet 0.6B int8 artifact separately.
-
-Check its exact runtime, architecture, dependencies, language support, performance and model compatibility.
-
-Do not integrate it unless it provides a measurable benefit over the selected STT solution.
-
-### 5.4 Transcription interface
-
-The user must see:
-
-* Partial transcription while speaking, when supported.
-
-* Final recognised text.
-
-* Clear indication when speech is being processed.
-
-* The original spoken language.
-
-* Translation, when enabled.
-
-* Clear errors if recognition fails.
-
-Avoid showing unstable partial text as though it were a final transcript.
-
-Handle overlapping chunks carefully so the same sentence does not appear twice.
-
-### Phase 6 — Implement Kokoro and investigate better TTS alternatives
-
-Kokoro is the preferred TTS candidate based on the current Artifactory findings.
-
-However, do not blindly map Kokoro voice IDs to the existing Microsoft profiles.
-
-First:
-
-* Verify the exact Kokoro ONNX model.
-
-* Verify the actual voice files.
-
-* Verify the required configuration and tokenizer files.
-
-* Verify all dependencies.
-
-* Verify the licence for the model and each voice asset.
-
-* Load the model using the installed ONNX Runtime.
-
-* Generate reference WAV files.
-
-* Evaluate actual audio quality.
-
-* Compare generation latency and memory usage.
-
-Generate audio using these two sentences:
-
-"Hello, I am ASEA. I can help you understand NYBOSS applications, analyse stored procedures, investigate issues and explore repositories."
-
-"Please check the settlement database, verify the stored procedure definition, and identify whether the required table already exists in the selected environment."
-
-Test all relevant voice IDs with the same sentences.
-
-Also search the entire accessible Artifactory for alternative natural TTS engines and models.
-
-Consider Kokoro, Piper, VITS, Coqui-compatible models, MeloTTS, SpeechT5, Matcha-TTS, FastSpeech, Tacotron, OpenVoice and other suitable internally available options.
-
-Do not restrict the search to this list. Only consider candidates whose actual model files, packages, licences and Windows compatibility can be verified.
-
-Do not use unavailable public downloads or bypass Artifactory restrictions.
-
-Compare:
-
-* American English quality.
-
-* Indian English quality.
-
-* Naturalness.
-
-* Clarity.
-
-* Technical terminology pronunciation.
-
-* Sentence rhythm.
-
-* Long-response quality.
-
-* Generation speed.
-
-* Memory consumption.
-
-* Offline operation.
-
-* Windows compatibility.
-
-* Licensing and internal distribution suitability.
-
-Generate audition WAVs and make them available for listening. If your environment cannot listen to the audio, do not claim that it has been auditioned. Provide the actual generated files and a clear procedure for me to evaluate them.
-
-### 6.1 Final ASEA voice profiles
-
-Preserve these five profile identities in the UI.
-
-Alex — Male American English
-
-Desired characteristics:
-
-* Natural American pronunciation.
-
-* Clear, friendly and confident.
-
-* Suitable for technical explanations.
-
-* Comfortable for longer responses.
-
-Arjun — Male Indian English
-
-Desired characteristics:
-
-* Natural Indian English pronunciation.
-
-* Professional and conversational.
-
-* Clear pronunciation of technical terms.
-
-* Comfortable for everyday discussion.
-
-Maya — Female American English
-
-Desired characteristics:
-
-* Warm, clear and confident.
-
-* Natural American pronunciation.
-
-* Suitable for longer explanations.
-
-Ananya — Female Indian English
-
-Desired characteristics:
-
-* Natural Indian English pronunciation.
-
-* Clear and friendly.
-
-* Professional and conversational.
-
-AURA — Synthetic character voice
-
-Desired characteristics:
-
-* Distinctly synthetic.
-
-* Recognisably different from the natural voices.
-
-* Clear and understandable.
-
-* Created using supported pitch, speed or audio processing.
-
-* Not falsely represented as an independent provider voice.
-
-For each profile, maintain an explicit mapping:
-
-* Profile ID.
-
-* Display name.
-
-* Actual provider.
-
-* Actual model.
-
-* Actual voice ID.
-
-* Language and accent.
-
-* Available processing controls.
-
-* Availability status.
-
-* Whether the voice has passed testing.
-
-Do not hardcode the current Microsoft voice mappings as permanent mappings.
-
-Investigate whether Kokoro or another internally available TTS engine provides better alternatives.
-
-If a suitable natural Indian English voice is not available, report that rather than pretending an American voice is Indian English.
-
-If the existing Microsoft voices are still better for a particular profile, retain them as a fallback or selectable provider where they are genuinely available.
-
-### 6.2 Microsoft voice inventory
-
-Inspect the current mappings:
-
-* Microsoft David — English (United States).
-
-* Microsoft Prabhat Online — English (India).
-
-* Microsoft Zira — English (United States).
-
-* Microsoft Neerja Online — English (India).
-
-* Microsoft Mark — English (United States).
-
-Verify whether each is installed, accessible through the actual desktop runtime, available offline or dependent on online services.
-
-Do not assume an online voice can be used offline.
-
-Test the actual selected voice and record its provider and availability.
-
-Do not show a voice as available simply because its name is stored in settings.
-
-### Phase 7 — Implement genuine barge-in and interruption
-
-This is mandatory.
-
-The application must support full-duplex conversational behaviour as far as the actual audio hardware and selected providers allow.
-
-The expected experience:
-
-* I ask ASEA a question.
-
-* ASEA starts speaking.
-
-* I begin speaking before ASEA finishes.
-
-* ASEA detects my speech.
-
-* ASEA immediately stops its current spoken audio.
-
-* ASEA listens to my new speech.
-
-* The new speech is transcribed.
-
-* The assistant receives the new instruction.
-
-* The same conversation continues.
-
-Do not cancel the active investigation merely because the TTS output is interrupted.
-
-Implement a dedicated barge-in controller.
+This is a critical area.
 
 Check:
 
-* Whether microphone capture remains active during playback.
+- PR diff retrieval.
+- Branch comparison.
+- Commit comparison.
+- Cumulative changes.
+- Multiple commits.
+- Merge commits.
+- Added files.
+- Modified files.
+- Deleted files.
+- Renamed files.
+- Binary files.
+- Large files.
+- Empty diffs.
+- Multiple changed files.
+- Files changed and subsequently reverted.
+- Base and target branch correctness.
+- Commit consistency across all API calls.
+
+Verify whether the reviewer uses a consistent pinned repository revision when retrieving source files and related context.
+
+Identify race conditions or situations where the diff comes from one commit while supporting source files come from another.
+
+Previously, we encountered a branch-comparison endpoint returning HTTP 404.
+
+Check whether this is fixed, whether the endpoint is still used, and whether its error handling is correct.
+
+Do not assume that successful PR diff retrieval means branch comparison is also working.
 
-* Whether playback echo enters the microphone.
+---
 
-* Whether supported acoustic echo cancellation is available.
+PHASE 4 – INVESTIGATE REPOSITORY CONTEXT AND IMPACT ANALYSIS
 
-* Whether playback-reference-aware VAD can be implemented.
+This is one of the most important areas of the Code Reviewer.
 
-* Whether the system can distinguish real user speech from its own output.
+Previously, the reviewer was reported to use:
 
-* Whether the audio playback queue can be stopped immediately.
+- Diff.
+- Complete changed files at a pinned commit.
+- Imported-file context.
+- Up to 12 imported files.
+- Up to 6,000 characters per imported file.
+- Structural impact information.
+- Project summary.
+- Static analysis findings.
 
-* Whether the current TTS generation can be cancelled safely.
+Verify whether this is still the actual implementation.
 
-* Whether a new user utterance can be processed without losing the existing context.
+Investigate how the reviewer understands the surrounding codebase.
 
-Use a short, configurable speech detection threshold and debounce mechanism to avoid false interruptions.
+TypeScript / Angular
+
+Check whether it can discover:
+
+- Direct imports.
+- Transitive imports.
+- Method callers.
+- Function callers.
+- Class references.
+- Interfaces.
+- Implementations.
+- Inheritance.
+- Base classes.
+- Dependency injection.
+- Angular services.
+- Components.
+- Modules.
+- Routing relationships.
+- Angular templates.
+- Template event bindings.
+- Input and output bindings.
+- Shared services.
+- RxJS subscriptions.
+- Related tests.
+
+Determine whether analysis uses text matching, regular expressions, AST parsing, TypeScript Compiler API or another approach.
+
+Explain the actual precision and limitations of each approach.
+
+Python
+
+Check whether it can discover:
+
+- Imports.
+- Relative imports.
+- Transitive dependencies.
+- Function callers.
+- Class references.
+- Inheritance.
+- Decorators.
+- Dependency injection patterns.
+- API route relationships.
+- Models and schemas.
+- Database access.
+- Related tests.
+
+Determine whether the analysis is based on text matching, AST analysis or semantic analysis.
+
+Repository-wide indexing
+
+Previously, we discussed bounded repository indexing with these limits:
+
+- 400 files.
+- 2,000 entries.
+- Cache indexed by (repository, commit).
+- Explicit reporting when indexing is incomplete.
+
+Check whether this has actually been implemented.
+
+If implemented, investigate:
+
+- Which files are indexed.
+- Which files are excluded.
+- How the limits are enforced.
+- Whether the cache is revision-aware.
+- Whether invalidation works.
+- Whether stale context can be used.
+- How indexing failures are handled.
+- Whether incomplete indexing is communicated to the reviewer.
 
-Do not depend on a button press for barge-in. It must work when I naturally start speaking.
+Also check whether method-caller discovery remains name-based.
 
-If the selected hardware or audio stack cannot provide reliable echo handling, explain the limitation and implement the best verified behaviour without claiming perfect full-duplex support.
+Important requirement
 
-### Separate controls
+Determine whether the reviewer can genuinely understand the impact of a change or whether it merely collects nearby files and asks the LLM to infer the impact.
 
-Implement distinct operations for:
+Identify situations where the reviewer could miss a real dependency or incorrectly claim that no impact exists.
+
+Never treat missing context as proof that there is no impact.
 
-* Stop speaking.
+---
 
-* Pause listening.
+PHASE 5 – INVESTIGATE THE AI REVIEW ENGINE
 
-* Resume listening.
+Inspect the complete AI review implementation.
 
-* Mute microphone.
+Identify:
 
-* Unmute microphone.
+1. Which LLM providers and models are supported.
+2. Which model is selected by default.
+3. How model configuration is obtained.
+4. Whether different models can be selected.
+5. How prompts are constructed.
+6. Whether system and user prompts are separated.
+7. How repository context is supplied.
+8. How diffs and full source files are supplied.
+9. Whether analysis is performed in multiple stages.
+10. Whether separate agents or subagents are used.
+11. Whether findings undergo a verification stage.
+12. Whether AI output is validated against a schema.
+13. Whether malformed output is retried.
+14. How token limits are managed.
+15. How context truncation works.
+16. How large reviews are divided into batches.
+17. Whether findings from different batches are consolidated.
+18. Whether the model can identify uncertainty.
+19. Whether unsupported assumptions are filtered.
+20. Whether the AI can distinguish existing problems from newly introduced problems.
 
-* Stop investigation.
+Inspect actual prompts and explain their purpose.
 
-Stopping speech must not stop listening.
+Check whether the reviewer has separate analysis strategies for:
 
-Muting the microphone must not cancel an investigation.
+- Correctness and functional bugs.
+- Null and exception handling.
+- Security vulnerabilities.
+- Performance problems.
+- Resource management.
+- Concurrency and race conditions.
+- Database-related problems.
+- API contract changes.
+- Breaking changes.
+- Maintainability.
+- Code quality.
+- Test coverage and missing tests.
+- Language-specific issues.
 
-Stopping an investigation must not unexpectedly close the voice session.
+For each category, determine whether it is actually implemented, partially implemented or merely mentioned in prompts.
 
-Barge-in must not cancel the investigation.
+Do not confuse asking an LLM to inspect something with having a reliable detection mechanism.
 
-### Phase 8 — Synchronise Chat and Voice
+---
 
-Chat and Voice must use the same conversation ID and the same assistant context.
+PHASE 6 – INVESTIGATE STATIC ANALYSIS AND FINDING VALIDATION
 
-If I start a conversation in Chat and switch to Voice, ASEA must retain the context.
+Identify all non-LLM analysis mechanisms.
 
-If I start a conversation in Voice and switch to Chat, the recognised messages and assistant responses must be visible there.
+Check:
 
-Do not create separate unrelated voice conversations.
+- AST parsers.
+- Language-specific analyzers.
+- Linters.
+- Type checking.
+- Security scanning.
+- Custom rules.
+- Dependency analysis.
+- Test analysis.
+- SonarQube integration.
+- Other external tools.
 
-Maintain:
+For each mechanism, document:
 
-* User transcript.
+- What it checks.
+- When it runs.
+- Which files it processes.
+- Whether it runs locally or through an external service.
+- How its results are incorporated into the report.
+- Its limitations.
 
-* Original language.
+Previously, we decided that SonarQube findings should remain distinguishable from ASEA's own findings.
 
-* Optional translated transcript.
+Verify whether that separation exists.
 
-* Assistant response.
+Finding validation
 
-* Voice playback state.
+Investigate:
 
-* Relevant task references.
+- Finding deduplication.
+- Severity normalization.
+- Confidence scoring.
+- Evidence validation.
+- File and line-number validation.
+- Changed-line relevance.
+- Existing versus newly introduced defects.
+- False-positive handling.
+- Suppression and dismissal.
+- Finding categorization.
+- Duplicate findings across review stages.
 
-* Timestamps.
+Check whether the reviewer verifies that the cited code and line numbers actually exist at the reviewed revision.
 
-* Conversation ID.
+Identify cases where the LLM might invent a file, line number, dependency or behavior.
 
-The conversation history should remain consistent.
+---
 
-If speech transcription is incomplete or fails, do not insert fabricated text into the conversation.
+PHASE 7 – REVIEW LANGUAGES AND EXTENSIBILITY
 
-### Phase 9 — Rework the Voice UI
+Determine exactly which languages are currently supported.
 
-Replace the existing central A design with a premium orange audio visualisation.
+Investigate the Angular/TypeScript reviewer and Python reviewer separately.
 
-Do not redesign the entire ASEA application shell.
+For each language, provide:
 
-Preserve the approved application layout:
+- Implemented capabilities.
+- Static analysis capabilities.
+- Context discovery.
+- Semantic understanding.
+- Test discovery.
+- Known limitations.
+- Missing capabilities.
+- Relevant tests.
 
-* Existing ASEA application shell.
+C# / .NET
 
-* Existing navigation/menu.
+Previously, we discussed adding a C#/.NET reviewer.
 
-* Assistant page contained inside the application area.
+The earlier investigation indicated that:
 
-* Chat and Voice selector centred in the Assistant header.
+- Registry and model preparation existed.
+- The actual .NET reviewer was not implemented.
+- Review jobs rejected that reviewer type.
 
-* Right-side panel docked separately, not an overlay.
+Verify the current situation.
 
-* Tasks and History tabs in the right panel.
+Check whether the architecture supports adding C# without duplicating the common review orchestration.
 
-* Right panel default set to Tasks.
+Investigate how a future .NET reviewer could support:
 
-* Collapsible right panel.
+- C# source analysis.
+- ASP.NET Core.
+- Web API controllers.
+- Dependency injection.
+- Interfaces and implementations.
+- Inheritance.
+- Entity Framework and SQL access.
+- WCF.
+- Unit and integration tests.
+- Cross-project dependencies.
+- Whole-solution understanding.
 
-* Same right-panel behaviour in Chat and Voice.
+Our intended target is the NYBOSS .NET codebase, including the "nyboss.nextgen.server" solution, with optional database-project and Angular-consumer context where relevant.
 
-The Voice page must not hide or replace the application navigation, left-side shell or right panel.
+Do not implement the .NET reviewer now. Only assess current readiness and architectural gaps.
 
-### Orange audio visual
+---
 
-Remove the large central A.
+PHASE 8 – PROGRESS, PERFORMANCE AND RELIABILITY
 
-Build an audio-reactive visual with an orange/copper colour identity.
+Previously, LLM progress updates were reported to have an issue because "on_progress" was not wired correctly.
 
-The visual should be attractive, modern and smooth, using appropriate effects such as:
+Verify whether this is fixed.
 
-* Layered circular elements.
+Inspect:
 
-* Subtle particles.
+- Job creation.
+- Background execution.
+- Progress callbacks.
+- Frontend polling or streaming.
+- Current review stage.
+- Per-file progress.
+- LLM progress.
+- Error reporting.
+- Timeouts.
+- Retry logic.
+- Cancellation.
+- Concurrent reviews.
+- Memory consumption.
+- Large repository handling.
+- API request timeouts.
+- Cache effectiveness.
+- Duplicate job prevention.
 
-* Controlled glow.
+Determine whether the displayed progress accurately reflects actual work.
 
-* Dynamic wave or pulse movement.
+Identify any situations where the UI indicates that analysis is progressing even though the backend is blocked or has failed.
 
-* Smooth transitions between states.
+Measure or estimate performance only using actual available evidence. Do not invent benchmark numbers.
 
-* Audio-reactive amplitude or frequency information where technically available.
+---
 
-Do not use a blurry letter A or a static animation pretending to respond to audio.
+PHASE 9 – SECURITY AND DATA PROTECTION
 
-The animation must use real application state and real audio data.
+Perform a security-focused investigation.
 
-### Visual states
+Check:
 
-Implement:
+- Bitbucket credentials.
+- Token storage.
+- Authentication and authorization.
+- Secret masking.
+- Repository access permissions.
+- Logging of sensitive information.
+- LLM request data exposure.
+- Source-code retention.
+- Review history permissions.
+- Prompt injection through repository files.
+- Malicious instructions inside comments or documentation.
+- Unsafe shell execution.
+- Unsafe tool calls.
+- File path traversal.
+- Temporary file cleanup.
+- Network restrictions.
+- Error messages exposing sensitive details.
 
-* Idle.
+Determine whether repository source code is treated as untrusted input.
 
-* Listening.
+Check whether instructions found inside source files can manipulate the AI reviewer into ignoring its actual review instructions or disclosing information.
 
-* Transcribing.
+Do not execute untrusted repository code during this investigation.
 
-* Thinking.
+---
 
-* Investigating.
+PHASE 10 – TESTING AND ACTUAL VERIFICATION
 
-* Speaking.
+Identify all existing tests related to the Code Reviewer.
 
-* Interrupted.
+Inspect:
 
-* Paused.
+- Angular unit tests.
+- Python unit tests.
+- API integration tests.
+- Bitbucket integration tests.
+- Diff-processing tests.
+- Context-gathering tests.
+- Static analysis tests.
+- AI prompt and response tests.
+- Finding validation tests.
+- End-to-end tests.
+- Regression tests.
 
-* Muted.
+For every important capability, identify:
 
-* Error.
+1. Whether a test exists.
+2. What the test actually verifies.
+3. Whether it tests the real execution path.
+4. Whether it uses mocks.
+5. Whether important edge cases are missing.
+6. Whether the test currently passes.
 
-Use different visual behaviour for each state.
+If safe and practical, execute existing non-destructive tests.
 
-When speaking, react to ASEA's actual playback audio.
+Do not modify tests or application files.
 
-When listening, react to microphone input.
+Do not connect to production or perform actions that could modify external systems.
 
-When thinking, show a restrained processing animation.
+Required test scenarios
 
-When investigating, show a meaningful activity indication only when a real backend task is active.
+At minimum, assess whether tests cover:
 
-When interrupted, transition immediately from speaking to listening.
+- A simple single-file change.
+- Multiple related changed files.
+- Changes spanning multiple commits.
+- A change affecting an imported service.
+- A change affecting an existing caller.
+- An interface change affecting implementations.
+- An Angular service change affecting components.
+- A Python API change affecting consumers.
+- A deleted method still referenced elsewhere.
+- A renamed file.
+- A changed API contract.
+- A security issue.
+- A performance issue.
+- An existing defect unrelated to the diff.
+- An incomplete repository index.
+- Missing supporting files.
+- A malformed LLM response.
+- A timeout or failed LLM request.
+- Duplicate findings.
+- Invalid file paths or line numbers.
+- A large PR.
 
-Do not show fake percentages or fake worker activity.
+Clearly distinguish tests that exist from scenarios that are not currently tested.
 
-### Transcript area
+---
 
-Show the current live transcript in a readable area.
+PHASE 11 – FRONTEND AND USER EXPERIENCE AUDIT
 
-Distinguish interim text from final recognised text.
+Inspect the actual Code Reviewer UI.
 
-If translation is enabled, show the original and translated text separately.
+Assess:
 
-Do not allow the transcript to cover the main visual or controls.
+- Repository selection.
+- PR/branch selection.
+- Review configuration.
+- Review initiation.
+- Progress visualization.
+- Review cancellation.
+- Error states.
+- Findings presentation.
+- Severity grouping.
+- Confidence and evidence presentation.
+- Source navigation.
+- Changed-line highlighting.
+- Finding filtering.
+- Finding dismissal.
+- Review history.
+- Report export, if available.
+- Accessibility.
+- Responsive behavior.
+- Loading and empty states.
 
-### Controls
+Check whether the UI communicates incomplete context and analysis limitations.
 
-Provide appropriate controls for:
+A user should be able to distinguish:
 
-* Start voice.
+- Confirmed findings.
+- Potential findings.
+- Low-confidence findings.
+- Unverified impact.
+- Static analysis results.
+- AI-generated results.
+- External tool findings.
 
-* Stop speaking.
+Identify misleading UI states or features that appear available but do not work.
 
-* Pause/resume listening.
+Do not redesign the UI now. Document the current implementation and its problems.
 
-* Mute/unmute microphone.
+---
 
-* Stop investigation.
+PHASE 12 – KNOWN ISSUES FROM PREVIOUS DISCUSSIONS
 
-* Open Voice Settings.
+Explicitly re-investigate each of the following:
 
-Use proper icons, tooltips and clear accessible labels.
+1. TypeScript analysis was structural rather than semantic.
+2. Imports-only context discovery missed callers and implementations.
+3. Angular templates were not included adequately.
+4. Dependency injection was not comprehensively traced.
+5. External base classes and interfaces were not comprehensively included.
+6. Method-caller matching was name-based.
+7. Revision-aware symbol-index caching was missing.
+8. Branch comparison endpoint previously returned HTTP 404.
+9. "on_progress" was reportedly unwired.
+10. Repository-wide indexing was discussed with limits of 400 files and 2,000 entries.
+11. Cache was intended to be keyed by repository and commit.
+12. Incomplete context needed explicit reporting.
+13. C#/.NET reviewer was previously unimplemented.
 
-Do not add unnecessary volume indicators, generic technical descriptions or a confusing permanent "Ready" status.
+For each item, report:
 
-### Phase 10 — Voice Settings
+- Previous status.
+- Current status.
+- Actual source-code evidence.
+- Whether it is fixed, partially fixed, unchanged or cannot be verified.
+- Remaining impact.
 
-Create a properly functioning voice settings section.
+Do not assume that an old issue still exists. Equally, do not mark it fixed without evidence.
 
-Include:
+---
 
-Voice selection
+PHASE 13 – FINAL REPORT
 
-* Alex.
+After completing the investigation, prepare a detailed report with the following sections.
 
-* Arjun.
+A. Executive summary
 
-* Maya.
+Explain the actual maturity and current state of ASEA Code Reviewer.
 
-* Ananya.
+B. Architecture inventory
 
-* AURA.
+List all relevant frontend and backend modules with responsibilities.
 
-Only display a profile as available if its provider and voice are actually loaded and tested.
+C. Implemented capabilities
 
-Voice preview
+List features that are genuinely implemented and explain how they work.
 
-* A preview button for each available voice.
+D. Partially implemented capabilities
 
-* Use a consistent sample.
+Identify incomplete functionality and missing connections.
 
-* Stop the previous preview before playing another.
+E. Broken capabilities
 
-* Show loading and error states.
+Identify features that exist but fail or do not work as intended.
 
-* Ensure preview playback does not interfere with an active conversation.
+F. Planned but not implemented capabilities
 
-Speech controls
+Separate future plans from existing functionality.
 
-* Speech speed.
+G. Language-wise assessment
 
-* Pitch, where supported.
+Provide separate assessments for Angular/TypeScript, Python and C#/.NET.
 
-* Automatic spoken replies.
+H. Review accuracy
 
-* Continuous listening.
+Assess the reviewer's ability to identify real bugs, distinguish existing issues from introduced issues, detect indirect impact and avoid false positives.
 
-* Barge-in enable/disable, where supported.
+I. Security assessment
 
-Audio devices
+List security risks and existing safeguards.
 
-* Microphone selection.
+J. Testing assessment
 
-* Speaker selection.
+List existing tests, executed tests, results and uncovered scenarios.
 
-* Current device status.
+K. Known issues verification
 
-* Microphone self-test.
+Provide a status table for all issues listed in Phase 12.
 
-* Device disconnection and recovery.
+L. Architecture and implementation gaps
 
-Language settings
+Identify structural problems that could prevent future improvements.
 
-* Preferred recognition language.
+M. Improvement backlog
 
-* Automatic language detection, if supported.
+Organize recommendations into:
 
-* Optional translation.
+- P0 – Critical correctness, security or reliability issues.
+- P1 – Important review accuracy and functionality.
+- P2 – Significant architectural and language-analysis improvements.
+- P3 – Performance, usability and advanced capabilities.
 
-* Translation target language.
+For each recommendation, explain:
 
-* Spoken response language, where supported.
+- Why it is needed.
+- What is currently missing.
+- Which files/modules are affected.
+- Dependencies.
+- Expected benefit.
+- Risks of changing existing behavior.
+- How it should be tested.
 
-Diagnostics
+Do not start implementing this backlog.
 
-* Selected STT provider.
+N. Recommended future architecture
 
-* Selected TTS provider.
+Describe how ASEA should evolve into a reliable multi-language Code Reviewer with common orchestration and separate language-specific analysis engines.
 
-* Actual voice ID.
+Keep this as a recommendation, not an implementation.
 
-* Model availability.
+---
 
-* Model loading status.
+INVESTIGATION RULES
 
-* Microphone permission.
+These requirements are mandatory.
 
-* Current audio-service status.
+1. READ-ONLY investigation. Do not edit, create, delete, rename or reformat application files.
+2. Do not install or update packages.
+3. Do not modify database records or settings.
+4. Do not change Bitbucket repositories, branches or pull requests.
+5. Do not create or modify external tickets.
+6. Do not execute untrusted repository code.
+7. Do not assume that a function is working simply because it exists.
+8. Trace actual execution paths wherever possible.
+9. Inspect relevant tests and distinguish mocks from real integration coverage.
+10. Provide file paths, function/class names and line numbers for important findings.
+11. Support claims with code evidence, test evidence or runtime evidence.
+12. Mark anything that cannot be verified as NOT VERIFIED.
+13. Never invent functionality, benchmark results or test results.
+14. Preserve all existing functionality.
+15. Do not confuse documentation, TODOs, placeholder classes or configuration entries with implemented capabilities.
+16. If a capability exists only in a prompt, do not describe it as a reliable detection mechanism.
+17. Clearly distinguish the current implementation from previous discussions and future recommendations.
+18. Do not expose credentials, tokens or other secrets in the report.
+19. Do not make architectural changes during the investigation.
 
-* Useful errors and recovery guidance.
+FINAL EXPECTATION
 
-Persist preferences through the existing ASEA local settings architecture.
+I want a report detailed enough that I can understand the Code Reviewer without manually exploring the entire codebase.
 
-Do not expose raw credentials or internal secrets to Angular.
+I should be able to answer:
 
-### Phase 11 — Model storage and provisioning
+- What exactly have we built?
+- How does every part work?
+- Which features genuinely work?
+- How does ASEA understand the codebase?
+- How accurate is its review?
+- What kinds of bugs can it detect?
+- What kinds of bugs can it miss?
+- How does it verify findings?
+- What are the limitations?
+- What is broken or incomplete?
+- What should we improve next?
 
-Use the existing ASEA data path service.
-
-Store speech models under:
-
-`%LOCALAPPDATA%\ASEA\cache\speech\`
-
-Use separate folders for:
-
-* VAD.
-
-* STT.
-
-* TTS.
-
-* Supporting model files.
-
-* Temporary conversion and test files.
-
-Create a versioned model manifest.
-
-Each model entry should contain:
-
-* Model identifier.
-
-* Provider.
-
-* Version.
-
-* Exact approved Artifactory source.
-
-* Expected file size.
-
-* SHA-256.
-
-* Licence information.
-
-* Required runtime.
-
-* Supporting files.
-
-* Provisioning status.
-
-Requirements:
-
-* Verify every downloaded model against its manifest checksum.
-
-* Use temporary downloads and atomic replacement.
-
-* Support interrupted-download recovery where approved.
-
-* Do not corrupt an existing working model if provisioning fails.
-
-* Avoid downloading duplicate models.
-
-* Avoid storing models in the installation directory.
-
-* Avoid hardcoded machine-specific paths.
-
-* Do not put Artifactory credentials in Angular or plaintext configuration.
-
-* Use the existing approved local credential mechanism where authentication is required.
-
-Calculate the actual total model size before deciding which models to bundle.
-
-Do not force an approximately 800 MB package if some models are unnecessary.
-
-The final installer or approved provisioning workflow must ensure the required models are available automatically. Employees should not have to install Python manually, copy model files, rename checkpoints or start separate scripts.
-
-Do not implement a public download fallback.
-
-### Phase 12 — Performance and reliability
-
-Measure the actual experience, not just whether a model loads.
-
-Collect timings for:
-
-* Microphone capture.
-
-* VAD speech-start detection.
-
-* Speech-end detection.
-
-* Interim transcription.
-
-* Final transcription.
-
-* Assistant response generation.
-
-* TTS generation.
-
-* First audio playback.
-
-* Barge-in response.
-
-* Device switching.
-
-Record CPU and memory usage.
-
-Test:
-
-* Short commands.
-
-* Long technical questions.
-
-* Indian English.
-
-* American English.
-
-* SQL and NYBOSS terminology.
-
-* Pauses within sentences.
-
-* Background noise.
-
-* Quiet speech.
-
-* Continuous speech.
-
-* Speaking while ASEA is speaking.
-
-* Multiple interruptions.
-
-* Microphone mute/unmute.
-
-* Device disconnection/reconnection.
-
-* Speaker changes.
-
-* Audio-service restart.
-
-* Model loading failure.
-
-* Model provisioning failure.
-
-* Application shutdown during playback.
-
-Do not fabricate performance improvements. Provide before-and-after measurements.
-
-### Phase 13 — Testing
-
-Create or update automated tests for:
-
-Backend
-
-* Provider loading.
-
-* Model compatibility.
-
-* STT input/output.
-
-* VAD boundaries.
-
-* TTS generation.
-
-* Playback cancellation.
-
-* Voice state transitions.
-
-* Barge-in handling.
-
-* Conversation synchronisation.
-
-* Model integrity verification.
-
-Electron
-
-* Audio-service startup.
-
-* Audio-service shutdown.
-
-* IPC restrictions.
-
-* Local authentication.
-
-* Device access.
-
-* Recovery after service failure.
-
-* No duplicate microphone sessions.
-
-Angular
-
-* Orange visual states.
-
-* Live transcript.
-
-* Voice selection.
-
-* Voice preview.
-
-* Settings persistence.
-
-* Microphone controls.
-
-* Barge-in UI.
-
-* Chat/Voice switching.
-
-* Right panel visibility.
-
-* Error handling.
-
-* Light and dark themes.
-
-Real audio testing
-
-* Use actual microphone recordings and real audio playback.
-
-* Verify that the voice visual reacts to real audio.
-
-* Verify that interruption works while TTS is playing.
-
-* Verify that ASEA listens to the new instruction.
-
-* Verify that the investigation continues.
-
-* Verify that the spoken response matches the actual assistant response.
-
-Do not mark real microphone or audio tests as passed if only mocked audio or simulated state changes were used.
-
-### Phase 14 — Final report and documentation
-
-After implementation, provide:
-
-* Existing implementation findings.
-
-* Files changed.
-
-* New provider interfaces.
-
-* STT implementation and chosen model.
-
-* VAD implementation and fallback.
-
-* TTS engine and actual voice IDs.
-
-* Final Alex, Arjun, Maya, Ananya and AURA mappings.
-
-* Kokoro audition results and alternatives considered.
-
-* Live transcription behaviour and limitations.
-
-* Translation support and limitations.
-
-* Barge-in implementation details.
-
-* Orange voice visual implementation.
-
-* Desktop audio architecture.
-
-* Model provisioning and storage.
-
-* Performance measurements.
-
-* Automated test results.
-
-* Actual microphone/audio test results.
-
-* Remaining blockers.
-
-* Future server-separation considerations.
-
-Update the relevant ASEA development documentation so it accurately describes the implementation, selected providers, models, limitations and remaining work.
-
-Do not document planned features as completed features.
-
-### Final implementation rules
-
-* Work within the existing ASEA project.
-
-* Do not create a second unrelated assistant.
-
-* Do not remove existing functionality without tracing its dependencies.
-
-* Do not introduce unnecessary libraries.
-
-* Use approved internal Artifactory packages and models.
-
-* Do not bypass corporate security controls.
-
-* Do not use unverified public model downloads.
-
-* Do not fake voice profiles or language support.
-
-* Do not fake live transcription, barge-in or progress.
-
-* Do not claim native streaming for a chunk-based STT implementation.
-
-* Preserve the existing working fallback until the replacement passes tests.
-
-* Keep the local-first desktop architecture.
-
-* Do not perform the final central-server/local-agent code separation yet.
-
-* Keep all existing ASEA functionality working, including Chat, Sources, Tasks, History, assistant orchestration and investigations.
-
-Implement in controlled phases. Run the relevant tests after each phase and fix regressions before proceeding. If a required artifact, licence, dependency or hardware capability is unavailable, report the exact blocker and continue with a safe fallback rather than pretending the feature works.
-
-The final result should be a reliable, natural, responsive desktop voice assistant, not merely a working microphone and text-to-speech demonstration.
-
-### 6\. How I want you to judge the final result
-
-When Qwen completes the implementation, I would use these acceptance criteria.
-
-| Area               | What must be true                                                             |
-| ------------------ | ----------------------------------------------------------------------------- |
-| Live transcription | I can see my words appearing while speaking, with honest interim/final status |
-| STT performance    | Measured improvement over the current 3.2× real-time baseline                 |
-| Indian English     | Recognises natural Indian English and technical vocabulary accurately         |
-| TTS quality        | Selected voice sounds natural, not robotic or browser-dependent               |
-| Voice selection    | All displayed profiles use their actual configured provider and voice         |
-| Barge-in           | Speaking while ASEA talks interrupts audio and listens to me                  |
-| Investigation      | Barge-in does not cancel the ongoing task                                     |
-| Visual             | Orange visual reacts to actual microphone and playback audio                  |
-| Voice settings     | Preview, selection and device settings work                                   |
-| Chat/Voice         | Same conversation and context in both modes                                   |
-| Desktop            | No manual audio-service startup                                               |
-| Recovery           | Microphone and model failures are handled clearly                             |
-| Security           | Audio stays local under the chosen local-first design                         |
-
-### 7\. My final recommendations
-
-There are three decisions I particularly want you to preserve:
-
-1\. Do not settle for the current voices just because they already work. Search the entire Artifactory for better natural English voices, especially Indian English and American English. Generate real reference audio and compare it. Kokoro is the leading candidate, not an automatic winner.
-
-2\. Make interruption a first-class feature. The experience of talking over ASEA and having it listen naturally is more important than having an impressive animated orb. The audio pipeline must support it properly.
-
-3\. Do not confuse live transcription with real-time translation. Build the pipeline so both can be supported, but test them separately. Start with accurate live transcription and add translation for verified languages without losing the original transcript.
-
-One more thing about the UI: keep the orange visual as the central identity of ASEA Voice. The existing A should be removed, not simply recoloured. The visual should respond to actual listening and speaking activity and fit inside the existing ASEA application shell.
-
-This is the direction I recommend for the next development stage. It combines the voice improvements with the earlier desktop architecture and avoids having to rebuild the entire voice system again when we eventually separate the local agent from the central backend.
+Do not implement anything. Complete the investigation and present the evidence-based report first.
