@@ -1,1241 +1,953 @@
-ASEA Assistant – Complete Investigation, Refactoring, Implementation and Testing
+ASEA – Verify Critical SQL Validation Rules and Complete TFS Release Inspector Workflow
 
-I want you to thoroughly improve the existing ASEA Assistant in the NYBOSS ASEA application.
+We have completed the initial SQL Inspector testing activity. Now I want to verify some additional important SQL validation conditions and then move on to testing and improving the TFS Release Inspector.
 
-This is a complete improvement of the existing Assistant, covering its UI, Chat, Voice, conversation history, cross-conversation memory, parallel investigation, speech recognition, text-to-speech, desktop integration and overall user experience.
+Do not assume that these capabilities are working because they appear in the code or because earlier tests passed.
 
-Do not start modifying files immediately. First understand the existing implementation, reproduce the issues, identify their actual causes, and prepare a complete implementation plan. After that, implement the changes in the priority order below and thoroughly test everything.
+Inspect the actual implementation, execute controlled tests, identify gaps and correct them.
 
-The previous audit is provided as background information. It identified several issues, but do not assume every conclusion is still accurate. Inspect the current code and runtime independently. Verify what has already been implemented, what is genuinely working, what is partially working and what is broken.
+There are TWO main objectives:
 
-The application is intended to become a desktop application using Electron, Angular and Python. Keep this desktop architecture in mind throughout the work. Browser microphone capture must not be a required dependency for the final desktop voice experience.
+1. Verify and improve the existing individual SQL Script Inspector.
+2. Complete the TFS Release Inspector UI/workflow and test release 18.12.0 against DEV using read-only validation.
+
+Do not mix these two workflows unnecessarily. Reuse the existing SQL validation core.
+
+PART 1 – Verify additional SQL Script validation requirements
+
+1. Stored procedure permissions: VIEW DEFINITION and EXECUTE
+
+I want to verify whether ASEA correctly checks permissions for stored procedures.
+
+In our existing NYBOSS SQL scripts, many stored procedures are expected to have appropriate permissions.
+
+In particular, investigate whether the scripts include the required permissions:
+
+- VIEW DEFINITION.
+- EXECUTE.
+
+These are separate SQL Server permissions and must be checked independently.
+
+What to inspect
+
+Search the real SQL scripts I provided and identify how stored procedures are created or altered and how their permissions are granted.
+
+Look for patterns such as:
+
+- GRANT VIEW DEFINITION.
+- GRANT EXECUTE.
+- GRANT EXECUTE ON OBJECT.
+- GRANT EXECUTE ON SCHEMA.
+- GRANT VIEW DEFINITION ON OBJECT.
+- GRANT VIEW DEFINITION ON SCHEMA.
+- GRANT permissions to database roles.
+- GRANT permissions to users.
+- DENY permissions.
+- REVOKE permissions.
+- GRANT statements using different schema and object qualification formats.
+
+Do not rely only on searching for the words VIEW DEFINITION or EXECUTE. Understand the actual SQL permission semantics.
+
+Required validation
+
+For each stored procedure, determine:
+
+1. Is the procedure created or altered?
+2. Is VIEW DEFINITION explicitly granted?
+3. Is EXECUTE explicitly granted?
+4. To which user or role?
+5. Is the grant at object level or schema/database level?
+6. Is there an applicable inherited permission?
+7. Is there a DENY that overrides an applicable GRANT?
+8. Is the permission being applied to the correct database and schema?
+9. Does the permission statement refer to the correct procedure?
+10. Is the permission statement included in the actual script or otherwise verified through available database metadata?
+
+Do not assume that a missing object-level GRANT means the procedure has no permission. An applicable schema-level or database-level grant may already provide the permission.
+
+Important distinction
+
+VIEW DEFINITION allows metadata/definition visibility. EXECUTE allows procedure execution.
+
+Do not combine them into one permission check.
+
+Create separate findings:
+
+- Missing required VIEW DEFINITION.
+- Missing required EXECUTE.
+- Permission denied or overridden.
+- Permission cannot be verified.
+- Permission correctly granted.
+
+Also distinguish between:
+
+- Permission explicitly granted in the submitted script.
+- Permission inherited from another security scope.
+- Permission verified against the selected database.
+- Permission not verifiable because of insufficient permissions.
+
+Do not assume every procedure must have both permissions without checking our actual NYBOSS project conventions or an explicitly configured security requirement.
+
+If the expected permission policy is not clear from the reference scripts, document the uncertainty and ask me to confirm it rather than inventing a rule.
+
+Test cases
+
+Create separate controlled test cases for:
+
+- Procedure with both permissions.
+- Procedure with VIEW DEFINITION only.
+- Procedure with EXECUTE only.
+- Procedure with neither permission.
+- Procedure with schema-level permissions.
+- Procedure with database-level permissions.
+- Procedure with a DENY.
+- Permission granted to the wrong role.
+- Permission granted to the wrong schema/object.
+- Permission statement appearing before/after procedure creation.
+- Permission statement in a later GO batch.
+- Permission statement in another script, if the release/package context is being analysed.
+- Permission metadata unavailable.
+
+Verify the expected result for every case.
+
+Do not execute GRANT, DENY or REVOKE statements against shared DEV merely to test these scenarios. Use controlled fixtures and an isolated test database where execution is required.
+
+2. Existing table or stored procedure in the selected environment
+
+This is another important requirement.
+
+When I select an environment, ASEA must compare the submitted SQL script with the actual objects in that selected database.
+
+If the script attempts to CREATE an object that already exists in that environment, ASEA must identify the conflict.
+
+Table scenarios
+
+Test:
+
+- CREATE TABLE when the table does not exist: valid.
+- CREATE TABLE when the table already exists: blocking failure.
+- CREATE TABLE with IF NOT EXISTS logic: evaluate the actual condition.
+- ALTER TABLE when the table exists: validate the operation.
+- ALTER TABLE when the table does not exist: blocking failure.
+- DROP TABLE when the table exists: apply the configured safety rules.
+- DROP TABLE when the table does not exist: evaluate the actual statement and conditions.
+- CREATE TABLE in another schema: compare against the correct schema.
+- Same table name in different schemas.
+- Same table name in another database.
+- Temporary tables.
+- Conditional creation.
+- Multiple CREATE TABLE statements for the same object.
+
+Stored procedure scenarios
+
+Test:
+
+- CREATE PROCEDURE when the procedure does not exist.
+- CREATE PROCEDURE when it already exists: blocking failure.
+- ALTER PROCEDURE when it exists.
+- ALTER PROCEDURE when it does not exist: blocking failure.
+- CREATE OR ALTER PROCEDURE when it exists: valid where supported.
+- CREATE OR ALTER PROCEDURE when it does not exist: valid where supported.
+- Conditional CREATE/ALTER patterns.
+- Same procedure name in different schemas.
+- Procedure in another database.
+- Duplicate procedure creation in the same script.
+- Procedure created in an earlier GO batch.
+
+Apply the same principle to views, functions, triggers, indexes and other supported objects where appropriate.
+
+Critical rule
+
+Do not implement a simplistic rule saying:
+
+"If an object already exists, fail."
+
+The decision must depend on the operation being performed.
+
+For every result, show:
+
+- Object type.
+- Object name.
+- Schema.
+- Selected environment.
+- Actual object existence.
+- SQL operation.
+- Expected behaviour.
+- Actual finding.
+- Database evidence.
+- Source line and batch.
+
+Also check whether the existing-object detection works when object names are bracketed, schema-qualified or quoted.
+
+3. Compare table definitions between script and selected environment
+
+I want ASEA to compare the table definition in the submitted script against the actual table definition in the selected database.
+
+Do not only check whether the table exists.
+
+For an existing table, inspect and compare the available schema details.
+
+Compare these properties individually
+
+Columns
+
+- Column name.
+- Column order, where relevant.
+- Data type.
+- Length.
+- Maximum length.
+- Precision.
+- Scale.
+- NULL / NOT NULL.
+- Collation.
+- Identity property.
+- Identity seed and increment.
+- Computed column definition.
+- Persisted computed column status.
+- Default constraint.
+- User-defined/alias data type.
+- XML schema collection where relevant.
+
+Keys and constraints
+
+- Primary key.
+- Composite primary key.
+- Foreign key.
+- Composite foreign key.
+- Unique constraints.
+- Check constraints.
+- Default constraints.
+- Constraint enabled/disabled state.
+- Trusted/untrusted state.
+- Cascading actions.
+
+Indexes
+
+- Clustered/nonclustered.
+- Unique.
+- Composite index columns.
+- Key column order.
+- Included columns.
+- Filtered index predicate.
+- Disabled state.
+
+Other relevant properties
+
+- Schema.
+- Object ownership where available.
+- Partitioning information where relevant.
+- Relevant table options.
+- Temporal table properties where supported.
+- Memory-optimised table properties where relevant.
+
+Comparison behaviour
+
+For each property, distinguish:
+
+- Exact match.
+- Difference detected.
+- Missing in environment.
+- Extra in environment.
+- Cannot compare.
+- Metadata permission insufficient.
+
+Do not mark the entire table as matching simply because the table and column names match.
+
+For example:
+
+If the script expects:
+
+"Amount DECIMAL(18,2) NOT NULL"
+
+but DEV contains:
+
+"Amount DECIMAL(10,2) NULL"
+
+ASEA must identify both the precision/scale difference and the nullability difference.
+
+Likewise, if the script defines a foreign key but the environment does not have it, show that difference.
+
+Important operation distinction
+
+If the submitted script is a CREATE TABLE statement and the table already exists, report the CREATE conflict.
+
+If it is an ALTER TABLE statement, compare the expected change against the existing schema.
+
+Do not treat the entire existing table as incorrect merely because the ALTER script does not contain the full table definition.
+
+Do not invent a complete expected schema from a partial ALTER statement.
+
+4. QUOTED_IDENTIFIER and identifier handling
+
+I specifically want to verify how ASEA handles quoted identifiers.
+
+First inspect the current parser and metadata implementation.
+
+Important SQL Server distinction:
+
+"QUOTED_IDENTIFIER" is a session/module creation setting. It is not a general table-level property.
+
+For stored procedures, views, triggers and other applicable modules, SQL Server can store the QUOTED_IDENTIFIER setting associated with their creation.
+
+For tables, compare their actual identifiers and schema definitions rather than pretending the table has its own QUOTED_IDENTIFIER property.
+
+Test these cases
+
+- SET QUOTED_IDENTIFIER ON.
+- SET QUOTED_IDENTIFIER OFF.
+- Quoted identifiers.
+- Bracketed identifiers.
+- Reserved words used as identifiers.
+- Identifiers containing spaces.
+- Case-sensitive database collation.
+- Case-insensitive database collation.
+- Schema-qualified names.
+- Quoted object names.
+- Quoted column names.
+- Quoted names in CREATE and ALTER statements.
+- QUOTED_IDENTIFIER setting associated with existing stored procedures and views.
+- Different settings between submitted script and existing modules.
+
+Verify that ASEA does not confuse string literals with quoted identifiers.
+
+Also verify that object lookup follows the selected database's collation and identifier-resolution rules.
+
+Report when an identifier is valid in the selected environment and when a case or quoting difference actually causes an unresolved reference.
+
+5. GO batch handling – verify the complete behaviour
+
+I want a detailed audit of how GO works in our SQL Inspector.
+
+Do not simply check whether the parser can split a script using GO.
+
+Understand how the complete validation and execution pipeline processes batches.
+
+Test these scenarios
+
+1. Multiple GO batches.
+2. GO in lowercase.
+3. GO with leading/trailing whitespace.
+4. GO with comments on the same line.
+5. GO with a repeat count, such as "GO 2".
+6. GO inside comments.
+7. GO inside string literals.
+8. Empty batches.
+9. Multiple consecutive GO statements.
+10. CREATE PROCEDURE followed by GO.
+11. CREATE TABLE followed by GO.
+12. A later batch referencing an object created in an earlier batch.
+13. A later batch altering an object created in an earlier batch.
+14. A batch containing invalid SQL.
+15. An error in the middle batch.
+16. An error in the final batch.
+17. Variables declared in one batch and referenced in another.
+18. Temporary tables across batches.
+19. Transaction statements across batches.
+20. USE statements across batches.
+21. GO repeat count semantics.
+
+Required verification
+
+Check:
+
+- Are GO separators identified correctly?
+- Is GO removed before sending the SQL batch to SQL Server?
+- Is the repeat count supported correctly or explicitly rejected?
+- Are batch numbers preserved?
+- Are line numbers accurate after splitting?
+- Are parser errors associated with the correct batch?
+- Are object references between batches handled correctly?
+- Are SQL Server batch-scoped variables handled correctly?
+- Are temporary tables handled correctly?
+- Does a failed batch stop subsequent execution?
+- Are earlier committed batches reported correctly?
+- Does the final status correctly represent partial execution?
+- Are logs and PDF reports showing the correct batch?
+
+Do not treat variables declared in one batch as available in the next batch unless SQL Server semantics support that.
+
+Do not execute write scenarios against shared DEV. Use a disposable database for execution testing.
+
+Final GO report
+
+Document exactly how GO is handled in:
+
+- Parsing.
+- Static analysis.
+- Metadata validation.
+- Execution.
+- Error handling.
+- Logging.
+- Reporting.
+
+If GO repeat counts or any other syntax are unsupported, explicitly document that limitation.
 
 ---
 
-PHASE 1 – COMPLETE INSPECTION BEFORE MODIFICATIONS
+PART 2 – Other important validation checks to add
 
-1.1 Understand the existing architecture
+While auditing the above requirements, identify any related missing checks.
 
-Inspect:
+At minimum investigate:
 
-- Complete Angular ASEA Assistant feature.
-- Chat page, Voice page and their routing.
-- Existing global ASEA application shell and navigation.
-- Assistant services and API clients.
-- Python/FastAPI Assistant endpoints.
-- Assistant orchestration and agent workers.
-- Model registry and LLM gateway.
-- Sources, connectors and permission handling.
-- Conversation persistence and SQLite schema.
-- Event bus and SSE communication.
-- Voice capture, VAD, STT, TTS and playback.
-- Local Python audio bridge.
-- Electron main process, preload, startup and shutdown.
-- Existing tests, fixtures, configuration and logs.
-- Existing local storage and Qdrant implementation.
+1. CREATE OR ALTER semantics.
+2. IF OBJECT_ID / OBJECT_ID-based existence checks.
+3. DROP IF EXISTS.
+4. Schema resolution and default schema.
+5. Case sensitivity and collation.
+6. Cross-database object existence.
+7. Permission inheritance and DENY precedence.
+8. SQL Server version-specific syntax.
+9. Compatibility-level restrictions.
+10. SQLCMD variables and deployment conditions.
+11. Object definition visibility and insufficient permissions.
+12. Module SET options.
+13. Procedure parameters and parameter changes.
+14. Existing object definition comparison.
+15. Duplicate and conflicting changes across GO batches.
 
-Trace the complete frontend-to-backend-to-LLM-to-tool-to-response workflow.
+Add only checks that are technically meaningful and supported by evidence.
 
-Use the previous audit's file references as starting points, not as proof that the current implementation behaves correctly.
+Do not introduce false-positive rules.
 
-1.2 Reproduce every reported issue
-
-Use the two supplied screenshots as the visual baseline for the current problems.
-
-Run the actual application and reproduce the problems wherever possible.
-
-Record:
-
-- Exact component and CSS responsible.
-- Actual route and application-shell behaviour.
-- Browser viewport and desktop window dimensions.
-- API responses and backend events.
-- Console errors and Python logs.
-- Whether the issue is caused by CSS, routing, component state, backend behaviour, audio services or configuration.
-
-Do not make a visual-only fix when the underlying problem is in the application architecture.
-
-1.3 Produce an implementation plan
-
-Before changing files, produce a concise but complete report containing:
-
-1. Existing architecture.
-2. Actual root cause of each reported issue.
-3. Existing components and services that can be reused.
-4. Proposed frontend structure.
-5. Proposed backend changes.
-6. Proposed conversation-memory architecture.
-7. Proposed voice architecture.
-8. Speech recognition options and Artifactory findings.
-9. Database changes, if genuinely necessary.
-10. Security and backward-compatibility considerations.
-11. Ordered implementation and testing plan.
-
-Then proceed with implementation. Do not stop after producing a plan.
+Update "SQL_INSPECTOR_VALIDATION_TEST_MATRIX.md" with every new check, test case and actual result.
 
 ---
 
-PHASE 2 – FIX THE COMPLETE ASSISTANT PAGE STRUCTURE
+PART 3 – Complete SQL Script testing before moving to TFS
 
-This is the first implementation priority.
+First finish the additional SQL Script validation tests.
 
-2.1 Integrate Assistant properly into the existing ASEA application shell
+For each requirement:
 
-Currently, the Chat page looks like a separate full-screen application. The normal ASEA navigation is not consistently displayed.
+1. Inspect the actual code.
+2. Identify the relevant method.
+3. Check whether the method is called in the real workflow.
+4. Create a positive test.
+5. Create a negative test.
+6. Create boundary and false-positive tests.
+7. Run safe validation against DEV where appropriate.
+8. Verify the actual result.
+9. Record evidence.
+10. Fix confirmed defects.
+11. Add regression tests.
+12. Update the Markdown matrix.
+
+Do not mark anything as passed unless the observed result matches the expected result.
+
+Do not execute modifying test scripts against shared DEV.
+
+Once these checks are complete, move to TFS Release.
+
+---
+
+PART 4 – TFS Release Inspector: use the same UI and workflow as SQL Script
+
+We have now completed the initial SQL Script testing and want to move to the TFS Release workflow.
+
+However, I am not satisfied with the current TFS Release screen.
+
+Its UI and workflow are noticeably different from the existing SQL Script Inspector. The current screen looks poorly designed and does not follow the same interaction pattern.
+
+I want the TFS Release screen to look and behave like the SQL Script screen.
+
+Do not create a completely different experience.
+
+The existing SQL Script screen should be the reference implementation.
+
+Core requirement
+
+Keep the same:
+
+- Page layout.
+- Visual structure.
+- Form styling.
+- Spacing.
+- Typography.
+- Theme.
+- Environment selector.
+- Execution-mode selector.
+- Model selector, if relevant.
+- Connection status.
+- Validation options.
+- Confirmation dialog.
+- Submit interaction.
+- Progress display.
+- Task creation.
+- Task navigation.
+- Results layout.
+- Logs.
+- Report actions.
+- History.
+- Toast notifications.
+- Error handling.
+
+The only major difference should be the source-specific input fields required for retrieving a release from TFS.
+
+Reuse existing Angular components, services, modals, state management and backend workflows wherever possible.
+
+Do not duplicate components unnecessarily.
+
+1. TFS Release form
+
+Inspect the existing SQL Script form and reproduce its layout and interaction pattern.
+
+Keep only the fields required for a TFS release inspection.
+
+The required fields should include:
+
+- TFS connection status.
+- Release version.
+- Target environment.
+- Validation/execution mode or equivalent existing mode control.
+- Existing model selection if the SQL Script workflow requires it.
+- Other genuinely necessary analysis options.
+
+The repository/branch should remain restricted to "NYB-DB-Release". Do not expose unrelated branches as user-selectable options.
+
+Release versions must come dynamically from TFS.
+
+Do not hardcode the version list.
+
+Do not add unnecessary fields simply because the TFS integration exposes technical information.
+
+Advanced connection details should remain hidden unless needed.
+
+2. Environment selector
+
+The TFS Release screen currently does not provide the same environment-selection functionality as SQL Script.
 
 Correct this.
 
-When the user clicks ASEA Assistant from the main menu:
+Reuse the existing environment configuration and connection service.
 
-- The existing ASEA sidebar/navigation must remain visible.
-- ASEA Assistant must be selected in the menu.
-- The Assistant must render inside the normal application content area.
-- Use the same page-heading structure, typography, spacing and alignment as Dashboard, Tasks, SQL Script Inspector and other existing ASEA pages.
-- Do not create a second application shell.
-- Do not duplicate the main navigation.
-- Do not allow Chat and Voice routes to render different or inconsistent application layouts.
+Show the same configured and supported environments that the SQL Script screen uses.
 
-The heading should simply be:
+Do not hardcode a separate environment list.
 
-ASEA Assistant
+The selected environment must be passed to the backend and used for metadata validation.
 
-Remove the explanatory subtitle currently shown below it. Do not add unnecessary descriptive text underneath the heading.
+Display the selected environment clearly in the inspection task and report.
 
-Inspect the actual heading styles used by the other ASEA screens and reuse the appropriate design tokens and layout conventions.
+TCOE must remain read-only and server-side enforced.
 
-2.2 New Assistant workspace layout
+For the immediate TFS test, we will select DEV.
 
-Reorganise the Assistant into three main areas inside the existing ASEA content region:
+3. Mode selector and write safety
 
-A. Conversation history panel – RIGHT SIDE
+Make the TFS Release form consistent with the existing SQL Script mode-selection UI.
 
-Move the existing conversation history from the left side to the right side.
+Inspect how the existing Read Only and Read & Write options work.
 
-Include:
+For this initial TFS Release testing activity:
 
-- New conversation.
-- Search conversations.
-- Today, Yesterday and older date groups.
-- Conversation titles.
-- Selected conversation state.
-- Rename.
-- Delete with confirmation.
-- Appropriate empty state.
-- Loading state.
-- Search results and no-results state.
+- Actual validation must be read-only.
+- Metadata queries must be read-only.
+- Retrieved scripts must not be executed against DEV.
+- Do not perform INSERT, UPDATE, DELETE, MERGE, CREATE, ALTER, DROP or other modifying operations.
+- Do not deploy scripts.
+- Do not change the DEV database.
 
-Conversation history must be persistent and backed by the existing local storage implementation.
+I still want the code to inspect and validate write-related operations and the safety logic.
 
-Do not lose existing conversations or create duplicate records.
+However, validating a script that contains a write statement is not permission to execute it.
 
-B. Main Chat/Voice workspace – CENTRE
+If the UI exposes Read & Write as an option for parity, make the current TFS release workflow's no-write restriction unmistakable and enforce it in the backend. Do not silently ignore the selection or imply that writes will be performed.
 
-This is the primary interaction area.
+If the existing architecture makes it safer to disable actual Read & Write execution for TFS Release, do so with a clear explanation in the UI.
 
-It must contain:
+The backend must independently reject any attempt to execute a release script against the selected real environment.
 
-- Chat/Voice segmented switch.
-- Model selector.
-- Sources selector.
-- Main conversation messages or Voice interface.
-- Message composer in Chat mode.
-- Voice controls in Voice mode.
+4. Confirmation dialog
 
-Chat and Voice must share:
+When the user fills in the required details and clicks Inspect/Submit, show the same confirmation dialog pattern used by SQL Script.
 
-- Conversation ID.
-- Message history.
-- Selected reasoning model.
-- Sources and connector configuration.
-- Conversation context.
-- Investigation state.
-- Permissions and relevant session settings.
+The confirmation should show:
 
-Switching between Chat and Voice must not create a new conversation or lose messages.
+- Selected release version.
+- TFS branch.
+- Target environment.
+- Validation mode.
+- Number of scripts retrieved, if already known.
+- What ASEA is going to check.
+- Explicit statement that no database modifications will be performed.
 
-C. Investigation/activity panel – RIGHT SIDE, SEPARATE FROM HISTORY
+The user must confirm before the inspection task starts.
 
-Provide a separate, collapsible activity panel.
+Use the existing confirmation modal and confirmation safeguards where possible.
 
-The panel must show what ASEA is actually doing for the current request.
+Do not create an unrelated new modal design.
 
-For example, when the user asks:
+5. Task creation and navigation
 
-"Investigate Jira issue 15575 and identify its related implementation in Bitbucket."
+This is a major issue in the current TFS workflow.
 
-The panel could show:
+When I create a task in SQL Script Inspector, the task is created and the user can see its progress and results.
 
-Activity
+TFS Release must behave consistently.
 
-- Understanding the request.
-- Reading Jira issue.
-- Checking linked Jira issues.
-- Searching Bitbucket repositories.
-- Inspecting matching files.
-- Correlating implementation with Jira requirements.
-- Preparing findings.
+Inspect the existing SQL Script task creation flow.
 
-It should also show, when available:
+After confirming a TFS inspection:
 
-- Active tasks.
-- Completed tasks.
-- Failed tasks.
-- Actual source accesses.
-- Relevant repositories and files.
-- Evidence and findings.
-- Task duration.
-- Errors and retry information.
+1. Create the backend inspection task.
+2. Persist it.
+3. Return the inspection/task ID.
+4. Navigate to or display the created task using the existing task workflow.
+5. Show progress.
+6. Show the current validation stage.
+7. Show completed, failed and remaining scripts.
+8. Show the final results when completed.
 
-These must be real backend events and results. Do not create fake task progress, invented agent names or artificial percentages.
+Do not leave the user on the initial form with no indication that a task was created.
 
-Use the existing EventBus/SSE architecture if suitable.
+Reuse the existing job/task architecture if possible.
 
-The activity panel must:
+Do not create an unrelated task-management system.
 
-- Be collapsible and expandable.
-- Have a clear toggle icon.
-- Preserve the main chat width when hidden.
-- Support useful scrolling without affecting the whole application.
-- Show meaningful empty, loading, running, completed and failed states.
-- Work in both Chat and Voice.
+6. History and View History
 
-Allow the conversation-history panel and activity panel to be hidden independently.
+The current TFS Release View History functionality is not working correctly.
 
-When the window becomes narrow, convert these panels into appropriate drawers or overlays. Never force the central workspace to become unusably narrow.
+Investigate and fix the actual problem.
 
-Do not introduce unnecessary nested scrollbars.
+Check:
 
-2.3 Responsive behaviour
+- Whether history records are persisted.
+- Whether the API endpoint exists.
+- Whether the frontend calls the correct endpoint.
+- Whether inspection IDs are mapped correctly.
+- Whether history retrieval is filtered correctly.
+- Whether results can be opened.
+- Whether report links work.
+- Whether errors are being swallowed.
+- Whether the history UI is connected to the correct backend.
 
-The current screenshots show content being cut off and sections becoming independently scrollable even when the available screen space is small.
+History should show previously created TFS release inspections with:
 
-Correct this properly.
+- Release version.
+- Target environment.
+- Inspection timestamp.
+- Overall result.
+- Passed count.
+- Failed count.
+- Warning count.
+- Not-inspected count.
+- Inspection status.
 
-Test at:
+Allow the user to open an earlier inspection and view its original results.
 
-- 1920 × 1080.
-- 1600 × 900.
-- 1366 × 768.
-- 1280 × 720.
-- A narrower window.
-- Electron window resizing.
+Do not overwrite old inspections when rerunning.
 
-Requirements:
+If no history exists, show a proper empty state.
 
-- Main application shell must remain stable.
-- No horizontal overflow.
-- Composer remains accessible.
-- Chat messages scroll within the message area.
-- Header does not disappear.
-- Panels collapse intelligently.
-- Voice controls remain accessible.
-- No clipped suggestion cards.
-- No unnecessary page-level vertical scrollbar caused by incorrect height calculations.
+If the TFS connection is unavailable, old persisted history should still be viewable where its stored data is available.
 
-Use proper flex/grid sizing, min-width: 0, min-height: 0, viewport constraints and responsive breakpoints where appropriate.
+7. TFS connection error handling and toast notifications
 
-Do not solve everything by setting arbitrary fixed heights.
+Currently, when TFS is disconnected or unavailable, the screen displays a generic server error.
 
----
+This is not acceptable.
 
-PHASE 3 – IMPROVE THE CHAT EXPERIENCE
+Correct the frontend and backend error handling.
 
-3.1 Welcome screen
+Handle these cases separately:
 
-Remove the current project-specific wording and make the Assistant generic.
+- TFS is not configured.
+- Credentials are missing.
+- Authentication failed.
+- User does not have repository permissions.
+- TFS server is unreachable.
+- VPN/network connection is unavailable.
+- Connection timeout.
+- Invalid server URL.
+- Unsupported TFS API version.
+- Repository not found.
+- Branch not found.
+- Release folder not found.
+- File retrieval failure.
 
-Use:
-
-How can I help you today?
-
-Suggested actions:
-
-1. Understand a NYBOSS screen.
-2. Analyse a database script.
-3. Investigate a Jira issue.
-4. Explore a Bitbucket repository.
-
-These must be generic actions, not hardcoded to Pledge, Cashman or another particular project.
-
-When the user clicks an action, populate or submit an appropriate generic prompt.
+Show a clear, human-readable toast notification.
 
 For example:
 
-- Understand a NYBOSS screen: ask which screen, feature or behaviour they want to understand.
-- Analyse a database script: ask for a script, stored procedure, database object or relevant context.
-- Investigate a Jira issue: ask for a Jira issue key or description.
-- Explore a Bitbucket repository: ask for a repository, branch, file or implementation question.
+"TFS is not connected. Check your connection and credentials."
 
-For database-related functionality, make the suggestion specifically about databases and SQL rather than using generic or misleading wording.
+Or:
 
-Do not hardcode project names or issue numbers.
+"Unable to access NYB-DB-Release. Please verify your TFS permissions."
 
-3.2 Model selector
+Do not show raw stack traces or generic 500 errors to the user.
 
-Currently, the model selector can appear empty without a useful placeholder or explanation.
+Keep technical details in secure backend logs, without exposing passwords, PATs or authentication headers.
 
-Fix all states.
+Use the existing ASEA toast/notification service and visual style.
 
-Required states:
+Do not introduce a second notification mechanism.
 
-- Loading models.
-- Models successfully loaded.
-- No models available.
-- API unavailable.
-- LLM gateway unavailable.
-- Authentication/key configuration missing.
-- Selected model unavailable.
-- Retry.
+8. Release results and history must use real backend data
 
-When models are loading, show a proper loading placeholder.
+Do not use dummy data.
 
-When loading fails, show a clear explanation and a retry action.
+Ensure that:
 
-If no valid reasoning models are available, show an explicit unavailable state. Never show a blank dropdown.
+- Task status comes from persisted backend records.
+- Progress comes from actual validation steps.
+- Script counts reflect retrieved files.
+- Individual results reflect the SQL validation engine.
+- History reflects stored inspections.
+- PDF reports reflect the actual inspection results.
 
-Inspect the model registry and ensure embedding/OCR models are excluded from the reasoning-model selector.
-
-Use the selected reasoning model consistently across the entire Assistant and all specialist workers.
-
-Do not silently switch to another model.
-
-3.3 Sources selector
-
-Improve the Sources control.
-
-Use suitable icons, distinct visual states and clear labels for each available source, such as:
-
-- Jira.
-- Bitbucket.
-- SQL Server.
-- Knowledge Base.
-- Local Files.
-
-Only display sources that are actually supported and configured.
-
-Make enabled/disabled state obvious.
-
-The Sources selector must show:
-
-- Whether a source is enabled.
-- Whether it is connected/configured.
-- Whether it is unavailable.
-- Any required permission.
-
-Changes must be applied to the current conversation and enforced by the backend.
-
-Do not implement frontend-only source restrictions.
-
-Keep the Sources control consistent between Chat and Voice.
-
-3.4 Composer
-
-The current microphone and send controls are not clearly visible.
-
-Improve the composer with proper icons and tooltips.
-
-Requirements:
-
-- Clearly visible send icon.
-- Clearly visible microphone/dictation control only if its actual capability is supported.
-- Disabled state when the message is empty or an operation is unavailable.
-- Loading state while sending.
-- Enter sends.
-- Shift+Enter creates a new line.
-- Auto-growing textarea.
-- Appropriate focus behaviour.
-- Accessible labels and keyboard navigation.
-
-Do not make browser microphone dictation appear available when the environment cannot support it.
-
-The desktop voice architecture must be used for actual voice interaction.
+Fix any mismatch between frontend state, backend task records and report generation.
 
 ---
 
-PHASE 4 – CROSS-CONVERSATION MEMORY AND CONTEXT
+PART 5 – Test release 18.12.0 against DEV
 
-This is an important new feature.
+Once the TFS UI and workflow have been corrected, perform a real controlled test using release version:
 
-The user expects ASEA to remember useful information from previous conversations stored locally.
+"18.12.0"
 
-Example:
+Do not assume this folder exists. Discover it dynamically from TFS and confirm that it is accessible.
 
-Conversation 1:
-The user discusses Jira issue 15575, its implementation, linked code, decisions and findings.
+If it does not exist or cannot be retrieved, stop and report the actual reason. Do not substitute another release without asking me.
 
-Conversation 2:
-The user asks, "What was the issue we discussed earlier?"
+Step 1 – Connect to TFS
 
-ASEA should retrieve the relevant historical information even though the current conversation has no previous messages.
+Use the existing TFS connection implementation and the configured credentials.
 
-4.1 Inspect existing persistence first
+Access only:
 
-Inspect the existing SQLite tables, conversation/message persistence, Qdrant Knowledge Base and current context builder.
+"NYB-DB-Release"
 
-Do not create another database or duplicate an existing memory system without a strong technical reason.
+Do not access or retrieve scripts from "NYB-DB".
 
-4.2 Design local conversation memory
+Do not retrieve every historical release.
 
-Implement a retrieval-based memory system using the existing local-first architecture.
+Step 2 – Retrieve release 18.12.0
 
-It should support:
+Retrieve the SQL scripts from exactly the selected "18.12.0" folder.
 
-1. Complete conversation history remains stored locally.
-2. Generate concise summaries of completed conversations.
-3. Extract useful technical references where appropriate:
-   - Jira issue keys.
-   - Bitbucket repository names.
-   - Branches and pull requests.
-   - Database and schema names.
-   - Stored procedures and tables.
-   - Important implementation decisions.
-   - Technical findings.
-4. Index useful summaries and relevant messages.
-5. Search historical conversations when a new question arrives.
-6. Retrieve only relevant messages and summaries.
-7. Include the original conversation/message reference in the internal context.
-8. Distinguish old information from newly verified information.
-9. Respect conversation deletion and memory retention rules.
+Record:
 
-Use Qdrant if it is suitable for semantic retrieval, and retain SQLite as the source of truth for original conversations.
+- File names.
+- Repository paths.
+- File hashes.
+- Retrieval status.
+- Script count.
+- Other file count.
+- Available source-control metadata.
 
-If Qdrant is unavailable, provide a safe fallback using existing local search capabilities.
+Show the retrieved list in the UI before starting inspection.
 
-4.3 Memory retrieval behaviour
+If any file cannot be retrieved, report it and ensure the inspection cannot be falsely marked as passed.
 
-When a new user message arrives:
+Step 3 – Select DEV
 
-- Understand the current question.
-- Determine whether historical context is relevant.
-- Search local conversation summaries and messages.
-- Retrieve a bounded number of relevant results.
-- Rank by relevance and recency.
-- Include useful results in the LLM context.
-- Identify the source conversation internally.
-- Avoid injecting unrelated conversation history.
+Select the actual configured DEV environment using the existing environment selector.
 
-Do not blindly load every previous conversation into every prompt.
+Use the existing SQL Server connection service and common Tech ID credential architecture.
 
-Do not treat an old Jira status or Bitbucket result as current truth.
+Confirm the database identity and environment before validation.
 
-If the question asks for current Jira or Bitbucket state, retrieve historical context and then verify the current state through the enabled live connector.
+Do not use a hardcoded connection or bypass the existing connection manager.
 
-Clearly distinguish:
+Step 4 – Run read-only validation
 
-- Information from previous conversations.
-- Current live source information.
-- Information inferred by the Assistant.
-- Information that could not be verified.
+Submit the release through the actual TFS Release UI.
 
-Cross-conversation memory must not bypass the current conversation's Sources configuration or permissions.
+Show the confirmation dialog.
 
-A previous conversation's permission must not automatically grant access to a local folder in a new conversation.
+After confirmation, create a persisted task and start the backend release orchestrator.
 
-4.4 Memory management
+Use the shared SQL validation engine for each retrieved script.
 
-Provide suitable controls for the user to understand and manage the feature.
+Perform:
 
-At minimum, allow the user to:
+- SQL parsing.
+- Static analysis.
+- Metadata validation.
+- Object existence validation.
+- Data type checks.
+- Constraint checks.
+- Dependency checks.
+- Data impact analysis.
+- Safe read-only schema probes.
+- Advisory LLM review, where configured.
+- Cross-script analysis.
+- Release-level result aggregation.
 
-- See when relevant previous conversation context was used.
-- Open the source conversation.
-- Understand which historical information was retrieved.
-- Delete the original conversation and ensure its derived indexes/summaries are handled consistently.
+Use only read-only SQL Server metadata access and approved read-only probes.
 
-Do not expose secrets or credentials through conversation memory.
+Do not execute the retrieved release scripts against DEV.
 
----
+Step 5 – Verify write-related safety without executing writes
 
-PHASE 5 – VERIFY AND IMPROVE PARALLEL INVESTIGATION
+I specifically want you to inspect whether the code correctly identifies write-related operations.
 
-The previous audit says the orchestrator already supports bounded concurrency, task dependencies, partial results and synthesis.
+For each release script, identify:
 
-Do not create a second orchestration framework.
+- INSERT.
+- UPDATE.
+- DELETE.
+- MERGE.
+- CREATE.
+- ALTER.
+- DROP.
+- TRUNCATE.
+- EXEC calls that could modify data.
+- Dynamic SQL.
+- Transaction statements.
 
-Inspect the real execution path and verify whether Jira and Bitbucket work is genuinely executed concurrently.
+Report the relevant safety findings.
 
-5.1 Example investigation
+Verify that the TFS Release backend blocks execution of modifying release scripts against DEV.
 
-User:
+Do not execute any of these operations.
 
-"Investigate Jira issue 15575 and find its related implementation in Bitbucket."
+Step 6 – Verify individual and consolidated results
 
-Expected execution:
+After the task completes, verify:
 
-Independent work should start concurrently where possible:
+- Every retrieved SQL script has a status.
+- Every failed script has detailed findings.
+- Passed scripts show the checks performed.
+- Warnings are separate from failures.
+- Inaccessible files are not silently omitted.
+- Overall status is correct.
+- Incomplete validation cannot be marked as passed.
+- Cross-script dependencies are included.
+- Environment metadata is correct.
+- The PDF agrees with the UI.
+- The task appears in history.
+- The task can be reopened from history.
 
-- Jira issue details.
-- Jira comments and linked issues.
-- Jira related references.
-- Bitbucket repository search.
-- Relevant code search.
-- Related pull requests or commits, where supported.
+Also verify that the task remains available after refreshing the page or reopening ASEA.
 
-Dependent work should execute only after its required results are available.
+Step 7 – Final TFS test report
 
-Then:
+Document:
 
-- Correlate Jira requirements with implementation.
-- Identify matching files, classes and methods.
-- Identify missing or conflicting evidence.
-- Produce one consolidated answer.
-- Cite relevant source information.
+- Whether TFS connected successfully.
+- Whether release 18.12.0 existed.
+- How many files were retrieved.
+- How many SQL scripts were found.
+- How many scripts were inspected.
+- How many passed.
+- How many failed.
+- How many had warnings.
+- How many were not inspected.
+- Any cross-script issues.
+- Any metadata access limitations.
+- Any TFS retrieval issues.
+- Whether all write execution was successfully prevented.
+- Whether task creation worked.
+- Whether progress worked.
+- Whether history worked.
+- Whether PDF generation worked.
+- Actual test results.
 
-5.2 Technical requirements
-
-Inspect:
-
-- orchestrator.py.
-- agents.py.
-- runner.py.
-- tools.py.
-- sources.py.
-- Jira adapter.
-- Bitbucket adapter.
-- EventBus.
-- Task persistence.
-- SSE events.
-
-Verify:
-
-- Independent tasks actually execute concurrently.
-- Connector operations do not accidentally block the event loop.
-- Concurrency is bounded.
-- Timeouts are handled.
-- Retry behaviour is safe.
-- Rate limits are respected.
-- Partial results survive task failures.
-- Dependent tasks wait for their prerequisites.
-- Cancellation is correct.
-- Duplicate requests are handled safely.
-- Errors are visible in the activity panel.
-- Evidence is retained for final synthesis.
-
-Do not create additional LLM calls unnecessarily.
-
-Use the same selected reasoning model for all specialist workers.
-
-Do not use Qwen Delegate, OpenCode headless delegation, Claude subagents or a second orchestration framework. Use the existing Python asyncio orchestration architecture and improve it.
-
-Keep the backend as the enforcement point for read-only tools and source permissions.
+Do not claim success if any required part was not tested.
 
 ---
 
-PHASE 6 – COMPLETE DESKTOP VOICE ARCHITECTURE
-
-This is one of the highest priorities because voice currently does not work reliably.
-
-The intended application is a desktop application. Do not make browser microphone access the primary solution.
-
-6.1 Automatically manage the local audio bridge
-
-The previous audit found that the local Python audio bridge is implemented but is not automatically started.
-
-Verify the current implementation.
-
-The desktop application should manage the local audio service lifecycle properly.
-
-Requirements:
-
-- Electron starts the audio service when required.
-- Use the packaged Python backend/runtime in production.
-- Use the correct Python entry point in development.
-- Configure the audio service using the same canonical local configuration/token location as the backend.
-- Do not maintain two independently generated token files.
-- Ensure the bridge binds only to 127.0.0.1.
-- Authenticate the local WebSocket connection.
-- Verify the expected process is the one using the configured port.
-- Detect startup failure.
-- Display a useful error.
-- Cleanly terminate the child process when the desktop application exits.
-- Handle application restart and unexpected process termination.
-- Avoid orphan processes.
-- Do not assume that the port is available.
-- Avoid fixed-port conflicts where the architecture can support safe dynamic port allocation.
-
-Do not weaken Electron security to make microphone access work.
-
-Do not allow all permission requests in Electron.
-
-Only grant the exact required microphone permission to the trusted application origin and verify the actual permission request.
-
-Do not allow camera, geolocation or unrelated permissions.
-
-6.2 Desktop microphone capture
-
-Use the verified Python microphone capture implementation as the primary capture path if it remains reliable.
-
-Inspect the current sounddevice/WASAPI implementation.
-
-Verify:
-
-- Actual microphone enumeration.
-- Device selection.
-- Microphone capture.
-- Sample-rate conversion.
-- Channel conversion.
-- Buffering.
-- Reconnection after device disconnection.
-- Permission failures.
-- Device unavailable errors.
-- Long-running capture.
-- Resource cleanup.
-- Multiple start/stop cycles.
-
-Do not merely check whether the microphone device exists. Verify that real audio samples are being captured.
-
-Do not show fabricated microphone activity.
-
-6.3 Live speech recognition pipeline
-
-Implement a clear provider-independent architecture.
-
-Keep the responsibilities separate:
-
-- AudioCaptureProvider.
-- VADProvider.
-- STTProvider.
-- AudioPlaybackProvider.
-- TTSProvider.
-
-The pipeline should be:
-
-Microphone → audio capture → buffering → VAD → STT → transcript → Assistant → response → TTS → playback.
-
-Keep the interfaces independent so that STT and TTS engines can be replaced without rewriting the entire Assistant.
-
-6.4 Live transcription
-
-The transcript must update as the user speaks, subject to the capabilities of the selected recognition engine.
-
-Requirements:
-
-- Capture actual live audio.
-- Detect speech and silence.
-- Process audio incrementally.
-- Show partial transcript when supported.
-- Finalise utterances correctly.
-- Avoid duplicated words at chunk boundaries.
-- Handle corrections and revised partial results.
-- Preserve punctuation and sentence boundaries where supported.
-- Handle silence without repeatedly submitting empty requests.
-- Handle microphone interruptions.
-- Recover from temporary recognition failures.
-- Maintain correct conversation ordering.
-
-Do not claim native streaming if the engine only processes completed chunks.
-
-Clearly distinguish partial and final transcripts.
-
-6.5 VAD
-
-Inspect the existing energy/RMS VAD implementation.
-
-Verify:
-
-- Speech detection.
-- Silence detection.
-- Noise tolerance.
-- Background noise handling.
-- Threshold configuration.
-- False positives.
-- False negatives.
-- Speech endpoint detection.
-- Playback echo interaction.
-
-Evaluate Silero VAD and other available options if the required artifacts are present in Artifactory.
-
-Do not introduce a dependency that cannot be installed in the supported environment.
-
----
-
-PHASE 7 – WHISPER AND ALTERNATIVE SPEECH MODELS
-
-Do not replace the existing Whisper implementation without benchmarking alternatives.
-
-The previous Artifactory investigation reported:
-
-- Whisper-small model is already present locally.
-- Faster-Whisper package is available.
-- Vosk package is available, but the model file needs separate verification.
-- Piper package is available, but the voice model needs verification.
-- No confirmed Vosk model, Silero model or Piper voice model was established in the earlier inspection.
-- sherpa-onnx needs a fresh Artifactory availability check.
-
-These are previous findings, not guaranteed current repository state.
-
-7.1 Recheck Artifactory
-
-Inspect the configured internal repositories.
-
-Verify:
-
-- Package availability.
-- Compatible wheel availability.
-- Python version compatibility.
-- Windows architecture compatibility.
-- Model file availability.
-- Model version and checksum where available.
-- Model licensing.
-- CPU requirements.
-- Offline installation feasibility.
-- Runtime dependencies.
-
-Do not use public downloads or bypass company restrictions.
-
-Do not assume that a Python package being available means its model files are available.
-
-7.2 Compare these options
-
-Whisper-small
-
-Existing offline baseline.
-
-It is useful for offline transcription, but it is not native streaming recognition.
-
-If used incrementally, it requires chunking, overlap, duplicate handling and latency management.
-
-Faster-Whisper
-
-Benchmark against the existing Whisper implementation.
-
-Measure real performance rather than assuming it is automatically better.
-
-Vosk
-
-Evaluate actual streaming recognition, partial results and final results.
-
-Verify a compatible offline model is available.
-
-sherpa-onnx
-
-Investigate this as a potential long-term streaming offline STT engine.
-
-Verify its Windows/Python support and actual model availability.
-
-Other options
-
-Only evaluate additional engines when they are genuinely available and compatible with the company's environment.
-
-7.3 Benchmark
-
-Use the same representative audio samples for every available candidate.
-
-Include:
-
-- Indian English.
-- American English.
-- NYBOSS technical vocabulary.
-- Jira issue keys.
-- SQL object names.
-- Repository and class names.
-- Normal conversation.
-- Background noise.
-- Short commands.
-- Longer sentences.
-
-Measure:
-
-- Recognition quality.
-- Time to first partial result.
-- Final transcription latency.
-- CPU and memory.
-- Startup time.
-- Model size.
-- Offline operation.
-- Stability.
-
-7.4 Final selection
-
-Provide a clear recommendation based on actual results.
-
-My preferred evaluation approach:
-
-- Keep Whisper-small as a working offline fallback.
-- Investigate sherpa-onnx as the preferred candidate for genuine streaming.
-- Benchmark Vosk as another streaming candidate.
-- Evaluate Faster-Whisper as a performance improvement to the existing Whisper path.
-
-Do not select a replacement merely because its name sounds better.
-
-If no suitable streaming model is available in Artifactory, retain the working Whisper implementation and clearly document its limitations.
-
----
-
-PHASE 8 – TTS AND VOICE SELECTION
-
-The current voice selection is not working correctly.
-
-Fix the complete flow.
-
-8.1 Five requested voice identities
-
-Keep these five desired voice identities:
-
-1. Alex – Male, American English.
-2. Arjun – Male, Indian English.
-3. Maya – Female, American English.
-4. Ananya – Female, Indian English.
-5. AURA – Robotic voice.
-
-Inspect the actual voices available through the selected TTS providers.
-
-Do not invent voices or claim that a voice exists when it does not.
-
-If a requested voice is unavailable:
-
-- Explain why.
-- Show the closest available alternative only if appropriate.
-- Clearly identify the actual provider voice.
-- Do not silently substitute a different voice.
-
-8.2 Fix Change Voice
-
-When the user clicks Change Voice:
-
-- Open a proper voice-selection interface.
-- Show all five requested identities.
-- Display actual availability.
-- Show the voice description.
-- Show the selected state.
-- Allow the user to select a voice.
-- Play a short preview.
-- Allow the user to replay the preview.
-- Save the selected voice preference locally.
-- Apply the selected voice to subsequent responses.
-
-The preview must use the actual selected voice.
-
-Do not make selection dependent on an invisible click area or broken state binding.
-
-Test all available voices.
-
-8.3 TTS provider
-
-Evaluate Piper if its actual voice model files are available.
-
-Browser speechSynthesis may remain as a fallback where appropriate, but do not make it the only desktop TTS implementation without verifying its behaviour.
-
-Voice settings should include:
-
-- Selected voice.
-- Speech rate.
-- Automatic spoken replies.
-- Preview.
-- Audio output device if supported.
-- Current TTS engine.
-- Actual availability/error state.
-
----
-
-PHASE 9 – VOICE UI AND INTERACTION
-
-9.1 Replace the current orb design
-
-The existing Voice page displays a large green A with blurry glow/ring effects.
-
-Replace it with a clean, modern voice interface.
-
-Requirements:
-
-- No large letter A.
-- No blurry glow.
-- No excessive rings.
-- No decorative volume meter below the orb.
-- No unnecessary dashed horizontal line.
-- No repeated Ready labels.
-- No irrelevant technical warning paragraphs.
-
-Use a clean circular audio visualizer or waveform-based visual.
-
-It should respond to actual audio data.
-
-States should be visually distinct:
-
-- Idle.
-- Listening.
-- Thinking.
-- Investigating.
-- Speaking.
-- Muted.
-- Paused.
-- Error.
-
-Use subtle, professional animation.
-
-Do not animate as if audio is being captured when the microphone is inactive.
-
-9.2 Voice controls
-
-Provide clear controls with icons, labels and tooltips.
-
-Required behaviour:
-
-Mute microphone
-
-- Stop sending microphone audio.
-- Keep the voice session alive.
-- Do not cancel an active investigation.
-
-Resume microphone
-
-- Restore capture.
-
-Pause listening
-
-- Stop capturing new speech temporarily.
-- Preserve the current conversation.
-- Do not cancel ongoing investigation tasks.
-
-Resume listening
-
-- Resume audio capture.
-
-Interrupt ASEA
-
-- Stop current TTS playback.
-- Immediately return to listening when possible.
-- Preserve the investigation unless the user explicitly cancels it.
-
-Stop investigation
-
-- Cancel the actual active investigation and its cancellable tasks.
-- Stop further tool execution where safe.
-- Preserve already collected findings.
-- Report what was completed and what was cancelled.
-
-End session
-
-- Stop the voice session.
-- Release microphone and playback resources.
-- Clean up the active session state.
-
-Do not confuse these operations.
-
-9.3 True barge-in
-
-When ASEA is speaking and the user begins speaking:
-
-1. Detect incoming speech.
-2. Stop current TTS playback.
-3. Stop or suppress playback audio.
-4. Capture the new user utterance.
-5. Transcribe it.
-6. Submit it to the same conversation.
-7. Continue the conversation.
-
-Do not cancel the ongoing investigation merely because speech playback was interrupted.
-
-Use playback-aware VAD and echo handling to avoid ASEA hearing its own TTS output as user speech.
-
-Test this with actual microphone and speaker hardware.
-
----
-
-PHASE 10 – HUMAN-LIKE ASSISTANT RESPONSES
-
-The Assistant should feel natural and conversational, not like a robot or a system log.
-
-Inspect the existing assistant prompt, response generation and voice pipeline.
-
-Improve:
-
-- Natural conversational wording.
-- Appropriate acknowledgement.
-- Concise answers when a simple answer is sufficient.
-- Detailed explanations when the question requires it.
-- Natural spoken phrasing.
-- Proper pauses and sentence boundaries.
-- Contextual follow-up questions when genuinely needed.
-- Honest uncertainty.
-- No invented investigation results.
-- No repetitive introductions.
-- No unnecessary "I am now performing task X" language.
-
-During long investigations, communicate meaningful progress naturally.
-
-For example:
-
-"I'll check the Jira issue first and compare it with the related repository code."
-
-Then provide real progress updates based on actual completed tasks.
-
-Do not generate fake progress messages.
-
-Chat and Voice must use the same underlying Assistant response logic. Voice should not become a separate, less capable assistant.
-
----
-
-PHASE 11 – SOURCES AND LOCAL FILE PERMISSIONS IN VOICE
-
-The Sources selector currently exists in Chat. Ensure it works identically in Voice.
-
-The same conversation must retain the same source configuration when switching modes.
-
-Requirements:
-
-- Jira source selection.
-- Bitbucket source selection.
-- SQL Server source selection.
-- Knowledge Base selection.
-- Local Files selection.
-- Actual connection and availability state.
-- Backend enforcement.
-
-When ASEA needs to read a local folder or file:
-
-1. Determine whether the current conversation has a valid permission.
-2. If not, request permission.
-3. Show the exact path.
-4. Explain why access is needed.
-5. Explain what will be read.
-6. Explain the scope and duration.
-7. Allow the user to approve or deny.
-8. Enforce the approved scope in the backend.
-9. Audit the access.
-
-The same permission interface must work whether the request comes through typed Chat or Voice.
-
-A previous conversation's permission must not automatically grant access to a new conversation.
-
-Never silently access arbitrary folders.
-
-Preserve the existing read-only security design.
-
----
-
-PHASE 12 – LLM CONFIGURATION AND RESPONSE RELIABILITY
-
-Inspect the existing LLM gateway and model configuration.
-
-The previous audit identified the internal endpoint and API key as dependencies.
-
-Verify:
-
-- Endpoint availability.
-- API key configuration without exposing the key.
-- Selected model availability.
-- Request timeout.
-- Streaming behaviour.
-- Error handling.
-- Retry policy.
-- Model selection.
-- Worker model consistency.
-
-Provide a useful configuration/error state when the LLM cannot be used.
-
-Do not silently degrade into generic responses.
-
-Avoid unnecessary LLM calls, but do not remove required reasoning or validation.
-
-Measure the number of calls for simple questions and multi-step investigations.
-
-Do not print credentials or secrets in logs, UI or test reports.
-
----
-
-PHASE 13 – TESTING
-
-Testing is mandatory.
-
-Do not finish after implementing the UI or after verifying that the application starts.
-
-13.1 Frontend tests
-
-Test:
-
-- Main ASEA shell integration.
-- Assistant navigation.
-- Chat/Voice switching.
-- Conversation history.
-- New conversation.
-- Search.
-- Rename.
-- Delete.
-- Responsive layouts.
-- Model loading.
-- Model errors.
-- Sources selection.
-- Source state persistence.
-- Composer.
-- Send button.
-- Icons.
-- Activity panel.
-- Panel collapse/expand.
-- Suggestion actions.
-- Message rendering.
-- Long conversation scrolling.
-
-13.2 Cross-conversation memory tests
-
-Create test conversations with different Jira issues, repositories and SQL objects.
-
-Verify:
-
-- A new conversation retrieves relevant old information.
-- Unrelated history is not injected.
-- Correct original conversation references are retained.
-- Old information is identified as historical.
-- Current Jira/Bitbucket information is rechecked when needed.
-- Deleted conversations are not retrieved.
-- Permission boundaries are respected.
-- Qdrant or indexing failures have safe fallbacks.
-
-13.3 Parallel orchestration tests
-
-Test actual concurrent execution.
-
-Use independent Jira and Bitbucket tasks and verify their execution intervals overlap.
-
-Test:
-
-- Independent tasks run concurrently.
-- Dependent tasks wait.
-- Timeout.
-- Retry.
-- Partial failure.
-- Connector unavailable.
-- Rate limiting.
-- Cancellation.
-- Duplicate tasks.
-- Event ordering.
-- Final evidence synthesis.
-
-Do not use mocked tests as proof that the real connector execution is parallel. Clearly separate mocked tests from real integration tests.
-
-13.4 Voice tests
-
-Test:
-
-- Audio bridge startup.
-- Audio bridge authentication.
-- Microphone enumeration.
-- Microphone selection.
-- Real audio capture.
-- VAD.
-- STT.
-- Partial transcript.
-- Final transcript.
-- TTS.
-- Voice preview.
-- Voice selection.
-- Microphone mute/unmute.
-- Pause/resume.
-- Barge-in.
-- Stop investigation.
-- End session.
-- Device disconnection.
-- Device reconnection.
-- Long-running capture.
-- Application restart.
-- Audio service shutdown.
-- Error recovery.
-
-Use real audio capture wherever possible.
-
-If a test requires physical microphone or speaker interaction and cannot be performed automatically, report it as not tested rather than claiming it passed.
-
-13.5 Electron tests
-
-Verify:
-
-- Desktop startup.
-- Audio bridge lifecycle.
-- Correct local configuration paths.
-- Restricted IPC.
-- Microphone permission handling.
-- No unrestricted permissions.
-- No orphan Python processes.
-- App shutdown.
-- Reopening the application.
-- Window resizing.
-- Local storage.
-- No secrets exposed to Angular renderer.
-
-13.6 Regression tests
-
-Ensure existing ASEA features continue to work:
-
-- Dashboard.
-- Tasks.
-- Code Reviewer.
-- PR & SonarQube.
-- SQL Script Inspector.
-- Verity.
-- Settings.
-- Existing conversation data.
-- Existing connectors.
-- Existing Knowledge Base.
-
-Do not break unrelated features while changing the Assistant.
-
----
-
-PHASE 14 – IMPLEMENTATION AND CODE QUALITY RULES
-
-1. Make changes in the existing ASEA project.
-2. Preserve existing useful components and services.
-3. Do not create duplicate application shells.
-4. Do not create duplicate orchestration frameworks.
-5. Do not introduce unnecessary dependencies.
-6. Verify all new dependencies against Artifactory.
-7. Do not download packages or models from public sources.
-8. Do not hardcode credentials.
-9. Do not weaken security to make voice work.
-10. Keep all assistant tools read-only.
-11. Keep user-specific data local according to the existing local storage design.
-12. Use proper TypeScript and Python types.
-13. Keep UI state and backend state consistent.
-14. Use real backend events for activity.
-15. Handle loading, empty, unavailable and error states.
-16. Avoid placeholder implementations that appear functional but do nothing.
-17. Do not claim functionality is complete merely because a component renders.
-18. Update relevant documentation and development notes after implementation.
-19. Preserve existing user data and migration compatibility.
-20. Do not delete old code until its references, tests and replacement behaviour have been verified.
-
-For database changes, inspect the existing schema and migration mechanism first. Make changes additive and backward-compatible wherever possible.
-
----
-
-FINAL DELIVERY REPORT
-
-After implementation and testing, provide a complete report.
-
-Include:
-
-1. Original issues identified.
-2. Actual root causes.
-3. UI changes.
-4. Chat changes.
-5. Conversation-memory changes.
-6. Parallel orchestration changes.
-7. Voice architecture changes.
-8. STT comparison and final selection.
-9. TTS and voice-selection changes.
-10. Electron integration changes.
-11. Security changes or preserved controls.
-12. Database/schema changes.
-13. Files added.
-14. Files modified.
-15. Files removed, with justification.
-16. Tests executed.
-17. Tests passed and failed.
-18. Tests not possible to execute.
-19. Remaining limitations.
-20. How to run and verify the updated application.
-
-For every major feature, distinguish:
-
-- Implemented.
-- Connected end-to-end.
-- Verified working.
-- Partially working.
-- Not tested.
-- Blocked by environment or missing Artifactory artifacts.
-
-Provide actual test output and relevant file paths.
-
-Do not report success based only on code inspection.
-
-Final objective: ASEA should feel like one complete, professional desktop Assistant integrated into the existing NYBOSS ASEA application. Chat and Voice must share the same conversation, sources, memory and investigation capabilities. Voice must work through the desktop audio architecture, support natural live interaction and interruption, and the Assistant must be able to investigate Jira, Bitbucket and databases concurrently where tasks are independent.
+PART 6 – Implementation and testing sequence
+
+Follow this sequence.
+
+Phase 1 – Additional SQL validation audit
+
+- Stored procedure VIEW DEFINITION.
+- Stored procedure EXECUTE.
+- Existing table conflicts.
+- Existing procedure conflicts.
+- Table schema comparison.
+- QUOTED_IDENTIFIER.
+- GO batch handling.
+- Related edge cases.
+
+Phase 2 – SQL validation tests and fixes
+
+- Create individual fixtures.
+- Run positive and negative tests.
+- Verify false positives and false negatives.
+- Correct confirmed defects.
+- Update the existing validation test matrix.
+
+Phase 3 – TFS UI audit
+
+- Compare the TFS Release page with SQL Script.
+- Identify missing controls.
+- Identify duplicate components.
+- Identify task-flow differences.
+- Identify history problems.
+- Identify error-handling problems.
+
+Phase 4 – TFS UI and workflow refactoring
+
+- Reuse SQL Script layout and components.
+- Add environment selection.
+- Add consistent mode selection.
+- Add confirmation.
+- Fix task creation/navigation.
+- Fix progress.
+- Fix history.
+- Fix toast notifications.
+- Preserve the release-specific inputs.
+
+Phase 5 – TFS Release read-only test
+
+- Connect to TFS.
+- Discover release 18.12.0.
+- Retrieve scripts.
+- Select DEV.
+- Confirm inspection.
+- Create task.
+- Perform read-only validation.
+- Verify write-operation blocking.
+- Generate consolidated report.
+
+Phase 6 – Final verification
+
+- Run relevant backend tests.
+- Run frontend tests.
+- Run API tests.
+- Run SQL validation tests.
+- Run TFS integration tests.
+- Verify history and reports.
+- Verify no real database modifications occurred.
+
+PART 7 – Important restrictions
+
+1. Do not assume a function works just because it exists.
+2. Do not treat VIEW DEFINITION and EXECUTE as the same permission.
+3. Do not fail every existing object without checking the SQL operation.
+4. Do not confuse QUOTED_IDENTIFIER with a table property.
+5. Do not assume GO handling works just because the parser splits batches.
+6. Do not execute modifying test scripts against shared DEV.
+7. Do not execute the 18.12.0 release scripts against DEV.
+8. Do not use the NYB-DB branch.
+9. Do not create fake TFS data or fake results.
+10. Do not bypass the existing SQL validation engine.
+11. Do not create a duplicate environment configuration.
+12. Do not create a separate task/history framework unnecessarily.
+13. Do not hide TFS errors behind generic server-error messages.
+14. Do not report incomplete inspections as passed.
+15. Do not allow LLM findings to override deterministic validation.
+16. Do not silently skip inaccessible scripts.
+17. Do not claim write execution was blocked unless you verified the backend enforcement.
+18. Preserve all existing SQL Script functionality.
+19. Update the relevant Markdown testing documentation.
+20. Record actual test results, not assumed results.
+
+Final expected outcome
+
+I want the individual SQL Script Inspector to have reliable, evidence-backed validation for the additional permission, object-existence, schema-comparison and GO-batch scenarios.
+
+I also want the TFS Release Inspector to provide the same polished UI and workflow as SQL Script, including environment selection, confirmation, task creation, progress, history, results, logs and reporting.
+
+Finally, I want an actual read-only inspection of TFS release 18.12.0 against DEV using the code we have developed.
+
+No write operations or database modifications are permitted during this activity.
+
+Start by auditing the existing implementation and then follow the phases in order. Report actual findings and fix confirmed problems.
