@@ -1,632 +1,1157 @@
-ASEA + NYBOSS – Complete Previous Context Retrieval, Repository Investigation and Architecture Understanding
+Worked for 9s
 
-IMPORTANT: UNDERSTAND FIRST. DO NOT IMPLEMENT ANYTHING.
+Yes. Let's restructure ASEA Voice properly rather than continuing to patch the existing implementation.
 
-We are exploring how to bring our existing ASEA functionality into the existing NYBOSS web application.
+The important point is that Claude's Jarvis implementation is our reference for how the assistant should behave and how its voice pipeline should work. We should not blindly copy its Python/Tkinter application into ASEA. We should bring the working ideas into ASEA's existing Angular + Python/FastAPI + Electron architecture.
 
-Before deciding how to integrate anything, I want you to understand our existing ASEA implementation and thoroughly investigate the NYBOSS repositories.
+And I understand your decision: use Google's speech recognition as the primary STT engine, like the Jarvis implementation, instead of making Whisper the main voice-recognition path. We should verify the exact Google integration, proxy configuration, microphone capture, latency and failure handling before considering it complete.
 
-Your responsibility at this stage is to investigate, understand and explain everything clearly to me.
+One important distinction: Google's `recognize_google` integration through SpeechRecognition is not the same as a guaranteed production Google Cloud Speech-to-Text service. It uses a Google web recognition endpoint, so Qwen must verify its current behaviour, network requirements, corporate approval and reliability. We should not assume that configuring a proxy automatically makes it suitable for corporate production use.
 
-I want to understand how the existing repositories are structured, what functionality they already contain, how their components communicate, what we can reuse from them and how our existing ASEA functionality could fit into the architecture.
+There is also an important improvement I want Qwen to investigate: Google's official Cloud Speech-to-Text API supports real-time streaming recognition and interim results over gRPC. That is different from Jarvis's `recognize_google()` call, which captures an utterance and then submits it for recognition. If we want the fast, natural experience of Jarvis while keeping a reliable foundation, Qwen should test both approaches rather than assume they are equivalent. Google Cloud Documentation +1
 
-We will make architectural and implementation decisions only after reviewing your findings.
+The proxy must also be handled carefully. We can reproduce the working network behaviour from Jarvis, but we should not blindly set global proxy environment variables at Python import time: that could accidentally route ASEA's internal BNP services through the public proxy. The prompt below makes Qwen inspect the actual Jarvis implementation, identify exactly how it works, and reproduce the required Google connectivity without breaking internal connections or exposing proxy credentials.
 
----
+### ASEA — Complete Voice Assistant Rebuild Using the Jarvis Reference
 
-PART 1 – First understand everything about ASEA
+Give the following instructions to Qwen. The goal is to build a proper, working voice assistant in ASEA, not to make small changes to the existing voice implementation.
 
-Before investigating NYBOSS, retrieve and understand all available previous ASEA project context.
+### 1\. Understand the objective first
 
-Use:
+I have separately developed a Python-based Jarvis voice assistant using Claude. That implementation is working well and provides the kind of fast, natural voice interaction I want.
 
-- Previous ASEA discussions available in your conversation context.
-- Existing ASEA project documentation.
-- Current source code.
-- Previous implementation decisions.
-- Existing technical assessments.
-- Current project structure.
+I have shared its complete build specification. I want ASEA's Voice Assistant to achieve the same quality of interaction and reliability.
 
-Do not rely only on historical discussions. Verify everything against the current implementation.
+Our current ASEA voice implementation is not satisfactory. Do not assume that the existing implementation is correct or that we should preserve its current design.
 
-1.1 Understand the overall ASEA architecture
+We need to properly analyse the current ASEA voice implementation, understand the Jarvis implementation, and then restructure ASEA Voice so that it works correctly within the existing ASEA application.
 
-Our previous architecture included:
+The intended experience:
 
-- Angular 17+ frontend.
-- Taiga UI.
-- Python FastAPI backend.
-- Electron desktop application.
-- SQLite local storage.
-- Windows Credential Manager.
-- JSON-based connection configuration.
-- Qdrant knowledge base.
-- BGE-M3 ITG embeddings (1024 dimensions).
+* ASEA continuously listens when the user has enabled listening.
 
-Understand how all these components work together currently.
+* It waits for its configured wake phrase instead of reacting to ordinary background conversations.
 
-Explain:
+* When addressed, it recognises the user's speech quickly and accurately.
 
-- Frontend architecture.
-- Backend architecture.
-- API communication.
-- Database architecture.
-- Authentication and credentials.
-- Configuration.
-- Background processing.
-- AI integrations.
-- Local execution dependencies.
-- Build and deployment.
+* It understands the request using ASEA's existing LLM assistant.
 
-Identify what is currently implemented and what is only planned.
+* It decides whether to answer normally or call an appropriate tool.
 
-1.2 Understand SQL Script Inspector
+* It executes the tool and uses the result to formulate a natural response.
 
-This is our first priority.
+* It speaks the response aloud.
 
-Previous implementation details include:
+* The conversation appears in the existing ASEA interface.
 
-- Angular SQL Inspector page.
-- FastAPI endpoint "/api/sql-inspector".
-- SQLite job, step, issue and log persistence.
-- SQL parser-based validation.
-- SQL Server metadata checks.
-- Schema validation.
-- Deterministic 15-step validation workflow.
-- Bounded LLM schema probes.
-- AI-assisted DBA review.
-- DEV, TCOE, UAT1, UAT2 and additional environment configurations.
-- Read Only and Read & Write execution modes.
-- PDF reporting.
-- Windows Credential Manager.
-- Windows authentication and impersonation.
+* The user can interrupt spoken responses and continue talking naturally.
 
-Important existing requirements:
+* If Google connectivity fails, ASEA handles the problem gracefully and uses an available fallback where appropriate.
 
-1. TCOE must always be Read Only.
-2. DEV, UAT1 and UAT2 have configurable access modes.
-3. Read & Write must complete the required read validations first.
-4. Validation must happen before execution.
-5. Credentials must not be exposed to the frontend.
-6. Database operations must follow the correct security controls.
+The experience should feel like a proper personal AI assistant, not like a recording application where the user clicks a microphone, waits several seconds, and receives a transcript.
 
-We have also been working towards NYBOSS database-build analysis using TFS repositories and SQL scripts.
+### 2\. First analyse both implementations
 
-Investigate the current status of:
+Do not start coding immediately.
 
-- TFS integration.
-- PR integration.
-- SQL script ingestion.
-- Multi-script processing.
-- Dependency ordering.
-- Missing and duplicate scripts.
-- Build-level reporting.
+### A. Analyse the existing ASEA implementation
 
-Explain everything that is actually implemented, including incomplete functionality.
+Inspect the complete current voice implementation, including:
 
-1.3 Understand Code Reviewer
+* Angular Voice UI and its components.
 
-Our second priority is Code Reviewer.
+* Python/FastAPI voice endpoints.
 
-Previous design discussions included:
+* Audio capture and audio service.
 
-- Bitbucket integration.
-- Repository and PR analysis.
-- Branch comparison.
-- Exact commit identification.
-- Merge-base diff analysis.
-- Repository context.
-- C# analysis using Roslyn.
-- TypeScript analysis.
-- Python and SQL analysis.
-- Caller and implementation discovery.
-- Dependency analysis.
-- Impact analysis.
-- AI-assisted review.
-- Finding verification.
-- Duplicate detection.
-- Reports.
+* STT implementation.
 
-Investigate the current implementation.
+* TTS implementation.
 
-Explain:
+* VAD and endpoint detection.
 
-- What is working.
-- What is partially implemented.
-- What is planned.
-- What is mocked.
-- What is dependent on local execution.
-- What can operate in a centralized environment.
+* Wake-word implementation, if present.
 
-Do not assume that historical requirements are already implemented.
+* Audio playback.
 
-1.4 Understand the other ASEA functionality
+* Barge-in and interruption handling.
 
-We have also developed or planned other capabilities, including:
+* Electron main process and preload.
 
-- ASEA AI Assistant.
-- Qwen Delegate orchestration.
-- Knowledge base.
-- Voice interface.
-- Task management.
-- Local memory and history.
-- Agent integrations.
-- Additional automation.
+* Local audio bridge and its startup mechanism.
 
-Understand these at a high level so that we retain the overall ASEA architecture context.
+* Conversation and message handling.
 
-However, do not include these features in the initial migration investigation beyond understanding their dependencies.
+* Assistant orchestration.
 
-Our initial focus is only SQL Script Inspector and Code Reviewer.
+* Model integration.
 
----
+* Settings and voice configuration.
 
-PART 2 – Discover and understand all NYBOSS repositories
+* Existing tests and diagnostics.
 
-Now investigate the NYBOSS codebase.
+Identify every relevant file and explain how the existing implementation currently works.
 
-We currently know about the following repositories:
+I want to know exactly why the current experience is not satisfactory.
 
-1. Client.
-2. Server.
-3. Tools.
-4. Agent 17.
-5. DevOps.
+Do not simply read the implementation and conclude that everything is implemented because classes, functions, or endpoints exist. Follow the actual runtime flow.
 
-There may be other repositories.
+### B. Analyse the separate Jarvis implementation
 
-First discover all the repositories available to us.
+I have provided the Jarvis build specification, but I also want you to inspect its actual source code.
 
-Do not assume that the above list is complete.
+If the Jarvis project is accessible in the current workspace, locate it and analyse it.
 
-For every repository, explain:
+If it is not available, ask me for its exact project folder or repository location. Do not invent an implementation or claim to have inspected code that you cannot access.
 
-- Its actual responsibility.
-- Programming languages and frameworks.
-- Application entry points.
-- Folder structure.
-- Important components.
-- Existing functionality.
-- APIs and services.
-- Dependencies on other repositories.
-- How it is built.
-- How it is deployed.
-- How it participates in the overall NYBOSS application.
+Inspect:
 
-I want a proper explanation, not just a repository name and a one-line description.
+* `main.py` or the entry point.
 
-2.1 Very important: Branch selection
+* `voice.py`.
 
-Do not blindly inspect the master branch.
+* `brain.py`.
 
-The master branches may be old and may not contain the latest implementation.
+* `skills.py`.
 
-We have been working with different feature branches.
+* `wake_word.py`.
 
-The reference branches we currently know about are:
+* `offline_brain.py`.
 
-- Client repository: Pledge branch.
-- Server repository: Cashman branch.
+* `config.py`.
 
-These are the branches I want you to investigate as our initial reference points.
+* Its requirements and dependency versions.
 
-However, before switching branches, cloning, fetching or assuming their exact names, ask me to confirm the actual Bitbucket branch names and repository details.
+* Its microphone capture implementation.
 
-If you need a branch or repository URL that is not available, ask me.
+* Its Google STT implementation.
 
-Do not guess branch names.
+* Its proxy configuration.
 
-Do not overwrite existing local work.
+* Its TTS implementation.
 
-Do not reset, clean, checkout over uncommitted changes or modify any existing branch.
+* Its LLM tool-calling loop.
 
-If the repositories are already available locally, inspect their current state first.
+* Its threading and concurrency approach.
 
-Explain which branch is currently checked out and whether the working tree has uncommitted changes.
+* Its exception handling and fallback behaviour.
 
-If branch switching is required, ask me before proceeding.
+I particularly want you to understand why the Jarvis implementation works quickly and reliably.
 
-We will later create our own integration branches in Bitbucket and clone those branches locally. That is a separate step and must not be performed now.
+### C. Compare the two implementations
 
-2.2 Client repository – Pledge branch
+Prepare a comparison covering:
 
-I specifically want you to investigate the Client repository using the Pledge branch.
+| Area               | Jarvis implementation | Existing ASEA implementation | What ASEA should use    |
+| ------------------ | --------------------- | ---------------------------- | ----------------------- |
+| Microphone capture | Verify actual code    | Verify actual code           | Recommended approach    |
+| Speech recognition | Google STT            | Existing engine              | Google-based approach   |
+| Proxy              | Actual implementation | Existing configuration       | Safe implementation     |
+| Wake word          | Actual implementation | Existing implementation      | Recommended approach    |
+| Endpoint detection | Actual implementation | Existing implementation      | Recommended approach    |
+| LLM                | Tool-calling loop     | ASEA assistant               | Existing ASEA assistant |
+| Tools              | Jarvis skills         | ASEA integrations            | ASEA tool registry      |
+| TTS                | Actual implementation | Existing engine              | Recommended approach    |
+| Playback           | Actual implementation | Existing implementation      | Recommended approach    |
+| Concurrency        | Actual implementation | Existing implementation      | Recommended approach    |
+| Error handling     | Actual implementation | Existing implementation      | Recommended approach    |
 
-The Pledge work is relevant because it contains existing NYBOSS Angular implementation patterns.
+Explain what we should reuse conceptually, what should be rewritten, and what should not be copied.
 
-Understand:
+Do not copy the Tkinter HUD or create another standalone application. ASEA must retain its existing interface and architecture.
 
-- Angular architecture.
-- Application routing.
-- Feature module structure.
-- Component organization.
-- Shared components.
-- UI libraries.
-- API service architecture.
-- HTTP interceptors.
-- Authentication.
-- Authorization.
-- Existing navigation.
-- Styling conventions.
-- Environment configurations.
+### 3\. Google Speech Recognition — make this our primary STT direction
 
-Pay special attention to the Pledge screen implementation.
+I specifically want to use Google's speech recognition approach because the Jarvis implementation using it is working well.
 
-Investigate how the Pledge screen is organized and how it communicates with the backend.
+Do not continue treating Whisper as the primary voice recognition engine simply because it is already integrated.
 
-Identify:
+Investigate the exact Google integration used by Jarvis.
 
-- Components.
-- Services.
-- Models.
-- Routes.
-- API calls.
-- Shared libraries.
-- Reusable UI patterns.
+### A. Check the existing Jarvis implementation
 
-Explain which existing components and patterns could be reused when integrating ASEA SQL Script Inspector and Code Reviewer.
+Determine whether it uses:
 
-Do not modify Pledge.
+* `SpeechRecognition`.
 
-We are investigating it as a reference for understanding the Client architecture.
+* `recognize_google()`.
 
-2.3 Server repository – Cashman branch
+* Google Web Speech recognition endpoint.
 
-I specifically want you to investigate the Server repository using the Cashman branch.
+* Google Cloud Speech-to-Text.
 
-Cashman is our reference for understanding the existing NYBOSS backend implementation.
+* Another Google recognition interface.
 
-Understand:
+Explain the exact mechanism and how it receives audio and returns recognised text.
 
-- Backend framework.
-- Application startup.
-- API controllers.
-- Service layers.
-- Business logic.
-- Database access.
-- Stored procedure execution.
-- Repository patterns.
-- Dependency injection.
-- Authentication.
-- Authorization.
-- Logging.
-- Error handling.
-- Configuration.
-- External integrations.
+If it uses:
 
-Investigate the Cashman implementation in detail.
+`recognize_google(audio)`
 
-Explain:
+then verify the actual implementation, dependencies, request behaviour, timeout handling, language configuration and proxy requirements.
 
-- How its APIs are structured.
-- How requests flow through controllers and services.
-- How database operations are performed.
-- How stored procedures are called.
-- How errors are handled.
-- How configuration is managed.
-- How it communicates with Client.
-- Which shared libraries it uses.
+Do not incorrectly describe this as the official Google Cloud Speech-to-Text API.
 
-Identify which patterns are suitable for reuse in ASEA.
+### B. Compare Google recognition options
 
-Do not modify Cashman.
+Investigate these two approaches:
 
-We are investigating it as a reference for understanding the Server architecture.
+Option 1: SpeechRecognition with Google recognition
 
-2.4 Tools repository
+This is the approach described in the Jarvis specification.
 
-Investigate Tools independently.
+Check:
 
-I specifically want to understand whether it is:
+* Actual recognition accuracy.
 
-- A backend application.
-- A shared utility repository.
-- A collection of executable tools.
-- An automation repository.
-- A service repository.
-- Something else.
+* Recognition latency.
 
-Inspect its actual implementation and explain its dependencies.
+* Whether it works through our corporate proxy.
 
-Determine whether it contains anything that SQL Script Inspector or Code Reviewer could reuse.
+* Whether it supports our required English language configuration.
 
-Do not assume it is the correct backend location.
+* How it handles longer utterances.
 
-2.5 Agent 17 repository
+* Request limits and reliability.
 
-Investigate Agent 17 independently.
+* Whether its endpoint is suitable for our intended usage.
 
-Understand:
+* Whether it has any authentication or usage restrictions.
 
-- Its purpose.
-- Technology stack.
-- Application architecture.
-- Whether it provides AI agent capabilities.
-- Whether it provides orchestration.
-- Whether it supports LLM integration.
-- Whether it exposes APIs.
-- Whether other NYBOSS repositories consume it.
-- Whether it is suitable for ASEA integration.
+* Whether company policy permits sending audio to this service.
 
-Explain its actual functionality.
+Option 2: Official Google Cloud Speech-to-Text
 
-Compare it with Tools and Server.
+Investigate the official Google Cloud Speech-to-Text API, especially its streaming recognition capability.
 
-Do not assume it should be used simply because ASEA has AI functionality.
+Check:
 
-2.6 DevOps repository
+* Streaming microphone recognition.
 
-Investigate the DevOps repository.
+* Interim transcription results.
 
-Understand:
+* Final transcription results.
 
-- Existing build pipelines.
-- Deployment pipelines.
-- Dev environment configuration.
-- Frontend deployment.
-- Backend deployment.
-- Service hosting.
-- Environment variables.
-- Secrets.
-- Logging and monitoring.
-- Deployment dependencies.
+* gRPC connectivity.
 
-Explain how NYBOSS applications currently reach the Dev region.
+* Authentication requirements.
 
-Do not execute or modify pipelines.
+* Proxy compatibility.
 
-2.7 Other repositories
+* Required packages.
 
-Investigate all additional repositories that may be relevant.
+* Billing and quota requirements.
 
-In particular, identify:
+* Availability through our corporate network.
 
-- Shared libraries.
-- Common services.
-- Authentication infrastructure.
-- Database utilities.
-- API gateways.
-- Infrastructure repositories.
-- AI-related services.
+* Data handling and company approval requirements.
 
-Explain how they connect to Client and Server.
+Official documentation:
 
----
+* Streaming recognition: [https://docs.cloud.google.com/speech-to-text/docs/streaming-recognize](https://docs.cloud.google.com/speech-to-text/docs/streaming-recognize?utm_source=chatgpt.com)
 
-PART 3 – Understand how NYBOSS actually works
+* API overview: [https://docs.cloud.google.com/speech-to-text/docs/overview](https://docs.cloud.google.com/speech-to-text/docs/overview?utm_source=chatgpt.com)
 
-After investigating the repositories, explain the complete NYBOSS architecture.
+* Authentication: [https://docs.cloud.google.com/speech-to-text/docs/authentication](https://docs.cloud.google.com/speech-to-text/docs/authentication?utm_source=chatgpt.com)
 
-I want to understand the application from the beginning.
+* Pricing: [https://cloud.google.com/speech-to-text/pricing](https://cloud.google.com/speech-to-text/pricing?utm_source=chatgpt.com)
+
+Do not assume we have a Google Cloud project, credentials or billing configured. Verify what is actually available.
+
+### C. Choose the correct implementation
+
+I want Google recognition to be the primary STT provider.
+
+However, choose the exact implementation based on actual testing.
+
+My preference is:
+
+* If Jarvis's Google recognition works reliably and is approved for our usage, reproduce that behaviour.
+
+* If official Google Cloud streaming recognition provides a better and more reliable experience, evaluate it properly.
+
+* If both are viable, compare them and recommend the best option.
+
+* Do not implement both unnecessarily just to increase complexity.
+
+Whichever approach is selected must have a clean provider interface so that another STT engine can be introduced later without rewriting the entire voice system.
+
+Do not make Whisper the default fallback automatically. Evaluate whether an offline engine is actually useful and available.
+
+### 4\. Corporate proxy — inspect Jarvis and implement it correctly
+
+This is an important part of the task.
+
+The Jarvis specification describes configuring proxy environment variables so that Google's public recognition service can be reached through the corporate proxy while internal LLM services bypass it.
+
+I want you to inspect exactly how Claude implemented this in the Jarvis source code.
+
+Determine:
+
+* Where proxy settings are loaded.
+
+* How proxy credentials are retrieved.
+
+* How the proxy URL is constructed.
+
+* Whether username and password are URL-encoded.
+
+* How HTTPS requests use the proxy.
+
+* How internal hostnames are excluded through `NO_PROXY`.
+
+* How Google recognition requests use the proxy.
+
+* How internal LLM requests avoid the proxy.
+
+* How TLS certificates are validated.
+
+* How proxy connection failures are handled.
+
+### Important: reproduce the behaviour, not unsafe implementation details
+
+Do not blindly copy global environment-variable modification at module import time.
+
+ASEA has internal BNP endpoints, Bitbucket, Jira, SQL Server and other internal services. We must ensure that internal connections continue working correctly.
+
+Implement proxy handling with these requirements:
+
+* Proxy configuration must have one clearly defined source of truth.
+
+* Do not hardcode proxy addresses or credentials.
+
+* Do not copy credentials from the Jarvis environment file.
+
+* Use existing approved ASEA configuration and Windows Credential Manager where appropriate.
+
+* Never log proxy passwords, authentication headers or complete credential-bearing URLs.
+
+* URL-encode credentials correctly when constructing proxy authentication configuration.
+
+* Preserve TLS certificate validation.
+
+* Do not disable SSL verification.
+
+* Do not modify global proxy variables during module import.
+
+* Do not accidentally send internal BNP requests through the public proxy.
+
+* Do not bypass company network restrictions or endpoint policies.
+
+If the selected Google library only supports proxy configuration through process environment variables, evaluate isolating that STT component in a dedicated worker process with its own controlled environment. This is preferable to changing process-wide proxy settings while ASEA's other services are running.
+
+For the internal services, ensure their direct/bypass behaviour remains correct.
+
+### Proxy verification
+
+Create actual tests for:
+
+* Google recognition without proxy.
+
+* Google recognition with proxy.
+
+* Google recognition with invalid proxy credentials.
+
+* Proxy unavailable.
+
+* Internal LLM request with proxy configured.
+
+* Internal LLM request with proxy unavailable.
+
+* Internal hostname bypass.
+
+* TLS certificate verification.
+
+* Proxy authentication failure.
+
+* Recovery after connectivity returns.
+
+If actual corporate proxy details or credentials are missing, ask me for the required approved configuration. Do not invent them.
+
+### 5\. Rebuild the voice architecture properly
+
+After completing the investigation and choosing the correct technologies, design a clean voice architecture.
+
+Keep the existing ASEA application intact.
+
+The architecture should separate the following responsibilities:
+
+Audio capture
+
+Responsible for microphone access, device selection, audio buffering and capture lifecycle.
+
+Voice activity detection
+
+Determines when the user starts speaking, when speech pauses and when an utterance is complete.
+
+Wake-word detection
+
+Determines whether the user is addressing ASEA.
+
+Speech recognition
+
+Converts captured speech into text using the selected Google provider.
+
+Assistant orchestration
+
+Sends the recognised text into the same assistant pipeline used by normal chat.
+
+Tool execution
+
+Executes approved ASEA tools and returns structured results.
+
+Text-to-speech
+
+Converts the final response into speech.
+
+Audio playback
+
+Plays the response and supports interruption, pause and resume where appropriate.
+
+Every component must have a clear responsibility and a well-defined interface.
+
+Suggested provider interfaces:
+
+* `AudioCaptureProvider`
+
+* `VADProvider`
+
+* `WakeWordProvider`
+
+* `STTProvider`
+
+* `AssistantProvider`
+
+* `ToolRegistry`
+
+* `TTSProvider`
+
+* `AudioPlaybackProvider`
+
+Use names that fit the existing ASEA codebase rather than creating unnecessary duplicate abstractions.
+
+The architecture must be testable independently.
+
+### 6\. Continuous listening and wake-word behaviour
+
+I want the hands-free experience described in Jarvis.
+
+When the user enables continuous listening:
+
+* ASEA starts microphone capture.
+
+* The microphone remains active according to the configured listening mode.
+
+* Background conversations must not trigger assistant responses.
+
+* ASEA detects its configured wake phrase.
+
+* If the wake phrase is spoken without a command, ASEA responds naturally, for example, "Yes, I'm listening."
+
+* It then waits for the user's command.
+
+* If the user says the wake phrase followed by a command, ASEA processes the command directly.
+
+Support configurable wake phrases, including ASEA.
+
+Do not send all ambient microphone audio to a cloud service simply to detect the wake phrase.
+
+Evaluate a local wake-word engine and its actual model availability. If no reliable local wake-word model is available, implement a clearly explained alternative such as push-to-talk or an explicitly activated listening session.
+
+Do not claim always-on wake-word functionality if the implementation cannot genuinely provide it.
+
+Provide:
+
+* Enable listening.
+
+* Disable listening.
+
+* Pause listening.
+
+* Resume listening.
+
+* Mute microphone.
+
+* Unmute microphone.
+
+* Stop listening.
+
+These must have distinct and correct behaviour.
+
+### 7\. Integrate the existing ASEA assistant — do not create another brain
+
+This is one of the most important requirements.
+
+Jarvis uses its own `brain.py`, LLM history and tool-calling loop.
+
+ASEA already has an assistant and its own conversation management. We must use that existing assistant.
+
+Both Chat and Voice must use the same underlying assistant pipeline.
+
+Expected flow:
+
+User speaks → Google STT → recognised text → existing ASEA assistant → LLM reasoning → optional tool calls → tool results → final assistant response → TTS → audio playback.
+
+For typed chat:
+
+User types → existing ASEA assistant → LLM reasoning → optional tool calls → final response.
+
+Both paths must share:
+
+* The same conversation ID.
+
+* The same message history.
+
+* The same selected model.
+
+* The same source configuration.
+
+* The same tool permissions.
+
+* The same context.
+
+* The same conversation persistence.
+
+Do not create a second conversation database, separate LLM client or duplicate assistant brain for voice.
+
+### Tool calling
+
+Study Jarvis's tool-calling loop and bring the same concept into ASEA's existing tool system.
+
+The model should decide whether a request requires a tool.
 
 For example:
 
-1. What happens when a user opens NYBOSS?
-2. How does the Angular application load?
-3. How is authentication handled?
-4. How does the frontend call the backend?
-5. How are APIs routed?
-6. How does the backend execute business logic?
-7. How does it connect to SQL Server?
-8. How are stored procedures executed?
-9. How are external services accessed?
-10. How are errors and logs handled?
-11. How is the application deployed in Dev?
+* "What is the current status of this Jira issue?"
 
-Use actual repository names, components, classes and files wherever possible.
+* "Search the Bitbucket repository for this stored procedure."
 
-Explain the communication between Client, Server, Tools, Agent 17 and other services.
+* "Explain this database object."
 
-Create a Mermaid architecture diagram based on what you discover.
+* "Check the relevant NYBOSS documentation."
 
----
+* "What is the current time?"
 
-PART 4 – Understand what can be reused for ASEA
+The assistant should call the appropriate registered tool, receive the result, and formulate a natural response.
 
-Now compare our existing ASEA implementation with the existing NYBOSS implementation.
+Use the existing ASEA integrations and enforce the enabled Sources selection on the backend.
 
-This is one of the most important parts of the investigation.
+Never allow the LLM to execute arbitrary Python, shell commands or unrestricted SQL.
 
-We do not want to rebuild functionality unnecessarily.
+Preserve ASEA's read-only restrictions and existing security boundaries.
 
-We need to understand what NYBOSS already provides and what ASEA already provides.
+### 8\. Text-to-speech — make the response sound natural
 
-For example:
+Inspect the existing Jarvis TTS implementation and determine what it actually uses.
 
-Area| Existing ASEA| Existing NYBOSS| What we need to understand
-Frontend| Angular + Taiga UI| Angular application| UI and component compatibility
-Backend| Python FastAPI| Existing Server architecture| Backend integration options
-API communication| ASEA APIs| Existing NYBOSS API patterns| How to integrate
-Authentication| Existing ASEA implementation| NYBOSS authentication| Whether ASEA can reuse it
-Database| SQLite and SQL Server| Existing database infrastructure| Appropriate storage
-Credentials| Windows Credential Manager| Enterprise configuration| Secure credential handling
-Background jobs| ASEA implementation| Existing infrastructure| Reuse possibilities
-AI integration| ASEA providers| Agent 17 or other services| Existing capabilities
-Repository access| ASEA Code Reviewer| Existing Bitbucket integration, if any| Reuse possibilities
+Do not assume the specification is correct without checking the source code.
 
-For SQL Script Inspector, identify:
+Evaluate:
 
-- Which NYBOSS database utilities can be reused.
-- Which existing Server patterns are suitable.
-- Whether existing authentication can be reused.
-- Whether the existing database connectivity can support the Inspector.
-- Whether existing job or background processing infrastructure can help.
+* `pyttsx3`.
 
-For Code Reviewer, identify:
+* Windows SAPI voices.
 
-- Whether Bitbucket integration already exists.
-- Whether repository access utilities exist.
-- Whether AI infrastructure can be reused.
-- Whether Agent 17 provides any useful functionality.
-- Whether existing API and authentication services can be reused.
+* Existing Kokoro integration.
 
-For both features, explain exactly what we already have in ASEA and what NYBOSS already has.
+* Other available offline TTS options.
 
-Do not recommend duplicating existing functionality.
+* Actual installed Windows voices.
 
----
+The goal is natural, clear speech with minimal delay.
 
-PART 5 – Explore the possible integration approaches
+Do not introduce unnecessary TTS engines.
 
-After understanding both systems, explain the possible approaches without prematurely selecting one.
+I want these voice profiles where the actual installed or available engines support them:
 
-Consider:
+* Alex — male, American English.
 
-Approach 1: Integrate ASEA frontend features into NYBOSS Client and backend functionality into Server.
+* Arjun — male, Indian English.
 
-Approach 2: Integrate the frontend into Client while retaining Python/FastAPI as a separately hosted backend service.
+* Maya — female, American English.
 
-Approach 3: Reuse existing Tools or Agent 17 functionality where appropriate.
+* Ananya — female, Indian English.
 
-Approach 4: Use a hybrid approach with existing NYBOSS infrastructure and specialized ASEA services.
+* AURA — robotic voice.
 
-For each approach, explain:
+These are desired profiles, not permission to fake unavailable voices.
 
-- How it would work.
-- Which repositories would be involved.
-- What can be reused.
-- What needs modification.
-- What new dependencies are required.
-- Advantages.
-- Disadvantages.
-- Deployment implications.
-- Security considerations.
+If a voice cannot genuinely be generated, report that clearly.
 
-These are possibilities to investigate, not decisions already made.
+Voice selection must work in the actual UI. When a user selects a voice, the preview button must generate and play a real sample from that voice.
 
-Do not finalize the architecture until we have reviewed the findings.
+Test:
 
----
+* Pronunciation.
 
-PART 6 – Initial feature scope
+* Naturalness.
 
-For now, the only features we are considering for the initial NYBOSS Dev integration are:
+* Response latency.
 
-1. SQL Script Inspector.
-2. Code Reviewer.
+* Long responses.
 
-We want to understand how these two features could fit into the existing NYBOSS application.
+* Numbers and technical terms.
 
-Do not start planning the migration of all other ASEA features.
+* NYBOSS terminology.
 
-Explain:
+* Indian and American English.
 
-- Which existing ASEA frontend components are reusable.
-- Which existing backend services are reusable.
-- Which NYBOSS repositories might be involved.
-- What integration challenges exist.
-- What additional information is needed before implementation.
+* Playback interruptions.
 
-Do not create new files or modify anything.
+* Audio device changes.
 
----
+The assistant's spoken response should normally be concise and conversational. Longer technical explanations can remain in the chat transcript.
 
-PART 7 – How I want you to work with me
+### 9\. Barge-in and natural conversation
 
-This is very important.
-
-I do not want you to silently make assumptions or independently select repositories and branches.
-
-I want you to investigate collaboratively.
-
-Ask me when information is missing
+I want to speak while ASEA is speaking.
 
 For example:
 
-- If the exact Bitbucket repository URL is missing, ask me.
-- If the branch name is unclear, ask me.
-- If multiple branches exist, explain their differences and ask which one to inspect.
-- If a repository is not locally available, ask how to access it.
-- If you need to switch branches, ask first.
-- If you need additional ASEA context, tell me exactly what is missing.
-- If you discover multiple possible backend integration locations, explain the differences rather than guessing.
+* ASEA starts explaining a Jira issue.
 
-Branch instructions
+* I interrupt and ask a follow-up question.
 
-Our initial reference points are:
+* ASEA stops its current audio playback.
 
-- Client → Pledge branch.
-- Server → Cashman branch.
+* It listens to my new question.
 
-Ask me to confirm the exact branch names before using them.
+* It processes the new question.
 
-Do not use old master branches as the assumed source of truth.
+* It responds naturally.
 
-Do not create integration branches yet.
+Most importantly, interrupting speech must not automatically cancel an ongoing investigation.
 
-Do not clone new integration branches yet.
+Separate these operations:
 
-We will first finish understanding the existing codebases. Afterwards, we will create appropriate feature/integration branches in Bitbucket and clone those branches locally.
+* Stop current TTS playback.
 
-Explain everything clearly
+* Pause microphone capture.
 
-Do not just provide technical conclusions.
+* Resume microphone capture.
 
-Explain:
+* Mute microphone.
 
-- What the component does.
-- Where it is located.
-- How it works.
-- Which other components it communicates with.
-- Why it is relevant to ASEA.
-- Whether it is reusable.
-- What limitations exist.
+* Unmute microphone.
 
-I need to understand the architecture myself so I can make the correct decisions.
+* Cancel the current assistant response.
 
----
+* Cancel an ongoing investigation.
 
-PART 8 – Final investigation report
+* Stop the complete voice session.
 
-Once all required repositories and branches have been investigated, provide a complete report containing:
+If an investigation is running in the background, it must continue when the user interrupts the spoken response, unless the user explicitly cancels it.
 
-1. Previous ASEA architecture and implementation context.
-2. SQL Script Inspector complete implementation details.
-3. Code Reviewer complete implementation details.
-4. Other ASEA functionality overview.
-5. Complete NYBOSS repository inventory.
-6. Client Pledge branch architecture.
-7. Server Cashman branch architecture.
-8. Tools repository responsibilities.
-9. Agent 17 repository responsibilities.
-10. DevOps repository responsibilities.
-11. Other relevant repositories.
-12. Complete NYBOSS architecture.
-13. How NYBOSS frontend and backend communicate.
-14. Existing reusable components and services.
-15. ASEA vs NYBOSS architecture comparison.
-16. Possible integration approaches.
-17. Repository-wise integration possibilities.
-18. Technical compatibility issues.
-19. Dev deployment considerations.
-20. Missing information and questions requiring my confirmation.
+Do not implement barge-in using only a mocked unit test. Test actual microphone input while audio is playing.
 
-Include actual file paths, class names, component names, APIs and dependencies wherever verified.
+Also test speaker echo, background noise, false interruptions and stale playback.
 
-Include Mermaid diagrams for the existing ASEA architecture and existing NYBOSS architecture.
+### 10\. Concurrency and failure handling
+
+Study Jarvis's threading approach, but adapt it to ASEA's asynchronous architecture.
+
+Do not introduce uncontrolled daemon threads or create a new worker thread for every operation without limits.
+
+Use appropriate asynchronous tasks, bounded workers, queues and cancellation handling.
+
+The microphone capture must not freeze while:
+
+* Google STT is processing.
+
+* The LLM is responding.
+
+* A tool is running.
+
+* TTS is generating audio.
+
+* Audio is playing.
+
+Use clear state transitions and event handling.
+
+Every external boundary must handle failures safely:
+
+* Microphone unavailable.
+
+* Microphone disconnected.
+
+* Permission denied.
+
+* Google unavailable.
+
+* Proxy authentication failed.
+
+* Network timeout.
+
+* Invalid audio.
+
+* STT returned no result.
+
+* LLM unavailable.
+
+* Tool execution failed.
+
+* TTS failed.
+
+* Playback failed.
+
+* Electron audio bridge stopped.
+
+One failure must not crash the entire ASEA application.
+
+The assistant should provide a useful message rather than silently failing or becoming stuck.
+
+### 11\. Offline fallback
+
+Inspect Jarvis's `offline_brain.py` and its deterministic command handling.
+
+Bring the useful concept into ASEA, but do not create a duplicate assistant.
+
+If Google recognition is unavailable, determine whether an approved local STT engine is available and worth retaining as a fallback.
+
+For deterministic local operations, consider a limited offline command handler.
+
+Examples:
+
+* Current date and time.
+
+* Simple timers.
+
+* Basic local status.
+
+* Other safe, explicitly supported local capabilities.
+
+Do not claim that the full LLM assistant works offline when it does not.
 
 Clearly distinguish:
 
-- Existing functionality.
-- Partially implemented functionality.
-- Planned functionality.
-- Reusable functionality.
-- Proposed integration possibilities.
+* Google STT unavailable.
 
-FINAL INSTRUCTION
+* Offline STT active.
 
-Our current objective is to understand the existing systems properly.
+* LLM unavailable.
 
-We are NOT asking you to implement SQL Script Inspector or Code Reviewer yet.
+* Limited local fallback active.
 
-We are NOT asking you to create branches yet.
+Never silently pretend a request was completed.
 
-We are NOT asking you to modify Client, Server, Tools, Agent 17 or DevOps.
+### 12\. ASEA interface
 
-We first want you to understand ASEA, investigate the correct NYBOSS repositories and branches, and explain how the existing codebases work and what can be reused.
+Preserve the existing ASEA Assistant page and application shell.
 
-After reviewing your findings, we will discuss the appropriate architecture and decide exactly what changes are required.
+Do not create a separate Tkinter interface or another standalone voice application.
 
-Only then will we create the appropriate Bitbucket branches, clone them locally, select the correct repositories and provide you with detailed implementation instructions.
+The Voice page should have:
 
-Start by retrieving the available ASEA project context and listing the NYBOSS repositories and their currently available branches. Ask me for confirmation whenever repository or branch selection is required.
+* Existing ASEA Assistant header.
+
+* Chat/Voice selector.
+
+* Existing model selector.
+
+* Existing Sources control.
+
+* Central orange audio-reactive visual.
+
+* Live transcription.
+
+* Assistant response transcript.
+
+* Microphone status.
+
+* Listening/thinking/investigating/speaking states.
+
+* Pause/resume controls.
+
+* Stop listening control.
+
+* Mute/unmute.
+
+* Voice settings.
+
+* Right-side Tasks/History panel.
+
+The orange visual should react to actual microphone input and TTS playback.
+
+Do not use artificial animations to represent activity that is not happening.
+
+The same conversation must remain accessible when switching between Chat and Voice.
+
+Do not lose the conversation, model selection, Sources selection or right-side panel when switching modes.
+
+### 13\. Configuration and security
+
+Follow the existing ASEA storage architecture.
+
+* Personal credentials must remain in Windows Credential Manager.
+
+* Non-secret settings must use the appropriate existing configuration storage.
+
+* Never put API keys or proxy passwords in Angular.
+
+* Never expose secrets through API responses.
+
+* Never log microphone audio or credentials unnecessarily.
+
+* Do not store raw audio by default.
+
+* Do not transmit microphone audio unless the user has enabled the appropriate listening mode.
+
+* Explain when audio is being sent to an external recognition provider.
+
+* Respect corporate network and data-handling requirements.
+
+Do not create a new `.env` file containing real credentials or copy secrets from the separate Jarvis project.
+
+Do not make server-deployment changes now. We are still developing ASEA locally. Keep provider interfaces and boundaries suitable for the future architecture without prematurely splitting the application.
+
+### 14\. Full testing — this is mandatory
+
+I do not want another implementation where Qwen reports that everything is complete simply because the code was written and unit tests passed.
+
+Test the actual behaviour.
+
+### A. Google STT tests
+
+* Verify the selected Google integration.
+
+* Verify real microphone audio reaches Google.
+
+* Verify correct transcription.
+
+* Test Indian English.
+
+* Test American English.
+
+* Test long sentences.
+
+* Test technical terms.
+
+* Test SQL and NYBOSS terminology.
+
+* Test background noise.
+
+* Test silence.
+
+* Test repeated phrases.
+
+* Test network disconnection.
+
+* Test proxy authentication failure.
+
+* Test recovery after connectivity returns.
+
+* Measure real recognition latency.
+
+### B. Proxy tests
+
+Verify the complete Google and internal-network routing described earlier.
+
+Do not mark proxy testing as passed if only a mocked request was used.
+
+### C. Wake-word tests
+
+* Wake phrase detected.
+
+* Ordinary conversation ignored.
+
+* Wake phrase without command.
+
+* Wake phrase followed by command.
+
+* Similar-sounding words.
+
+* Repeated wake phrase.
+
+* False activations.
+
+* Microphone muted.
+
+* Listening disabled.
+
+### D. Assistant tests
+
+* Voice request reaches the existing assistant.
+
+* Same conversation ID is maintained.
+
+* Correct model is used.
+
+* Sources selection is respected.
+
+* Correct tools are selected.
+
+* Tool results are returned to the LLM.
+
+* Final response is natural.
+
+* Tool failure is handled correctly.
+
+* Chat and Voice share history.
+
+### E. TTS tests
+
+* All genuinely available voices.
+
+* Voice switching.
+
+* Preview playback.
+
+* Long responses.
+
+* Technical terminology.
+
+* Audio interruption.
+
+* Playback recovery.
+
+* Missing audio device.
+
+### F. Barge-in tests
+
+Use real microphone and speaker hardware.
+
+Verify:
+
+* Speaking during TTS stops playback.
+
+* New speech is captured.
+
+* The new utterance is transcribed.
+
+* The assistant processes the new request.
+
+* Ongoing investigations are not accidentally cancelled.
+
+* Old audio does not continue playing.
+
+* Repeated interruptions do not break the session.
+
+### G. Electron tests
+
+* Microphone permissions.
+
+* Audio bridge startup.
+
+* Dynamic port.
+
+* Bridge restart.
+
+* Microphone device selection.
+
+* Window close and reopen.
+
+* Audio capture recovery.
+
+* No fixed-port conflicts.
+
+* Secure IPC.
+
+* No Node access from the renderer.
+
+### H. Performance tests
+
+Measure actual timings for:
+
+* Speech start to speech capture.
+
+* End of utterance to transcript.
+
+* Transcript to assistant response.
+
+* Assistant response to first spoken audio.
+
+* Total time until spoken response completes.
+
+Do not invent performance targets or claim improvements without measurements. Record the actual results and compare them with Jarvis if the Jarvis environment can be tested.
+
+### 15\. Do not make these mistakes
+
+* Do not simply patch the current implementation without understanding it.
+
+* Do not blindly copy the Jarvis project into ASEA.
+
+* Do not create a second assistant brain.
+
+* Do not create another database for voice conversations.
+
+* Do not replace ASEA's Angular UI with Tkinter.
+
+* Do not continue using Whisper as the primary STT engine without evaluating the requested Google approach.
+
+* Do not assume `recognize_google()` and Google Cloud Speech-to-Text are the same.
+
+* Do not assume a package being installed means its service works.
+
+* Do not assume proxy configuration works without real network tests.
+
+* Do not change global proxy configuration in a way that breaks internal BNP connections.
+
+* Do not expose credentials.
+
+* Do not fake streaming transcription, wake-word detection or barge-in.
+
+* Do not mark simulated microphone tests as real hardware tests.
+
+* Do not claim a voice is available without generating and testing it.
+
+* Do not remove existing ASEA features without checking their dependencies.
+
+* Do not make changes to future server deployment architecture.
+
+* Do not stop after writing the implementation. Test the complete end-to-end experience.
+
+### 16\. Implementation process
+
+Follow this order.
+
+Phase 1 — Complete audit
+
+Inspect ASEA and Jarvis. Understand the actual code and runtime behaviour.
+
+Phase 2 — Google and proxy investigation
+
+Identify the exact Jarvis Google STT implementation. Compare it with official Google Cloud streaming recognition. Test network and proxy compatibility.
+
+Phase 3 — Architecture proposal
+
+Explain the new ASEA voice architecture, module responsibilities, event flow, threading/concurrency, wake-word approach, Google STT, TTS and fallback.
+
+Phase 4 — Implementation plan
+
+Identify the exact existing files to modify, new files required, obsolete code and dependencies.
+
+Phase 5 — Rebuild
+
+Implement the selected design within ASEA, preserving its existing assistant, conversation system, integrations and UI.
+
+Phase 6 — Automated testing
+
+Write and run unit, integration, API, UI and regression tests.
+
+Phase 7 — Real desktop testing
+
+Run the actual ASEA Electron application and test microphone capture, Google recognition, proxy, TTS, interruption and continuous listening.
+
+Phase 8 — Final verification
+
+Run the full end-to-end acceptance journey and document all results.
+
+Do not skip phases. If you need the Jarvis source folder, proxy configuration details or another essential input, ask me before proceeding with assumptions.
+
+### 17\. Final report
+
+At completion, provide a detailed report with:
+
+* What was wrong with the old ASEA voice implementation.
+
+* What you discovered in the Jarvis implementation.
+
+* Exact Google STT implementation selected and why.
+
+* How proxy configuration works.
+
+* How internal BNP endpoints are protected from incorrect proxy routing.
+
+* New voice architecture.
+
+* All files modified.
+
+* All files created.
+
+* Old code removed and why.
+
+* New dependencies.
+
+* Microphone capture results.
+
+* Google recognition results.
+
+* Proxy verification results.
+
+* Wake-word results.
+
+* Assistant and tool-calling results.
+
+* TTS results.
+
+* Barge-in results.
+
+* Electron results.
+
+* Performance measurements.
+
+* Automated test results.
+
+* Actual hardware test results.
+
+* Remaining blockers.
+
+* Any action required from me.
+
+For every test, use one of these statuses:
+
+* PASS — genuinely tested and successful.
+
+* FAIL — tested and unsuccessful.
+
+* NOT TESTED — not actually tested.
+
+* BLOCKED — cannot be tested because of a missing dependency, permission, network configuration or other blocker.
+
+Do not mark something as passed just because the code exists.
+
+### 18\. Final acceptance scenario
+
+The implementation is not complete until we can perform this complete journey:
+
+* Open ASEA Desktop.
+
+* Open ASEA Assistant.
+
+* Switch to Voice.
+
+* Enable continuous listening.
+
+* ASEA starts listening using the actual microphone.
+
+* Say the configured wake phrase.
+
+* ASEA recognises the wake phrase.
+
+* Ask a question naturally.
+
+* Google recognises the speech.
+
+* The recognised text appears in the conversation.
+
+* ASEA uses its existing LLM assistant.
+
+* If necessary, ASEA calls a real tool.
+
+* The tool executes and returns its result.
+
+* ASEA formulates a natural answer.
+
+* ASEA speaks the answer using the selected real TTS voice.
+
+* Interrupt ASEA while it is speaking.
+
+* ASEA stops speaking and listens to the new request.
+
+* The ongoing investigation remains active unless explicitly cancelled.
+
+* Continue the conversation naturally.
+
+* Switch to Chat and see the same conversation and context.
+
+* Switch back to Voice without losing anything.
+
+The final experience should be comparable to the Jarvis application in terms of natural interaction, responsiveness and reliability, while retaining all of ASEA's existing capabilities.
+
+My main expectation is that you understand the Jarvis implementation properly, identify why it works well, and bring that same working experience into ASEA using the correct architecture. I do not want another theoretical design or a collection of partially working voice components. I want a properly implemented and fully tested ASEA Voice Assistant.
+
+Start with Phase 1. Do not start changing files until you have completed the initial investigation and explained the findings, Google STT choice, proxy approach and proposed architecture to me.
+
+My recommendation: Keep Google's recognition as the direction, but make Qwen prove which Google integration is actually usable in our environment. If the Jarvis version is fast but relies on an unofficial endpoint, we should know that before making it ASEA's permanent foundation. The official Google streaming API is worth testing because it supports interim results while the user is speaking. Google Cloud Documentation +1
+
+That distinction is important: we want the Jarvis experience, not just the same library name.
